@@ -91,7 +91,7 @@ test.describe('Création d’un projet (API simulée)', () => {
         await page.getByRole('button', { name: 'Créer le projet' }).click();
 
         await expect(
-            page.getByText('Impossible de créer le projet')
+            page.getByText('Impossible de créer le projet', { exact: true })
         ).toBeVisible();
         await expect(page).not.toHaveURL(/\/diagrams\//);
     });

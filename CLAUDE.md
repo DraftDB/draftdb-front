@@ -35,8 +35,9 @@ npm run test:ci      # Vitest une fois (utilisé en CI)
 npm run preview      # prévisualiser le build
 npm run test:e2e     # tests Playwright (Firefox), dossier e2e/ ; test:e2e:ui pour l'interface interactive
 ```
-E2E : `e2e/creer-projet.spec.ts` simule l'API ; `e2e/full-stack.spec.ts` vise le vrai back et ne tourne que
-avec `E2E_BACK=1` (back sur le port 8000 + PostgreSQL du dépôt back). Premier lancement : `npx playwright install firefox`.
+E2E (Playwright, dossier `e2e/`) : `creer-projet.spec.ts` simule l'API ; `full-stack.spec.ts`, `tables.spec.ts` et
+`import-dump.spec.ts` visent le vrai back et ne tournent qu'avec `E2E_BACK=1` (back sur le port 8000 + PostgreSQL du
+dépôt back). Premier lancement : `npx playwright install firefox`. `helpers.ts` : identification, création de projet, etc.
 IA optionnelle (voir `src/lib/env.ts`) : `VITE_OPENAI_API_KEY`, ou `VITE_OPENAI_API_ENDPOINT` + `VITE_LLM_MODEL_NAME`.
 Docker : `docker build -t draftdb . && docker run -p 8080:80 draftdb`.
 
