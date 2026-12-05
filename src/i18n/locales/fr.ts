@@ -694,6 +694,27 @@ export const fr: LanguageTranslation = {
                 unknown:
                     "Une erreur inattendue s'est produite. Rien n'a été modifié.",
             },
+            table_update: {
+                title: 'Impossible de modifier la table',
+                warnings_title:
+                    'Modification enregistrée avec un avertissement',
+                confirm_title: 'Supprimer la colonne « {{name}} » ?',
+                confirm_description:
+                    'La colonne sera retirée de la table « {{table}} ». Liens concernés :',
+                confirm_action: 'Supprimer',
+                cancel: 'Annuler',
+                unauthenticated:
+                    "Vous devez être connecté pour modifier le schéma. Rien n'a été modifié.",
+                forbidden:
+                    "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
+                not_found:
+                    "Table ou colonne introuvable. Elle a peut-être été supprimée par quelqu'un d'autre. Rien n'a été modifié.",
+                validation:
+                    "La modification a été refusée par le serveur. Rien n'a été modifié.",
+                network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unknown:
+                    "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
             projet: {
                 title: 'Impossible de créer le projet',
                 unauthenticated:

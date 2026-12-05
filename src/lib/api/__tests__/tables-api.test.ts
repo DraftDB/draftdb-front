@@ -16,6 +16,7 @@ import {
     getTableApiErrorKind,
     getTableLinksFromConfirmation,
     isConfirmationRequired,
+    patchTable,
     postTable,
     toTableBody,
 } from '../tables-api';
@@ -652,5 +653,118 @@ describe('describeTableApiError (opération delete)', () => {
             'delete'
         );
         expect(description.serverMessage).toBeUndefined();
+    });
+});
+
+describe('patchTable', () => {
+    const fetchMock = vi.fn();
+
+    beforeEach(() => {
+        mockEnv.API_URL = 'http://api.test/';
+        mockEnv.USER_ID = '42';
+        localStorage.clear();
+        fetchMock.mockReset();
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    const okResponse = {
+        table: makeTable({ name: 'clients' }),
+        numero_sequence: 7,
+        avertissement: null,
+        avertissements: [],
+    };
+
+    it('renommer_table : PATCH sur la table, corps { nature, name }, X-User-Id, pas de query', async () => {
+        fetchMock.mockResolvedValue(jsonResponse(okResponse));
+
+        const response = await patchTable('proj 1', 't1', {
+            nature: 'renommer_table',
+            name: 'clients',
+        });
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe('http://api.test/api/projets/proj%201/tables/t1');
+        expect(init.method).toBe('PATCH');
+        expect(init.headers['X-User-Id']).toBe('42');
+        expect(JSON.parse(init.body)).toEqual({
+            nature: 'renommer_table',
+            name: 'clients',
+        });
+        expect(response.numero_sequence).toBe(7);
+        expect(response.avertissements).toEqual([]);
+    });
+
+    it('supprimer_colonne : confirme_suppression=false par défaut, true après confirmation', async () => {
+        fetchMock.mockResolvedValue(jsonResponse(okResponse));
+        const body = { nature: 'supprimer_colonne', id_colonne: 'f2' } as const;
+
+        await patchTable('p', 't1', body);
+        await patchTable('p', 't1', body, { confirmation: true });
+
+        expect(fetchMock.mock.calls[0][0]).toBe(
+            'http://api.test/api/projets/p/tables/t1?confirme_suppression=false'
+        );
+        expect(fetchMock.mock.calls[1][0]).toBe(
+            'http://api.test/api/projets/p/tables/t1?confirme_suppression=true'
+        );
+    });
+
+    it('le 409 CONFIRMATION_REQUISE est reconnu avec la liste des liens', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse(
+                {
+                    detail: {
+                        code: 'CONFIRMATION_REQUISE',
+                        cles_etrangeres: [],
+                        index: [{ id: 'i1', name: 'idx_email' }],
+                    },
+                },
+                409
+            )
+        );
+
+        const error = await rejection(
+            patchTable('p', 't1', {
+                nature: 'supprimer_colonne',
+                id_colonne: 'f2',
+            })
+        );
+
+        expect(isConfirmationRequired(error)).toBe(true);
+        expect(getTableLinksFromConfirmation(error)).toEqual({
+            cles_etrangeres: [],
+            index: [{ id: 'i1', name: 'idx_email' }],
+        });
+    });
+
+    it('un 422 (RG-10, RG-11, RG-12) est une erreur de validation avec le message du serveur', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse({ detail: 'Nom déjà utilisé (RG-10)' }, 422)
+        );
+
+        const error = await rejection(
+            patchTable('p', 't1', { nature: 'renommer_table', name: 'x' })
+        );
+
+        expect(describeTableApiError(error, 'update')).toEqual({
+            kind: 'validation',
+            titleKey: 'api_errors.table_update.title',
+            descriptionKey: 'api_errors.table_update.validation',
+            serverMessage: 'Nom déjà utilisé (RG-10)',
+        });
+    });
+
+    it('404 : table ou colonne introuvable', async () => {
+        fetchMock.mockResolvedValue(jsonResponse({ detail: 'absent' }, 404));
+        const error = await rejection(
+            patchTable('p', 't1', { nature: 'renommer_table', name: 'x' })
+        );
+        expect(describeTableApiError(error, 'update').descriptionKey).toBe(
+            'api_errors.table_update.not_found'
+        );
     });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { useChartDB } from './use-chartdb';
+import { useRemoveField } from './use-remove-field';
 import { useDebounce } from './use-debounce-v2';
 import type { DatabaseType, DBField, DBTable } from '@/lib/domain';
 import type {
@@ -80,8 +81,8 @@ export const useUpdateTableField = (
         databaseType,
         customTypes,
         updateField: chartDBUpdateField,
-        removeField: chartDBRemoveField,
     } = useChartDB();
+    const chartDBRemoveField = useRemoveField();
 
     // Local state for responsive UI
     const [localFieldName, setLocalFieldName] = useState(field.name);
@@ -89,6 +90,45 @@ export const useUpdateTableField = (
     const [localPrimaryKey, setLocalPrimaryKey] = useState(field.primaryKey);
 
     const lastFieldNameRef = useRef<string>(field.name);
+
+    // Dernière version de la colonne et dernière saisie. En mode API, le serveur
+    // peut refuser un changement : les saisies locales sont alors remises sur
+    // la valeur réellement enregistrée (voir resyncAfterUpdate).
+    const latestFieldRef = useRef(field);
+    const typedNameRef = useRef(field.name);
+    const toggleSeqRef = useRef(0);
+    useEffect(() => {
+        latestFieldRef.current = field;
+    }, [field]);
+
+    /**
+     * À appeler une fois la mise à jour terminée. Laisse React appliquer l'état
+     * accepté, puis aligne les saisies locales sur la colonne. Sans effet si
+     * l'utilisateur a saisi autre chose entre-temps.
+     */
+    const resyncAfterUpdate = useCallback(
+        async (check: { name?: string; toggleSeq?: number }) => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            const latest = latestFieldRef.current;
+            if (
+                check.name !== undefined &&
+                typedNameRef.current === check.name &&
+                latest.name !== check.name.trim()
+            ) {
+                lastFieldNameRef.current = latest.name;
+                typedNameRef.current = latest.name;
+                setLocalFieldName(latest.name);
+            }
+            if (
+                check.toggleSeq !== undefined &&
+                toggleSeqRef.current === check.toggleSeq
+            ) {
+                setLocalNullable(latest.nullable);
+                setLocalPrimaryKey(latest.primaryKey);
+            }
+        },
+        []
+    );
 
     useEffect(() => {
         if (localFieldName === lastFieldNameRef.current) {
@@ -274,12 +314,13 @@ export const useUpdateTableField = (
     // Debounced update for field name
     const debouncedNameUpdate = useDebounce(
         useCallback(
-            (value: string) => {
+            async (value: string) => {
                 if (value.trim() !== field.name) {
-                    updateField(table.id, field.id, { name: value });
+                    await updateField(table.id, field.id, { name: value });
+                    await resyncAfterUpdate({ name: value });
                 }
             },
-            [updateField, table.id, field.id, field.name]
+            [updateField, table.id, field.id, field.name, resyncAfterUpdate]
         ),
         300 // 300ms debounce for text input
     );
@@ -287,7 +328,7 @@ export const useUpdateTableField = (
     // Debounced update for nullable toggle
     const debouncedNullableUpdate = useDebounce(
         useCallback(
-            (value: boolean) => {
+            async (value: boolean, toggleSeq: number) => {
                 const updates: Partial<DBField> = { nullable: value };
 
                 // If setting to nullable, clear increment (auto-increment requires NOT NULL)
@@ -295,9 +336,16 @@ export const useUpdateTableField = (
                     updates.increment = undefined;
                 }
 
-                updateField(table.id, field.id, updates);
+                await updateField(table.id, field.id, updates);
+                await resyncAfterUpdate({ toggleSeq });
             },
-            [updateField, table.id, field.id, field.increment]
+            [
+                updateField,
+                table.id,
+                field.id,
+                field.increment,
+                resyncAfterUpdate,
+            ]
         ),
         100 // 100ms debounce for toggle
     );
@@ -305,7 +353,11 @@ export const useUpdateTableField = (
     // Debounced update for primary key toggle
     const debouncedPrimaryKeyUpdate = useDebounce(
         useCallback(
-            (value: boolean, primaryKeyCount: number) => {
+            async (
+                value: boolean,
+                primaryKeyCount: number,
+                toggleSeq: number
+            ) => {
                 if (value) {
                     // When setting as primary key
                     const updates: Partial<DBField> = {
@@ -316,15 +368,16 @@ export const useUpdateTableField = (
                     if (primaryKeyCount === 0) {
                         updates.unique = true;
                     }
-                    updateField(table.id, field.id, updates);
+                    await updateField(table.id, field.id, updates);
                 } else {
                     // When removing primary key
-                    updateField(table.id, field.id, {
+                    await updateField(table.id, field.id, {
                         primaryKey: false,
                     });
                 }
+                await resyncAfterUpdate({ toggleSeq });
             },
-            [updateField, table.id, field.id]
+            [updateField, table.id, field.id, resyncAfterUpdate]
         ),
         100 // 100ms debounce for toggle
     );
@@ -337,7 +390,12 @@ export const useUpdateTableField = (
             if (value) {
                 setLocalNullable(false);
             }
-            debouncedPrimaryKeyUpdate(value, primaryKeyCount);
+            toggleSeqRef.current += 1;
+            debouncedPrimaryKeyUpdate(
+                value,
+                primaryKeyCount,
+                toggleSeqRef.current
+            );
         },
         [primaryKeyCount, debouncedPrimaryKeyUpdate]
     );
@@ -346,7 +404,8 @@ export const useUpdateTableField = (
     const handleNullableToggle = useCallback(
         (value: boolean) => {
             setLocalNullable(value);
-            debouncedNullableUpdate(value);
+            toggleSeqRef.current += 1;
+            debouncedNullableUpdate(value, toggleSeqRef.current);
         },
         [debouncedNullableUpdate]
     );
@@ -355,6 +414,7 @@ export const useUpdateTableField = (
     const handleNameChange = useCallback(
         (value: string) => {
             setLocalFieldName(value);
+            typedNameRef.current = value;
             debouncedNameUpdate(value);
         },
         [debouncedNameUpdate]

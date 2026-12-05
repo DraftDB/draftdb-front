@@ -678,6 +678,25 @@ export const en = {
                 network: 'The server is unreachable. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
             },
+            table_update: {
+                title: 'Could not modify the table',
+                warnings_title: 'Change saved with a warning',
+                confirm_title: 'Delete column "{{name}}"?',
+                confirm_description:
+                    'The column will be removed from table "{{table}}". The following links are affected:',
+                confirm_action: 'Delete',
+                cancel: 'Cancel',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                not_found:
+                    'Table or column not found. It may have been deleted by someone else. Nothing was changed.',
+                validation:
+                    'The change was refused by the server. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
             projet: {
                 title: 'Unable to create the project',
                 unauthenticated:

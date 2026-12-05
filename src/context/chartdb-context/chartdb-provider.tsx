@@ -44,8 +44,17 @@ import {
     describeTableApiError,
     getTableLinksFromConfirmation,
     isConfirmationRequired,
+    patchTable,
     postTable,
+    type TableAvertissement,
 } from '@/lib/api/tables-api';
+import {
+    planAddField,
+    planFieldChanges,
+    planRemoveField,
+    planTableChanges,
+    type PlannedChange,
+} from '@/lib/api/table-changes';
 import { toast } from '@/components/toast/use-toast';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
@@ -54,6 +63,13 @@ export interface ChartDBProviderProps {
     diagram?: Diagram;
     readonly?: boolean;
 }
+
+const warningsOf = (response: {
+    avertissement?: TableAvertissement | null;
+    avertissements?: TableAvertissement[];
+}): TableAvertissement[] =>
+    response.avertissements ??
+    (response.avertissement ? [response.avertissement] : []);
 
 export const ChartDBProvider: React.FC<
     React.PropsWithChildren<ChartDBProviderProps>
@@ -608,33 +624,134 @@ export const ChartDBProvider: React.FC<
             [diagramId, getTable, removeTables]
         );
 
+    // Les PATCH du CU 2.2 partent l'un après l'autre : le serveur numérote les
+    // opérations dans l'ordre d'arrivée (RG-16), l'ordre des saisies est donc
+    // conservé. Une tâche en échec ne bloque pas les suivantes.
+    const patchQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+    const enqueuePatch = useCallback(
+        <R,>(task: () => Promise<R>): Promise<R> => {
+            const result = patchQueueRef.current.then(task, task);
+            patchQueueRef.current = result.catch(() => undefined);
+            return result;
+        },
+        []
+    );
+
+    const notifyUpdateError = useCallback((error: unknown) => {
+        const description = describeTableApiError(error, 'update');
+        toast({
+            variant: 'destructive',
+            title: i18n.t(description.titleKey),
+            description:
+                description.serverMessage ?? i18n.t(description.descriptionKey),
+        });
+    }, []);
+
+    // Avertissements du serveur (EX-05) : ils préviennent, ils ne bloquent pas.
+    const notifyWarnings = useCallback(
+        (warnings: TableAvertissement[]) => {
+            const seen = new Set<string>();
+            for (const warning of warnings) {
+                const key = `${warning.code}|${warning.id_element ?? ''}|${warning.message}`;
+                if (seen.has(key)) {
+                    continue;
+                }
+                seen.add(key);
+                toast({
+                    title: t('api_errors.table_update.warnings_title'),
+                    description: warning.message,
+                });
+            }
+        },
+        [t]
+    );
+
+    /**
+     * Envoie les changements un par un. S'arrête au premier refus (message
+     * affiché) : `applied` liste ce que le serveur a accepté, à reporter dans
+     * l'état local.
+     */
+    const sendChanges = useCallback(
+        async <T extends object>(
+            tableId: string,
+            changes: PlannedChange<T>[]
+        ): Promise<{ applied: PlannedChange<T>[]; failed: boolean }> => {
+            const applied: PlannedChange<T>[] = [];
+            const warnings: TableAvertissement[] = [];
+            let failed = false;
+            for (const change of changes) {
+                try {
+                    const response = await enqueuePatch(() =>
+                        patchTable(diagramId, tableId, change.body)
+                    );
+                    warnings.push(...warningsOf(response));
+                    applied.push(change);
+                } catch (error) {
+                    notifyUpdateError(error);
+                    failed = true;
+                    break;
+                }
+            }
+            notifyWarnings(warnings);
+            return { applied, failed };
+        },
+        [diagramId, enqueuePatch, notifyUpdateError, notifyWarnings]
+    );
+
     const updateTable: ChartDBContext['updateTable'] = useCallback(
         async (
             id: string,
             table: Partial<DBTable>,
             options = { updateHistory: true }
         ) => {
+            let patch = table;
+            let updateHistory = options.updateHistory;
+
+            // Mode API (CU 2.2) : le renommage est accepté par le serveur
+            // avant d'être appliqué ici. Le reste (position, couleur…) reste
+            // local : ce ne sont pas des opérations numérotées.
+            const current = getTable(id);
+            if (isApiConfigured() && current) {
+                const plan = planTableChanges(current, table);
+                if (plan.changes.length > 0) {
+                    const { applied, failed } = await sendChanges(
+                        id,
+                        plan.changes
+                    );
+                    if (applied.length === 0) {
+                        return;
+                    }
+                    patch = Object.assign(
+                        {},
+                        ...applied.map((change) => change.local),
+                        failed ? {} : plan.localOnly
+                    );
+                    // Pas d'annulation : aucune route ne défait une opération.
+                    updateHistory = false;
+                }
+            }
+
             const prevTable = getTable(id);
             setTables((tables) =>
-                tables.map((t) => (t.id === id ? { ...t, ...table } : t))
+                tables.map((t) => (t.id === id ? { ...t, ...patch } : t))
             );
 
             events.emit({
                 action: 'update_table',
-                data: { id, table },
+                data: { id, table: patch },
             });
 
             const updatedAt = new Date();
             setDiagramUpdatedAt(updatedAt);
             await Promise.all([
                 db.updateDiagram({ id: diagramId, attributes: { updatedAt } }),
-                db.updateTable({ id, attributes: table }),
+                db.updateTable({ id, attributes: patch }),
             ]);
 
-            if (!!prevTable && options.updateHistory) {
+            if (!!prevTable && updateHistory) {
                 addUndoAction({
                     action: 'updateTable',
-                    redoData: { tableId: id, table },
+                    redoData: { tableId: id, table: patch },
                     undoData: { tableId: id, table: prevTable },
                 });
                 resetRedoStack();
@@ -648,6 +765,7 @@ export const ChartDBProvider: React.FC<
             getTable,
             diagramId,
             events,
+            sendChanges,
         ]
     );
 
@@ -799,13 +917,44 @@ export const ChartDBProvider: React.FC<
             field: Partial<DBField>,
             options = { updateHistory: true }
         ) => {
+            let patch = field;
+            let updateHistory = options.updateHistory;
+
+            // Mode API (CU 2.2) : un PATCH par changement (nom, propriétés,
+            // clé primaire), appliqué ici une fois accepté par le serveur.
+            const currentTable = getTable(tableId);
+            const currentField = getField(tableId, fieldId);
+            if (isApiConfigured() && currentTable && currentField) {
+                const plan = planFieldChanges(
+                    currentTable,
+                    currentField,
+                    field
+                );
+                if (plan.changes.length > 0) {
+                    const { applied, failed } = await sendChanges(
+                        tableId,
+                        plan.changes
+                    );
+                    if (applied.length === 0) {
+                        return;
+                    }
+                    patch = Object.assign(
+                        {},
+                        ...applied.map((change) => change.local),
+                        failed ? {} : plan.localOnly
+                    );
+                    // Pas d'annulation : aucune route ne défait une opération.
+                    updateHistory = false;
+                }
+            }
+
             const prevField = getField(tableId, fieldId);
 
             const updateTableFn = (table: DBTable) => {
                 const updatedTable: DBTable = {
                     ...table,
                     fields: table.fields.map((f) =>
-                        f.id === fieldId ? { ...f, ...field } : f
+                        f.id === fieldId ? { ...f, ...patch } : f
                     ),
                 } satisfies DBTable;
 
@@ -843,20 +992,29 @@ export const ChartDBProvider: React.FC<
                 }),
             ]);
 
-            if (!!prevField && options.updateHistory) {
+            if (!!prevField && updateHistory) {
                 addUndoAction({
                     action: 'updateField',
                     redoData: {
                         tableId,
                         fieldId,
-                        field: { ...prevField, ...field },
+                        field: { ...prevField, ...patch },
                     },
                     undoData: { tableId, fieldId, field: prevField },
                 });
                 resetRedoStack();
             }
         },
-        [db, diagramId, setTables, addUndoAction, resetRedoStack, getField]
+        [
+            db,
+            diagramId,
+            setTables,
+            addUndoAction,
+            resetRedoStack,
+            getField,
+            getTable,
+            sendChanges,
+        ]
     );
 
     const removeField: ChartDBContext['removeField'] = useCallback(
@@ -943,6 +1101,20 @@ export const ChartDBProvider: React.FC<
             field: DBField,
             options = { updateHistory: true }
         ) => {
+            let updateHistory = options.updateHistory;
+
+            // Mode API (CU 2.2) : la colonne n'apparaît qu'après l'accord du
+            // serveur ; en cas de refus, rien n'est ajouté.
+            if (isApiConfigured()) {
+                const { failed } = await sendChanges(tableId, [
+                    { body: planAddField(field), local: {} },
+                ]);
+                if (failed) {
+                    return;
+                }
+                updateHistory = false;
+            }
+
             const fields = getTable(tableId)?.fields ?? [];
             setTables((tables) => {
                 return tables.map((table) => {
@@ -983,7 +1155,7 @@ export const ChartDBProvider: React.FC<
                 db.updateDiagram({ id: diagramId, attributes: { updatedAt } }),
             ]);
 
-            if (options.updateHistory) {
+            if (updateHistory) {
                 addUndoAction({
                     action: 'addField',
                     redoData: { tableId, field },
@@ -1000,6 +1172,7 @@ export const ChartDBProvider: React.FC<
             resetRedoStack,
             events,
             getTable,
+            sendChanges,
         ]
     );
 
@@ -1553,6 +1726,114 @@ export const ChartDBProvider: React.FC<
                 return removeRelationships([id], options);
             },
             [removeRelationships]
+        );
+
+    // Un seul parcours de suppression de colonne à la fois.
+    const isRemovingFieldRef = useRef(false);
+
+    const removeFieldWithApi: ChartDBContext['removeFieldWithApi'] =
+        useCallback(
+            async (tableId, fieldId, confirm) => {
+                const table = getTable(tableId);
+                const field = getField(tableId, fieldId);
+                if (!table || !field || isRemovingFieldRef.current) {
+                    return 'cancelled';
+                }
+                isRemovingFieldRef.current = true;
+
+                const send = (confirmation: boolean) =>
+                    enqueuePatch(() =>
+                        patchTable(
+                            diagramId,
+                            tableId,
+                            planRemoveField(fieldId),
+                            { confirmation }
+                        )
+                    );
+
+                try {
+                    let response: Awaited<ReturnType<typeof send>> | null =
+                        null;
+
+                    // 1er appel, sans confirmation : le serveur n'écrit rien
+                    // si la colonne est liée à une clé étrangère ou à un index.
+                    try {
+                        response = await send(false);
+                    } catch (error) {
+                        if (!isConfirmationRequired(error)) {
+                            notifyUpdateError(error);
+                            return 'error';
+                        }
+                        const links = getTableLinksFromConfirmation(error);
+                        if (!links) {
+                            // 409 sans liste exploitable : réponse inattendue.
+                            notifyUpdateError(error);
+                            return 'error';
+                        }
+                        const confirmed = await confirm(table, field, links);
+                        if (!confirmed) {
+                            return 'cancelled';
+                        }
+                    }
+
+                    // 2e appel, avec confirmation : seul appel qui écrit.
+                    if (!response) {
+                        try {
+                            response = await send(true);
+                        } catch (error) {
+                            // La colonne reste dans la table, 404 compris.
+                            notifyUpdateError(error);
+                            return 'error';
+                        }
+                    }
+                    notifyWarnings(warningsOf(response));
+
+                    // Retrait local après l'accord du serveur, sans undo. Les
+                    // relations et index qui dépendent de la colonne
+                    // disparaissent avec elle (RG-15, comme côté serveur).
+                    const dependentRelationships = relationships.filter(
+                        (relationship) =>
+                            (relationship.sourceTableId === tableId &&
+                                relationship.sourceFieldId === fieldId) ||
+                            (relationship.targetTableId === tableId &&
+                                relationship.targetFieldId === fieldId)
+                    );
+                    if (dependentRelationships.length > 0) {
+                        await removeRelationships(
+                            dependentRelationships.map((r) => r.id),
+                            { updateHistory: false }
+                        );
+                    }
+                    for (const index of table.indexes) {
+                        if (
+                            !index.isPrimaryKey &&
+                            index.fieldIds.includes(fieldId)
+                        ) {
+                            await removeIndex(tableId, index.id, {
+                                updateHistory: false,
+                            });
+                        }
+                    }
+                    await removeField(tableId, fieldId, {
+                        updateHistory: false,
+                    });
+                    return 'deleted';
+                } finally {
+                    isRemovingFieldRef.current = false;
+                }
+            },
+            [
+                diagramId,
+                getTable,
+                getField,
+                enqueuePatch,
+                notifyUpdateError,
+                notifyWarnings,
+                relationships,
+                removeRelationships,
+                removeIndex,
+                removeField,
+            ]
         );
 
     const updateRelationship: ChartDBContext['updateRelationship'] =
@@ -2266,6 +2547,7 @@ export const ChartDBProvider: React.FC<
                 removeTable,
                 removeTables,
                 deleteTableWithApi,
+                removeFieldWithApi,
                 updateTable,
                 updateTablesState,
                 updateField,
