@@ -738,8 +738,7 @@ export const fr: LanguageTranslation = {
                 title: 'Impossible de vérifier la cohérence avec le serveur',
                 unauthenticated:
                     'Vous devez être connecté pour lancer la vérification.',
-                forbidden:
-                    'Seul un concepteur du projet peut lancer la vérification.',
+                forbidden: "Vous n'avez pas accès à ce projet.",
                 network: 'Le serveur est injoignable.',
                 unknown: "Une erreur inattendue s'est produite.",
             },

@@ -719,7 +719,7 @@ export const en = {
             coherence: {
                 title: 'Could not check consistency with the server',
                 unauthenticated: 'You must be signed in to run the check.',
-                forbidden: 'Only a designer of the project can run the check.',
+                forbidden: 'You do not have access to this project.',
                 network: 'The server is unreachable.',
                 unknown: 'An unexpected error occurred.',
             },
