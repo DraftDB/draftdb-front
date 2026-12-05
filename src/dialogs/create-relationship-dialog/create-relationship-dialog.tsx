@@ -171,6 +171,11 @@ export const CreateRelationshipDialog: React.FC<
             targetTableId: referencedTableId,
         });
 
+        // Refusée par le serveur (message déjà affiché) : on reste sur le dialogue.
+        if (!relationship) {
+            return;
+        }
+
         setEdges((edges) =>
             edges.map((edge) =>
                 edge.id == relationship.id
@@ -199,6 +204,7 @@ export const CreateRelationshipDialog: React.FC<
         });
 
         openRelationshipFromSidebar(relationship.id);
+        closeCreateRelationshipDialog();
     }, [
         primaryTableId,
         primaryFieldId,
@@ -206,6 +212,7 @@ export const CreateRelationshipDialog: React.FC<
         referencedFieldId,
         createRelationship,
         openRelationshipFromSidebar,
+        closeCreateRelationshipDialog,
         setEdges,
         fitView,
     ]);
@@ -373,15 +380,13 @@ export const CreateRelationshipDialog: React.FC<
                             {t('create_relationship_dialog.cancel')}
                         </Button>
                     </DialogClose>
-                    <DialogClose asChild>
-                        <Button
-                            disabled={!canCreateRelationship}
-                            type="button"
-                            onClick={handleCreateRelationship}
-                        >
-                            {t('create_relationship_dialog.create')}
-                        </Button>
-                    </DialogClose>
+                    <Button
+                        disabled={!canCreateRelationship}
+                        type="button"
+                        onClick={handleCreateRelationship}
+                    >
+                        {t('create_relationship_dialog.create')}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

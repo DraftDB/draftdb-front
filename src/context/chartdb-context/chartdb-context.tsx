@@ -239,12 +239,17 @@ export interface ChartDBContext {
     ) => Promise<void>;
 
     // Relationship operations
+    /**
+     * Relie deux colonnes. En mode API (CU 2.4), la relation n'apparaît
+     * qu'après l'accord du serveur ; en cas de refus, renvoie null (message
+     * déjà affiché) et rien n'est ajouté.
+     */
     createRelationship: (params: {
         sourceTableId: string;
         targetTableId: string;
         sourceFieldId: string;
         targetFieldId: string;
-    }) => Promise<DBRelationship>;
+    }) => Promise<DBRelationship | null>;
     addRelationship: (
         relationship: DBRelationship,
         options?: { updateHistory: boolean }
