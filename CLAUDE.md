@@ -33,7 +33,11 @@ npm run lint         # ESLint, 0 warning toléré (lint:fix pour corriger)
 npm test             # Vitest en mode watch
 npm run test:ci      # Vitest une fois (utilisé en CI)
 npm run preview      # prévisualiser le build
+npm run test:e2e     # tests Playwright (Firefox), dossier e2e/ ; test:e2e:ui pour l'interface interactive
 ```
+E2E (Playwright, dossier `e2e/`) : `creer-projet.spec.ts` simule l'API ; `full-stack.spec.ts`, `tables.spec.ts` et
+`import-dump.spec.ts` visent le vrai back et ne tournent qu'avec `E2E_BACK=1` (back sur le port 8000 + PostgreSQL du
+dépôt back). Premier lancement : `npx playwright install firefox`. `helpers.ts` : identification, création de projet, etc.
 IA optionnelle (voir `src/lib/env.ts`) : `VITE_OPENAI_API_KEY`, ou `VITE_OPENAI_API_ENDPOINT` + `VITE_LLM_MODEL_NAME`.
 Docker : `docker build -t draftdb . && docker run -p 8080:80 draftdb`.
 
@@ -46,7 +50,9 @@ Docker : `docker build -t draftdb . && docker run -p 8080:80 draftdb`.
   dans un fichier `*-variants.tsx` séparé
 - Tests dans des dossiers `__tests__/` à côté du code, fichiers `*.test.ts(x)`
 - Tout texte affiché passe par i18next (`useTranslation`) ; ajouter la clé au moins dans `en.ts`
-- Pre-commit husky : `npm run lint` doit passer ; CI (`.github/workflows/ci.yaml`) sur PR vers `main`
+- Pre-commit husky : `npm run lint` doit passer ; CI (`.github/workflows/ci.yaml`)
+  sur PR et push vers `develop` et `main` : job `qualite` (lint, build, Vitest) et job `e2e` (Playwright sur Firefox,
+  contre le vrai back `DraftDB/draftdb-back` : `develop`, ou `main` pour une livraison vers `main`)
 
 ## Règles de travail
 - Toujours répondre en français.
