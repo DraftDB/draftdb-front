@@ -1,0 +1,731 @@
+diff --git a/src/lib/api/__tests__/coherence-api.test.ts b/src/lib/api/__tests__/coherence-api.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..36dbb9a5ee660c2be3b8509986deaba53a3204e0
+--- /dev/null
++++ b/src/lib/api/__tests__/coherence-api.test.ts
+@@ -0,0 +1,249 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++
++const mockEnv = vi.hoisted(() => ({
++    API_URL: '',
++    USER_ID: '',
++}));
++
++vi.mock('@/lib/env', () => mockEnv);
++
++import { ApiError } from '../http-client';
++import {
++    describeCoherenceApiError,
++    getCoherence,
++    getCoherenceApiErrorKind,
++    parseCoherenceResponse,
++} from '../coherence-api';
++
++const jsonResponse = (body: unknown, status = 200) =>
++    new Response(JSON.stringify(body), { status });
++
++const rejection = (promise: Promise<unknown>): Promise<ApiError> =>
++    promise.then(
++        () => {
++            throw new Error('La promesse aurait dû être rejetée');
++        },
++        (e: unknown) => e as ApiError
++    );
++
++describe('getCoherence', () => {
++    const fetchMock = vi.fn();
++
++    beforeEach(() => {
++        mockEnv.API_URL = 'http://api.test';
++        mockEnv.USER_ID = 'user-1';
++        localStorage.clear();
++        fetchMock.mockReset();
++        vi.stubGlobal('fetch', fetchMock);
++    });
++
++    afterEach(() => {
++        vi.unstubAllGlobals();
++    });
++
++    it('envoie un GET sur /api/projets/{id}/coherence avec X-User-Id, sans corps', async () => {
++        fetchMock.mockResolvedValue(
++            jsonResponse({
++                numero_sequence: 3,
++                erreurs: [],
++                avertissements: [],
++            })
++        );
++
++        await getCoherence('diag-1');
++
++        const [url, init] = fetchMock.mock.calls[0];
++        expect(url).toBe('http://api.test/api/projets/diag-1/coherence');
++        expect(init.method).toBe('GET');
++        expect(init.headers['X-User-Id']).toBe('user-1');
++        expect(init.body).toBeUndefined();
++    });
++
++    it("encode l'identifiant du projet dans l'URL", async () => {
++        fetchMock.mockResolvedValue(jsonResponse({}));
++        await getCoherence('a/b c');
++        expect(fetchMock.mock.calls[0][0]).toBe(
++            'http://api.test/api/projets/a%2Fb%20c/coherence'
++        );
++    });
++
++    it('renvoie le corps de la réponse tel quel', async () => {
++        const body = {
++            numero_sequence: 7,
++            erreurs: [
++                { code: 'NOM_EN_DOUBLE', message: 'm', id_element: 't1' },
++            ],
++            avertissements: [],
++        };
++        fetchMock.mockResolvedValue(jsonResponse(body));
++        await expect(getCoherence('diag-1')).resolves.toEqual(body);
++    });
++
++    it.each([[401], [403], [500]])(
++        'un %i devient une ApiError',
++        async (status) => {
++            fetchMock.mockResolvedValue(
++                jsonResponse({ detail: 'Refus' }, status)
++            );
++            const error = await rejection(getCoherence('diag-1'));
++            expect(error).toBeInstanceOf(ApiError);
++            expect(error.status).toBe(status);
++        }
++    );
++
++    it('un réseau coupé donne une ApiError de statut 0', async () => {
++        fetchMock.mockRejectedValue(new TypeError('offline'));
++        const error = await rejection(getCoherence('diag-1'));
++        expect(error.status).toBe(0);
++    });
++});
++
++describe('parseCoherenceResponse', () => {
++    it('lit une réponse complète', () => {
++        expect(
++            parseCoherenceResponse({
++                numero_sequence: 4,
++                erreurs: [
++                    {
++                        code: 'TYPE_INCOMPATIBLE',
++                        message: 'e',
++                        id_element: 'r1',
++                    },
++                ],
++                avertissements: [
++                    { code: 'NOM_RESERVE', message: 'w', id_element: 't1' },
++                ],
++            })
++        ).toEqual({
++            numero_sequence: 4,
++            erreurs: [
++                { code: 'TYPE_INCOMPATIBLE', message: 'e', id_element: 'r1' },
++            ],
++            avertissements: [
++                { code: 'NOM_RESERVE', message: 'w', id_element: 't1' },
++            ],
++        });
++    });
++
++    it('des listes vides sont « aucun problème », pas une erreur', () => {
++        expect(
++            parseCoherenceResponse({
++                numero_sequence: 1,
++                erreurs: [],
++                avertissements: [],
++            })
++        ).toEqual({ numero_sequence: 1, erreurs: [], avertissements: [] });
++    });
++
++    it('une liste absente devient une liste vide si l’autre est présente', () => {
++        expect(
++            parseCoherenceResponse({ numero_sequence: 1, erreurs: [] })
++        ).toEqual({ numero_sequence: 1, erreurs: [], avertissements: [] });
++    });
++
++    it.each([
++        [null],
++        [undefined],
++        ['texte'],
++        [42],
++        [[]],
++        [{}],
++        [{ numero_sequence: 3 }],
++    ])(
++        'une réponse inattendue (%j) renvoie null : à ne pas prendre pour « aucun problème »',
++        (raw) => {
++            expect(parseCoherenceResponse(raw)).toBeNull();
++        }
++    );
++
++    it('écarte une alerte sans code ou sans message', () => {
++        const parsed = parseCoherenceResponse({
++            erreurs: [
++                { code: 'A', message: 'ok' },
++                { message: 'sans code' },
++                { code: 'B' },
++                null,
++                'texte',
++                { code: 1, message: 'code numérique' },
++            ],
++            avertissements: [],
++        });
++        expect(parsed?.erreurs).toEqual([{ code: 'A', message: 'ok' }]);
++    });
++
++    it("n'invente pas d'identifiant d'élément absent ou illisible", () => {
++        const parsed = parseCoherenceResponse({
++            erreurs: [
++                { code: 'A', message: 'a' },
++                { code: 'B', message: 'b', id_element: null },
++                { code: 'C', message: 'c', id_element: 12 },
++                { code: 'D', message: 'd', id_element: 'x' },
++            ],
++        });
++        expect(parsed?.erreurs).toEqual([
++            { code: 'A', message: 'a' },
++            { code: 'B', message: 'b' },
++            { code: 'C', message: 'c' },
++            { code: 'D', message: 'd', id_element: 'x' },
++        ]);
++    });
++
++    it('garde les codes inconnus du front (le serveur peut en ajouter)', () => {
++        const parsed = parseCoherenceResponse({
++            erreurs: [],
++            avertissements: [{ code: 'COLONNE_ORPHELINE', message: 'm' }],
++        });
++        expect(parsed?.avertissements[0].code).toBe('COLONNE_ORPHELINE');
++    });
++
++    it('un numéro de séquence absent ou illisible devient undefined', () => {
++        expect(
++            parseCoherenceResponse({ erreurs: [] })?.numero_sequence
++        ).toBeUndefined();
++        expect(
++            parseCoherenceResponse({ erreurs: [], numero_sequence: '3' })
++                ?.numero_sequence
++        ).toBeUndefined();
++    });
++});
++
++describe('getCoherenceApiErrorKind', () => {
++    const error = (status: number) =>
++        new ApiError({ status, message: `HTTP ${status}` });
++
++    it.each([
++        [0, 'network'],
++        [401, 'unauthenticated'],
++        [403, 'forbidden'],
++        [500, 'unknown'],
++        [422, 'unknown'],
++        [404, 'unknown'],
++    ] as const)('statut %i : %s', (status, kind) => {
++        expect(getCoherenceApiErrorKind(error(status))).toBe(kind);
++    });
++
++    it('une erreur qui n’est pas une ApiError est inconnue', () => {
++        expect(getCoherenceApiErrorKind(new Error('x'))).toBe('unknown');
++        expect(getCoherenceApiErrorKind(undefined)).toBe('unknown');
++    });
++});
++
++describe('describeCoherenceApiError', () => {
++    it('donne les clés de traduction du CU 2.5', () => {
++        expect(
++            describeCoherenceApiError(
++                new ApiError({ status: 403, message: 'HTTP 403' })
++            )
++        ).toEqual({
++            kind: 'forbidden',
++            titleKey: 'api_errors.coherence.title',
++            descriptionKey: 'api_errors.coherence.forbidden',
++        });
++    });
++
++    it('une erreur quelconque donne la clé « unknown »', () => {
++        expect(describeCoherenceApiError(new Error('x')).descriptionKey).toBe(
++            'api_errors.coherence.unknown'
++        );
++    });
++});
+diff --git a/src/lib/api/coherence-api.ts b/src/lib/api/coherence-api.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f694936780e6c3d4cc978bb5040a2be172262cae
+--- /dev/null
++++ b/src/lib/api/coherence-api.ts
+@@ -0,0 +1,137 @@
++import { ApiError, apiRequest } from './http-client';
++
++/**
++ * Un problème signalé par le serveur : `{code, message, id_element}`, comme les
++ * avertissements des autres cas. Le code reste ouvert : c'est le serveur qui
++ * décide des règles et peut en ajouter. L'éditeur affiche le message tel quel.
++ */
++export interface CoherenceAlert {
++    code: string;
++    message: string;
++    /** Identifiant ChartDB de la table, de la colonne ou de la relation concernée. */
++    id_element?: string;
++}
++
++/** Erreurs puis avertissements, classés par le serveur. */
++export interface CoherenceReport {
++    erreurs: CoherenceAlert[];
++    avertissements: CoherenceAlert[];
++}
++
++/** Réponse de GET /api/projets/{id}/coherence (CU 2.5) : lecture seule, rien n'est écrit. */
++export interface CoherenceResponse {
++    /** Numéro de séquence du projet à l'instant de la lecture : l'état vérifié. */
++    numero_sequence: number;
++    erreurs: CoherenceAlert[];
++    avertissements: CoherenceAlert[];
++}
++
++export interface ServerCoherence extends CoherenceReport {
++    numero_sequence: number | undefined;
++}
++
++const isRecord = (v: unknown): v is Record<string, unknown> =>
++    typeof v === 'object' && v !== null && !Array.isArray(v);
++
++/** Une alerte sans code ou sans message n'est pas affichable : elle est écartée. */
++const toAlerts = (value: unknown): CoherenceAlert[] =>
++    Array.isArray(value)
++        ? value.flatMap((item): CoherenceAlert[] =>
++              isRecord(item) &&
++              typeof item.code === 'string' &&
++              typeof item.message === 'string'
++                  ? [
++                        {
++                            code: item.code,
++                            message: item.message,
++                            ...(typeof item.id_element === 'string'
++                                ? { id_element: item.id_element }
++                                : {}),
++                        },
++                    ]
++                  : []
++          )
++        : [];
++
++/**
++ * Lit la réponse du serveur sans lui faire confiance : un tableau absent
++ * devient une liste vide, une alerte illisible est écartée. Renvoie null si la
++ * réponse n'est pas un objet ou si elle n'a ni `erreurs` ni `avertissements`
++ * (réponse inattendue, à ne pas prendre pour « aucun problème »).
++ */
++export const parseCoherenceResponse = (
++    raw: unknown
++): ServerCoherence | null => {
++    if (
++        !isRecord(raw) ||
++        (!Array.isArray(raw.erreurs) && !Array.isArray(raw.avertissements))
++    ) {
++        return null;
++    }
++    return {
++        numero_sequence:
++            typeof raw.numero_sequence === 'number'
++                ? raw.numero_sequence
++                : undefined,
++        erreurs: toAlerts(raw.erreurs),
++        avertissements: toAlerts(raw.avertissements),
++    };
++};
++
++/**
++ * GET /api/projets/{id}/coherence. En mode API, l'id du diagramme est l'id du
++ * projet. Contrat : document CU 2.5.
++ */
++export const getCoherence = (
++    projetId: string,
++    signal?: AbortSignal
++): Promise<unknown> =>
++    apiRequest<unknown>(
++        `/api/projets/${encodeURIComponent(projetId)}/coherence`,
++        { method: 'GET', signal }
++    );
++
++export type CoherenceApiErrorKind =
++    | 'network'
++    | 'unauthenticated'
++    | 'forbidden'
++    | 'unknown';
++
++/**
++ * Déduit le cas d'erreur du seul statut HTTP : 0 réseau, 401, 403, sinon
++ * inconnu. Le contrat du CU 2.5 n'a pas d'autre réponse d'erreur.
++ */
++export const getCoherenceApiErrorKind = (
++    error: unknown
++): CoherenceApiErrorKind => {
++    if (!(error instanceof ApiError)) {
++        return 'unknown';
++    }
++    switch (error.status) {
++        case 0:
++            return 'network';
++        case 401:
++            return 'unauthenticated';
++        case 403:
++            return 'forbidden';
++        default:
++            return 'unknown';
++    }
++};
++
++export interface CoherenceApiErrorDescription {
++    kind: CoherenceApiErrorKind;
++    titleKey: 'api_errors.coherence.title';
++    descriptionKey: `api_errors.coherence.${CoherenceApiErrorKind}`;
++}
++
++export const describeCoherenceApiError = (
++    error: unknown
++): CoherenceApiErrorDescription => {
++    const kind = getCoherenceApiErrorKind(error);
++    return {
++        kind,
++        titleKey: 'api_errors.coherence.title',
++        descriptionKey: `api_errors.coherence.${kind}`,
++    };
++};
+diff --git a/src/lib/coherence/__tests__/fixtures.ts b/src/lib/coherence/__tests__/fixtures.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ca0f8c38edc271236b72c74daff3e7fedf5c8c7
+--- /dev/null
++++ b/src/lib/coherence/__tests__/fixtures.ts
+@@ -0,0 +1,62 @@
++import type { DBTable } from '@/lib/domain/db-table';
++import type { DBField } from '@/lib/domain/db-field';
++import type { DBRelationship } from '@/lib/domain/db-relationship';
++
++export const makeField = (overrides: Partial<DBField> = {}): DBField => ({
++    id: 'f1',
++    name: 'id',
++    type: { id: 'integer', name: 'integer' },
++    primaryKey: true,
++    unique: true,
++    nullable: false,
++    createdAt: 1,
++    ...overrides,
++});
++
++export const makeTable = (overrides: Partial<DBTable> = {}): DBTable => ({
++    id: 'users',
++    name: 'users',
++    schema: 'public',
++    x: 0,
++    y: 0,
++    fields: [makeField()],
++    indexes: [],
++    color: '#000000',
++    isView: false,
++    createdAt: 1,
++    ...overrides,
++});
++
++export const makeRelationship = (
++    overrides: Partial<DBRelationship> = {}
++): DBRelationship => ({
++    id: 'rel1',
++    name: 'orders_user_id_fk',
++    sourceTableId: 'orders',
++    sourceFieldId: 'o_user',
++    targetTableId: 'users',
++    targetFieldId: 'f1',
++    sourceCardinality: 'many',
++    targetCardinality: 'one',
++    createdAt: 1,
++    ...overrides,
++});
++
++/** users(id PK) + orders(id PK, user_id) : un schéma sans aucun problème. */
++export const cleanTables = (): DBTable[] => [
++    makeTable(),
++    makeTable({
++        id: 'orders',
++        name: 'orders',
++        fields: [
++            makeField({ id: 'o_id', name: 'id' }),
++            makeField({
++                id: 'o_user',
++                name: 'user_id',
++                primaryKey: false,
++                unique: false,
++                nullable: true,
++            }),
++        ],
++    }),
++];
+diff --git a/src/lib/coherence/__tests__/locate-element.test.ts b/src/lib/coherence/__tests__/locate-element.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b5dfe70ab4bc85dbbad135ac80073a1485b925f
+--- /dev/null
++++ b/src/lib/coherence/__tests__/locate-element.test.ts
+@@ -0,0 +1,54 @@
++import { describe, expect, it } from 'vitest';
++import { locateElement } from '../locate-element';
++import { cleanTables, makeRelationship } from './fixtures';
++
++const tables = cleanTables();
++const relationships = [makeRelationship()];
++
++describe('locateElement', () => {
++    it('retrouve une table par son identifiant', () => {
++        expect(locateElement('orders', tables, relationships)).toEqual({
++            kind: 'table',
++            tableId: 'orders',
++            label: 'orders',
++        });
++    });
++
++    it('retrouve une colonne et la table qui la porte', () => {
++        expect(locateElement('o_user', tables, relationships)).toEqual({
++            kind: 'field',
++            tableId: 'orders',
++            fieldId: 'o_user',
++            label: 'orders.user_id',
++        });
++    });
++
++    it('retrouve une relation', () => {
++        expect(locateElement('rel1', tables, relationships)).toEqual({
++            kind: 'relationship',
++            relationshipId: 'rel1',
++            label: 'orders_user_id_fk',
++        });
++    });
++
++    it.each([[undefined], [null], ['']])(
++        'un identifiant vide (%s) ne désigne rien',
++        (id) => {
++            expect(locateElement(id, tables, relationships)).toBeNull();
++        }
++    );
++
++    it('un identifiant inconnu (élément supprimé depuis) ne désigne rien', () => {
++        expect(locateElement('disparu', tables, relationships)).toBeNull();
++    });
++
++    it('sans table ni relation, ne désigne rien', () => {
++        expect(locateElement('orders', [], [])).toBeNull();
++    });
++
++    it('une table l’emporte si un identifiant est partagé avec une colonne', () => {
++        const shared = cleanTables();
++        shared[1].fields[0].id = 'users';
++        expect(locateElement('users', shared, [])?.kind).toBe('table');
++    });
++});
+diff --git a/src/lib/coherence/__tests__/schema-signature.test.ts b/src/lib/coherence/__tests__/schema-signature.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..be7a1248134eb61e7f51b5e9591d81cb0db3333a
+--- /dev/null
++++ b/src/lib/coherence/__tests__/schema-signature.test.ts
+@@ -0,0 +1,98 @@
++import { describe, expect, it } from 'vitest';
++import { getSchemaSignature } from '../schema-signature';
++import { cleanTables, makeRelationship } from './fixtures';
++
++const base = () => getSchemaSignature(cleanTables(), [makeRelationship()]);
++
++describe('getSchemaSignature', () => {
++    it('est identique pour un schéma identique', () => {
++        expect(base()).toBe(base());
++    });
++
++    it('ne change pas quand on déplace, recolore ou commente (hors schéma)', () => {
++        const tables = cleanTables();
++        tables[0].x = 500;
++        tables[0].y = 300;
++        tables[0].color = '#ff0000';
++        tables[0].comments = 'un commentaire';
++        tables[0].fields[0].comments = 'un autre';
++        expect(getSchemaSignature(tables, [makeRelationship()])).toBe(base());
++    });
++
++    it('change quand on renomme une table', () => {
++        const tables = cleanTables();
++        tables[0].name = 'clients';
++        expect(getSchemaSignature(tables, [makeRelationship()])).not.toBe(
++            base()
++        );
++    });
++
++    it('change quand on change le schéma SQL d’une table', () => {
++        const tables = cleanTables();
++        tables[0].schema = 'autre';
++        expect(getSchemaSignature(tables, [makeRelationship()])).not.toBe(
++            base()
++        );
++    });
++
++    it('change quand on renomme une colonne', () => {
++        const tables = cleanTables();
++        tables[1].fields[1].name = 'client_id';
++        expect(getSchemaSignature(tables, [makeRelationship()])).not.toBe(
++            base()
++        );
++    });
++
++    it('change quand on change le type d’une colonne', () => {
++        const tables = cleanTables();
++        tables[1].fields[1].type = { id: 'varchar', name: 'varchar' };
++        expect(getSchemaSignature(tables, [makeRelationship()])).not.toBe(
++            base()
++        );
++    });
++
++    it('change quand on bascule la clé primaire ou l’unicité', () => {
++        const pk = cleanTables();
++        pk[1].fields[1].primaryKey = true;
++        const unique = cleanTables();
++        unique[1].fields[1].unique = true;
++        const signatures = new Set([
++            base(),
++            getSchemaSignature(pk, [makeRelationship()]),
++            getSchemaSignature(unique, [makeRelationship()]),
++        ]);
++        expect(signatures.size).toBe(3);
++    });
++
++    it('change quand on ajoute ou retire une colonne', () => {
++        const tables = cleanTables();
++        tables[0].fields.push({ ...tables[0].fields[0], id: 'f9', name: 'x' });
++        expect(getSchemaSignature(tables, [makeRelationship()])).not.toBe(
++            base()
++        );
++    });
++
++    it('change quand on ajoute ou retire une relation', () => {
++        expect(getSchemaSignature(cleanTables(), [])).not.toBe(base());
++    });
++
++    it('change quand on modifie une cardinalité', () => {
++        expect(
++            getSchemaSignature(cleanTables(), [
++                makeRelationship({ sourceCardinality: 'one' }),
++            ])
++        ).not.toBe(base());
++    });
++
++    it('traite un schéma absent et un schéma null de la même façon', () => {
++        const a = cleanTables();
++        a[0].schema = undefined;
++        const b = cleanTables();
++        b[0].schema = null as unknown as undefined;
++        expect(getSchemaSignature(a, [])).toBe(getSchemaSignature(b, []));
++    });
++
++    it('un schéma vide a une empreinte stable', () => {
++        expect(getSchemaSignature([], [])).toBe(getSchemaSignature([], []));
++    });
++});
+diff --git a/src/lib/coherence/locate-element.ts b/src/lib/coherence/locate-element.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9d199d37a689fa9ac0a7999e9c7e65a8b92f095e
+--- /dev/null
++++ b/src/lib/coherence/locate-element.ts
+@@ -0,0 +1,52 @@
++import type { DBTable } from '@/lib/domain/db-table';
++import type { DBRelationship } from '@/lib/domain/db-relationship';
++
++/** Où se trouve l'élément visé par une alerte, pour le sélectionner à l'écran. */
++export type LocatedElement =
++    | { kind: 'table'; tableId: string; label: string }
++    | { kind: 'field'; tableId: string; fieldId: string; label: string }
++    | { kind: 'relationship'; relationshipId: string; label: string };
++
++/**
++ * Retrouve l'élément d'une alerte à partir de son identifiant ChartDB : une
++ * table, une colonne (qui se rattache à sa table) ou une relation. Renvoie
++ * null si l'identifiant est absent ou ne correspond à rien (élément supprimé
++ * depuis, alerte du serveur sur un élément que l'éditeur ne connaît pas).
++ */
++export const locateElement = (
++    id: string | null | undefined,
++    tables: DBTable[],
++    relationships: DBRelationship[]
++): LocatedElement | null => {
++    if (!id) {
++        return null;
++    }
++
++    const table = tables.find((candidate) => candidate.id === id);
++    if (table) {
++        return { kind: 'table', tableId: table.id, label: table.name };
++    }
++
++    for (const candidate of tables) {
++        const field = candidate.fields.find((f) => f.id === id);
++        if (field) {
++            return {
++                kind: 'field',
++                tableId: candidate.id,
++                fieldId: field.id,
++                label: `${candidate.name}.${field.name}`,
++            };
++        }
++    }
++
++    const relationship = relationships.find((r) => r.id === id);
++    if (relationship) {
++        return {
++            kind: 'relationship',
++            relationshipId: relationship.id,
++            label: relationship.name,
++        };
++    }
++
++    return null;
++};
+diff --git a/src/lib/coherence/schema-signature.ts b/src/lib/coherence/schema-signature.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e6a69ad1f003a68aa08d3e91d4a2402affa914c
+--- /dev/null
++++ b/src/lib/coherence/schema-signature.ts
+@@ -0,0 +1,37 @@
++import type { DBTable } from '@/lib/domain/db-table';
++import type { DBRelationship } from '@/lib/domain/db-relationship';
++
++/**
++ * Empreinte de ce qui compte pour la cohérence : noms, schémas, types, clés
++ * primaires, unicité, relations. Elle sert à savoir si le schéma a changé
++ * depuis une vérification du serveur. Déplacer une table, la recolorer ou
++ * commenter une colonne ne la change pas.
++ */
++export const getSchemaSignature = (
++    tables: DBTable[],
++    relationships: DBRelationship[]
++): string =>
++    JSON.stringify([
++        tables.map((table) => [
++            table.id,
++            table.name,
++            table.schema ?? null,
++            table.fields.map((field) => [
++                field.id,
++                field.name,
++                field.type.id,
++                Boolean(field.primaryKey),
++                Boolean(field.unique),
++            ]),
++        ]),
++        relationships.map((relationship) => [
++            relationship.id,
++            relationship.name,
++            relationship.sourceTableId,
++            relationship.sourceFieldId,
++            relationship.targetTableId,
++            relationship.targetFieldId,
++            relationship.sourceCardinality,
++            relationship.targetCardinality,
++        ]),
++    ]);

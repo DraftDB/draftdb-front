@@ -1,0 +1,1025 @@
+diff --git a/src/context/layout-context/layout-context.tsx b/src/context/layout-context/layout-context.tsx
+index 0487fa171183e1fe044ef19078ad6acc86f45379..8b2a796bb51f3c5f99b905c24a65f0e3c06cbfc4 100644
+--- a/src/context/layout-context/layout-context.tsx
++++ b/src/context/layout-context/layout-context.tsx
+@@ -6,7 +6,8 @@ export type SidebarSection =
+     | 'tables'
+     | 'refs'
+     | 'customTypes'
+-    | 'visuals';
++    | 'visuals'
++    | 'coherence';
+ 
+ export type VisualsTab = 'areas' | 'notes';
+ 
+diff --git a/src/hooks/__tests__/use-coherence.test.tsx b/src/hooks/__tests__/use-coherence.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..498bf9623af96a31c9d06ad1ffadeb154d48e8e2
+--- /dev/null
++++ b/src/hooks/__tests__/use-coherence.test.tsx
+@@ -0,0 +1,301 @@
++import { beforeEach, describe, expect, it, vi } from 'vitest';
++import { act, renderHook, waitFor } from '@testing-library/react';
++import type * as HttpClient from '@/lib/api/http-client';
++import type * as CoherenceApi from '@/lib/api/coherence-api';
++import { ApiError } from '@/lib/api/http-client';
++import type { DBTable } from '@/lib/domain/db-table';
++import type { DBRelationship } from '@/lib/domain/db-relationship';
++import {
++    cleanTables,
++    makeRelationship,
++    makeTable,
++} from '@/lib/coherence/__tests__/fixtures';
++
++interface ChartState {
++    tables: DBTable[];
++    relationships: DBRelationship[];
++    diagramId: string;
++}
++
++const mocks = vi.hoisted(() => ({
++    isApiConfiguredMock: vi.fn(() => true),
++    getCoherence: vi.fn(),
++    toast: vi.fn(),
++    state: {} as unknown,
++}));
++
++vi.mock('@/lib/api/http-client', async (importOriginal) => ({
++    ...(await importOriginal<typeof HttpClient>()),
++    isApiConfigured: mocks.isApiConfiguredMock,
++}));
++vi.mock('@/lib/api/coherence-api', async (importOriginal) => ({
++    ...(await importOriginal<typeof CoherenceApi>()),
++    getCoherence: mocks.getCoherence,
++}));
++vi.mock('@/components/toast/use-toast', () => ({ toast: mocks.toast }));
++vi.mock('i18next', () => ({
++    default: { t: (key: string) => key },
++}));
++vi.mock('@/hooks/use-chartdb', () => ({
++    useChartDB: () => mocks.state as ChartState,
++}));
++
++import { useCoherence } from '../use-coherence';
++
++const setState = (overrides: Partial<ChartState> = {}) => {
++    mocks.state = {
++        tables: cleanTables(),
++        relationships: [makeRelationship()],
++        diagramId: 'projet-1',
++        ...overrides,
++    } satisfies ChartState;
++};
++
++const serverBody = {
++    numero_sequence: 7,
++    erreurs: [
++        {
++            code: 'NOM_EN_DOUBLE',
++            message: 'doublon serveur',
++            id_element: 'users',
++        },
++    ],
++    avertissements: [],
++};
++const emptyBody = { numero_sequence: 3, erreurs: [], avertissements: [] };
++
++describe('useCoherence', () => {
++    beforeEach(() => {
++        vi.clearAllMocks();
++        mocks.isApiConfiguredMock.mockReturnValue(true);
++        setState();
++    });
++
++    it("n'appelle pas le serveur tant qu'on ne le demande pas", () => {
++        const { result } = renderHook(() => useCoherence());
++        expect(result.current.report).toBeNull();
++        expect(result.current.stale).toBe(false);
++        expect(result.current.numeroSequence).toBeUndefined();
++        expect(mocks.getCoherence).not.toHaveBeenCalled();
++    });
++
++    it('canVerifyOnServer suit le mode API', () => {
++        mocks.isApiConfiguredMock.mockReturnValue(false);
++        const { result } = renderHook(() => useCoherence());
++        expect(result.current.canVerifyOnServer).toBe(false);
++    });
++
++    it('verify ne fait rien en mode local', async () => {
++        mocks.isApiConfiguredMock.mockReturnValue(false);
++        const { result } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        expect(mocks.getCoherence).not.toHaveBeenCalled();
++        expect(result.current.report).toBeNull();
++    });
++
++    it('ne lance rien sans id de diagramme', async () => {
++        setState({ diagramId: '' });
++        const { result } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        expect(mocks.getCoherence).not.toHaveBeenCalled();
++    });
++
++    it("verify interroge le serveur avec l'id du diagramme et garde sa réponse telle quelle", async () => {
++        mocks.getCoherence.mockResolvedValue(serverBody);
++        const { result } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        expect(mocks.getCoherence).toHaveBeenCalledWith('projet-1');
++        expect(result.current.report).toEqual({
++            erreurs: serverBody.erreurs,
++            avertissements: [],
++        });
++        expect(result.current.numeroSequence).toBe(7);
++        expect(result.current.checkedAt).toBeInstanceOf(Date);
++        expect(result.current.stale).toBe(false);
++        expect(result.current.loading).toBe(false);
++    });
++
++    it('une réponse sans problème donne un rapport vide (et non null)', async () => {
++        mocks.getCoherence.mockResolvedValue(emptyBody);
++        const { result } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        expect(result.current.report).toEqual({
++            erreurs: [],
++            avertissements: [],
++        });
++    });
++
++    it('loading est vrai pendant la requête', async () => {
++        let resolve!: (v: unknown) => void;
++        mocks.getCoherence.mockReturnValue(new Promise((r) => (resolve = r)));
++        const { result } = renderHook(() => useCoherence());
++        let pending!: Promise<void>;
++        act(() => {
++            pending = result.current.verify();
++        });
++        expect(result.current.loading).toBe(true);
++        await act(async () => {
++            resolve(serverBody);
++            await pending;
++        });
++        expect(result.current.loading).toBe(false);
++    });
++
++    it('le résultat est marqué périmé quand le schéma change, sans être effacé', async () => {
++        mocks.getCoherence.mockResolvedValue(serverBody);
++        const { result, rerender } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++
++        setState({
++            tables: [
++                ...cleanTables(),
++                makeTable({ id: 't3', name: 'select', fields: [] }),
++            ],
++        });
++        rerender();
++        expect(result.current.stale).toBe(true);
++        expect(result.current.report?.erreurs).toEqual(serverBody.erreurs);
++        expect(result.current.numeroSequence).toBe(7);
++    });
++
++    it('un changement sans effet sur la cohérence (position) ne périme pas le résultat', async () => {
++        mocks.getCoherence.mockResolvedValue(emptyBody);
++        const { result, rerender } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        setState({
++            tables: cleanTables().map((t) => ({ ...t, x: 500, y: 500 })),
++        });
++        rerender();
++        expect(result.current.stale).toBe(false);
++    });
++
++    it('relancer la vérification après un changement remet le résultat à jour', async () => {
++        mocks.getCoherence.mockResolvedValue({
++            ...emptyBody,
++            numero_sequence: 1,
++        });
++        const { result, rerender } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        setState({
++            tables: [makeTable({ name: 'users2' })],
++            relationships: [],
++        });
++        rerender();
++        expect(result.current.stale).toBe(true);
++        mocks.getCoherence.mockResolvedValue({
++            ...emptyBody,
++            numero_sequence: 2,
++        });
++        await act(() => result.current.verify());
++        expect(result.current.stale).toBe(false);
++        expect(result.current.numeroSequence).toBe(2);
++    });
++
++    it.each([
++        [401, 'api_errors.coherence.unauthenticated'],
++        [403, 'api_errors.coherence.forbidden'],
++        [0, 'api_errors.coherence.network'],
++        [500, 'api_errors.coherence.unknown'],
++    ])(
++        'erreur %s : toast destructif, aucun résultat inventé',
++        async (status, key) => {
++            mocks.getCoherence.mockRejectedValue(
++                new ApiError({ status, message: 'x' })
++            );
++            const { result } = renderHook(() => useCoherence());
++            await act(() => result.current.verify());
++            expect(mocks.toast).toHaveBeenCalledWith({
++                variant: 'destructive',
++                title: 'api_errors.coherence.title',
++                description: key,
++            });
++            expect(result.current.report).toBeNull();
++            expect(result.current.loading).toBe(false);
++        }
++    );
++
++    it('une réponse inattendue est une erreur, pas « aucun problème »', async () => {
++        mocks.getCoherence.mockResolvedValue({ foo: 'bar' });
++        const { result } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        expect(result.current.report).toBeNull();
++        expect(mocks.toast).toHaveBeenCalledWith(
++            expect.objectContaining({
++                variant: 'destructive',
++                description: 'api_errors.coherence.unknown',
++            })
++        );
++    });
++
++    it('une erreur garde le dernier résultat obtenu', async () => {
++        mocks.getCoherence.mockResolvedValueOnce(serverBody);
++        const { result } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        mocks.getCoherence.mockRejectedValueOnce(
++            new ApiError({ status: 0, message: 'x' })
++        );
++        await act(() => result.current.verify());
++        expect(result.current.report?.erreurs).toEqual(serverBody.erreurs);
++    });
++
++    it('changer de diagramme écarte le résultat', async () => {
++        mocks.getCoherence.mockResolvedValue(serverBody);
++        const { result, rerender } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        setState({ diagramId: 'projet-2' });
++        rerender();
++        await waitFor(() => expect(result.current.report).toBeNull());
++        expect(result.current.stale).toBe(false);
++        expect(result.current.numeroSequence).toBeUndefined();
++    });
++
++    it("revenir sur le diagramme d'origine ne ressuscite pas l'ancien résultat", async () => {
++        mocks.getCoherence.mockResolvedValue(serverBody);
++        const { result, rerender } = renderHook(() => useCoherence());
++        await act(() => result.current.verify());
++        setState({ diagramId: 'projet-2' });
++        rerender();
++        setState({ diagramId: 'projet-1' });
++        rerender();
++        expect(result.current.report).toBeNull();
++    });
++
++    it('une réponse arrivée après un changement de diagramme est ignorée', async () => {
++        let resolve!: (v: unknown) => void;
++        mocks.getCoherence.mockReturnValue(new Promise((r) => (resolve = r)));
++        const { result, rerender } = renderHook(() => useCoherence());
++        let pending!: Promise<void>;
++        act(() => {
++            pending = result.current.verify();
++        });
++        setState({ diagramId: 'projet-2' });
++        rerender();
++        await act(async () => {
++            resolve(serverBody);
++            await pending;
++        });
++        expect(result.current.report).toBeNull();
++        expect(result.current.loading).toBe(false);
++    });
++
++    it('seule la dernière vérification compte (réponses dans le désordre)', async () => {
++        const resolvers: Array<(v: unknown) => void> = [];
++        mocks.getCoherence.mockImplementation(
++            () => new Promise((r) => resolvers.push(r))
++        );
++        const { result } = renderHook(() => useCoherence());
++        let first!: Promise<void>;
++        let second!: Promise<void>;
++        act(() => {
++            first = result.current.verify();
++            second = result.current.verify();
++        });
++        await act(async () => {
++            resolvers[1]({ ...emptyBody, numero_sequence: 2 });
++            await second;
++            resolvers[0]({ ...emptyBody, numero_sequence: 1 });
++            await first;
++        });
++        expect(result.current.numeroSequence).toBe(2);
++    });
++});
+diff --git a/src/hooks/use-coherence.ts b/src/hooks/use-coherence.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9dee5af3cb42045a83253408e22e754f7444f827
+--- /dev/null
++++ b/src/hooks/use-coherence.ts
+@@ -0,0 +1,126 @@
++import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
++import i18n from 'i18next';
++import { useChartDB } from '@/hooks/use-chartdb';
++import { toast } from '@/components/toast/use-toast';
++import { isApiConfigured } from '@/lib/api/http-client';
++import {
++    describeCoherenceApiError,
++    getCoherence,
++    parseCoherenceResponse,
++    type CoherenceReport,
++} from '@/lib/api/coherence-api';
++import { getSchemaSignature } from '@/lib/coherence/schema-signature';
++
++interface ServerResult {
++    report: CoherenceReport;
++    numeroSequence: number | undefined;
++    /** Schéma de l'éditeur au moment de la vérification. */
++    signature: string;
++    checkedAt: Date;
++    diagramId: string;
++}
++
++export interface UseCoherence {
++    /** Dernier résultat du serveur, ou null tant qu'aucune vérification n'a abouti. */
++    report: CoherenceReport | null;
++    /** Le schéma a changé depuis la vérification : le résultat n'est plus d'actualité. */
++    stale: boolean;
++    loading: boolean;
++    /** Vrai seulement en mode API : en mode local, il n'y a pas de serveur. */
++    canVerifyOnServer: boolean;
++    verify: () => Promise<void>;
++    numeroSequence: number | undefined;
++    checkedAt: Date | undefined;
++}
++
++/**
++ * Cohérence du schéma (CU 2.5). C'est le serveur qui vérifie : l'éditeur lance
++ * la vérification à la demande (GET, lecture seule) et affiche sa réponse. Le
++ * résultat décrit un état précis du schéma ; dès que le schéma change dans
++ * l'éditeur, il est marqué périmé, sans être effacé.
++ */
++export const useCoherence = (): UseCoherence => {
++    const { tables, relationships, diagramId } = useChartDB();
++    const [serverResult, setServerResult] = useState<ServerResult | null>(null);
++    const [loading, setLoading] = useState(false);
++    const requestRef = useRef(0);
++
++    const signature = useMemo(
++        () => getSchemaSignature(tables, relationships),
++        [tables, relationships]
++    );
++
++    // Un autre diagramme : l'ancien résultat et toute réponse en vol sont écartés.
++    useEffect(() => {
++        requestRef.current += 1;
++        setServerResult(null);
++        setLoading(false);
++    }, [diagramId]);
++
++    useEffect(
++        () => () => {
++            requestRef.current += 1;
++        },
++        []
++    );
++
++    const canVerifyOnServer = isApiConfigured();
++
++    const verify = useCallback(async () => {
++        if (!isApiConfigured() || !diagramId) {
++            return;
++        }
++        const requestId = ++requestRef.current;
++        const requestedSignature = signature;
++        setLoading(true);
++        try {
++            const raw = await getCoherence(diagramId);
++            if (requestId !== requestRef.current) {
++                return;
++            }
++            const parsed = parseCoherenceResponse(raw);
++            if (!parsed) {
++                throw new Error('Réponse de cohérence inattendue');
++            }
++            setServerResult({
++                report: {
++                    erreurs: parsed.erreurs,
++                    avertissements: parsed.avertissements,
++                },
++                numeroSequence: parsed.numero_sequence,
++                signature: requestedSignature,
++                checkedAt: new Date(),
++                diagramId,
++            });
++        } catch (error) {
++            if (requestId !== requestRef.current) {
++                return;
++            }
++            const description = describeCoherenceApiError(error);
++            toast({
++                variant: 'destructive',
++                title: i18n.t(description.titleKey),
++                description: i18n.t(description.descriptionKey),
++            });
++        } finally {
++            if (requestId === requestRef.current) {
++                setLoading(false);
++            }
++        }
++    }, [diagramId, signature]);
++
++    const current =
++        serverResult !== null && serverResult.diagramId === diagramId
++            ? serverResult
++            : null;
++
++    return {
++        report: current?.report ?? null,
++        stale: current !== null && current.signature !== signature,
++        loading,
++        canVerifyOnServer,
++        verify,
++        numeroSequence: current?.numeroSequence,
++        checkedAt: current?.checkedAt,
++    };
++};
+diff --git a/src/pages/editor-page/editor-sidebar/editor-sidebar.tsx b/src/pages/editor-page/editor-sidebar/editor-sidebar.tsx
+index edbc77bcd81aa1dcf1aaa4ce43d94dfde999aacd..a4d3d27acc7cc3c14ab8bbc678987e8eed853b24 100644
+--- a/src/pages/editor-page/editor-sidebar/editor-sidebar.tsx
++++ b/src/pages/editor-page/editor-sidebar/editor-sidebar.tsx
+@@ -17,6 +17,7 @@ import {
+     Plus,
+     FolderOpen,
+     CodeXml,
++    ListChecks,
+ } from 'lucide-react';
+ import { Table, Workflow } from 'lucide-react';
+ import { useLayout } from '@/hooks/use-layout';
+@@ -118,6 +119,15 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
+                       },
+                   ]
+                 : []),
++            {
++                title: t('coherence_panel.nav_label'),
++                icon: ListChecks,
++                onClick: () => {
++                    showSidePanel();
++                    selectSidebarSection('coherence');
++                },
++                active: selectedSidebarSection === 'coherence',
++            },
+             {
+                 title: t('editor_sidebar.visuals'),
+                 icon: Group,
+diff --git a/src/pages/editor-page/side-panel/coherence-section/__tests__/coherence-section.test.tsx b/src/pages/editor-page/side-panel/coherence-section/__tests__/coherence-section.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..efbf7604a9433655823a52384d0543d35178901f
+--- /dev/null
++++ b/src/pages/editor-page/side-panel/coherence-section/__tests__/coherence-section.test.tsx
+@@ -0,0 +1,269 @@
++import React from 'react';
++import { beforeEach, describe, expect, it, vi } from 'vitest';
++import { fireEvent, render, screen } from '@testing-library/react';
++import type { UseCoherence } from '@/hooks/use-coherence';
++import {
++    cleanTables,
++    makeRelationship,
++} from '@/lib/coherence/__tests__/fixtures';
++
++const mocks = vi.hoisted(() => ({
++    coherence: {} as unknown,
++    focusOnTable: vi.fn(),
++    focusOnRelationship: vi.fn(),
++    verify: vi.fn(),
++}));
++
++vi.mock('react-i18next', () => ({
++    useTranslation: () => ({
++        t: (key: string, options?: { n?: number }) =>
++            options?.n !== undefined ? `${key}:${options.n}` : key,
++    }),
++}));
++vi.mock('@/hooks/use-coherence', () => ({
++    useCoherence: () => mocks.coherence as UseCoherence,
++}));
++vi.mock('@/hooks/use-chartdb', () => ({
++    useChartDB: () => ({
++        tables: cleanTables(),
++        relationships: [makeRelationship()],
++        getRelationship: (id: string) =>
++            id === 'rel1' ? makeRelationship() : null,
++    }),
++}));
++vi.mock('@/hooks/use-focus-on', () => ({
++    useFocusOn: () => ({
++        focusOnTable: mocks.focusOnTable,
++        focusOnRelationship: mocks.focusOnRelationship,
++    }),
++}));
++vi.mock('@/components/empty-state/empty-state', () => ({
++    EmptyState: ({ title }: { title: string }) => (
++        <div data-testid="empty-state">{title}</div>
++    ),
++}));
++
++import { CoherenceSection } from '../coherence-section';
++
++const setCoherence = (overrides: Partial<UseCoherence> = {}) => {
++    mocks.coherence = {
++        report: null,
++        stale: false,
++        loading: false,
++        canVerifyOnServer: true,
++        verify: mocks.verify,
++        numeroSequence: undefined,
++        checkedAt: undefined,
++        ...overrides,
++    } satisfies UseCoherence;
++};
++
++describe('CoherenceSection', () => {
++    beforeEach(() => {
++        vi.clearAllMocks();
++        setCoherence();
++    });
++
++    it('le serveur ne signale rien : message « aucun problème »', () => {
++        setCoherence({ report: { erreurs: [], avertissements: [] } });
++        render(<CoherenceSection />);
++        expect(screen.getByTestId('empty-state').textContent).toBe(
++            'coherence_panel.no_issues'
++        );
++        expect(screen.queryByTestId('coherence-errors')).toBeNull();
++        expect(screen.queryByTestId('coherence-warnings')).toBeNull();
++    });
++
++    it('liste les erreurs puis les avertissements, avec leur nombre et leur message tel quel', () => {
++        setCoherence({
++            report: {
++                erreurs: [
++                    {
++                        code: 'TYPE_INCOMPATIBLE',
++                        message: 'msg erreur',
++                        id_element: 'rel1',
++                    },
++                ],
++                avertissements: [
++                    {
++                        code: 'NOM_RESERVE',
++                        message: 'msg avert',
++                        id_element: 'users',
++                    },
++                    { code: 'NOM_A_PROTEGER', message: 'msg avert 2' },
++                ],
++            },
++        });
++        render(<CoherenceSection />);
++        expect(screen.getByText('coherence_panel.errors:1')).toBeTruthy();
++        expect(screen.getByText('coherence_panel.warnings:2')).toBeTruthy();
++        expect(screen.getByText('msg erreur')).toBeTruthy();
++        expect(screen.getByText('msg avert 2')).toBeTruthy();
++        expect(screen.queryByTestId('empty-state')).toBeNull();
++        const html = document.body.innerHTML;
++        expect(html.indexOf('coherence-errors')).toBeLessThan(
++            html.indexOf('coherence-warnings')
++        );
++    });
++
++    it('cliquer sur une alerte de table centre la vue sur la table', () => {
++        setCoherence({
++            report: {
++                erreurs: [],
++                avertissements: [
++                    { code: 'NOM_RESERVE', message: 'm', id_element: 'users' },
++                ],
++            },
++        });
++        render(<CoherenceSection />);
++        fireEvent.click(screen.getByTestId('coherence-alert-NOM_RESERVE'));
++        expect(mocks.focusOnTable).toHaveBeenCalledWith('users');
++        expect(mocks.focusOnRelationship).not.toHaveBeenCalled();
++    });
++
++    it('cliquer sur une alerte de colonne centre la vue sur sa table', () => {
++        setCoherence({
++            report: {
++                erreurs: [],
++                avertissements: [
++                    { code: 'NOM_RESERVE', message: 'm', id_element: 'o_user' },
++                ],
++            },
++        });
++        render(<CoherenceSection />);
++        fireEvent.click(screen.getByTestId('coherence-alert-NOM_RESERVE'));
++        expect(mocks.focusOnTable).toHaveBeenCalledWith('orders');
++    });
++
++    it('cliquer sur une alerte de relation centre la vue sur la relation et ses deux tables', () => {
++        setCoherence({
++            report: {
++                erreurs: [
++                    {
++                        code: 'TYPE_INCOMPATIBLE',
++                        message: 'm',
++                        id_element: 'rel1',
++                    },
++                ],
++                avertissements: [],
++            },
++        });
++        render(<CoherenceSection />);
++        fireEvent.click(
++            screen.getByTestId('coherence-alert-TYPE_INCOMPATIBLE')
++        );
++        expect(mocks.focusOnRelationship).toHaveBeenCalledWith(
++            'rel1',
++            'orders',
++            'users'
++        );
++        expect(mocks.focusOnTable).not.toHaveBeenCalled();
++    });
++
++    it('une alerte sans élément connu n’est pas cliquable', () => {
++        setCoherence({
++            report: {
++                erreurs: [],
++                avertissements: [
++                    {
++                        code: 'COLONNE_ORPHELINE',
++                        message: 'm',
++                        id_element: 'inconnu',
++                    },
++                    { code: 'AUTRE', message: 'm2' },
++                ],
++            },
++        });
++        render(<CoherenceSection />);
++        const rows = screen.getAllByRole('button') as HTMLButtonElement[];
++        const alertRows = rows.filter((b) =>
++            b.dataset.testid?.startsWith('coherence-alert-')
++        );
++        expect(alertRows).toHaveLength(2);
++        expect(alertRows.every((b) => b.disabled)).toBe(true);
++        fireEvent.click(alertRows[0]);
++        expect(mocks.focusOnTable).not.toHaveBeenCalled();
++    });
++
++    it('avant toute vérification : invite à lancer la vérification, aucune alerte, aucun « aucun problème »', () => {
++        render(<CoherenceSection />);
++        expect(screen.getByTestId('coherence-not-checked').textContent).toBe(
++            'coherence_panel.not_checked'
++        );
++        expect(screen.queryByTestId('empty-state')).toBeNull();
++        expect(screen.queryByTestId('coherence-source')).toBeNull();
++    });
++
++    it('le bouton de vérification apparaît en mode API et lance verify', () => {
++        render(<CoherenceSection />);
++        fireEvent.click(screen.getByText('coherence_panel.verify_button'));
++        expect(mocks.verify).toHaveBeenCalledTimes(1);
++        expect(screen.queryByTestId('coherence-local-mode')).toBeNull();
++    });
++
++    it('en mode local : pas de bouton, mais une indication', () => {
++        setCoherence({ canVerifyOnServer: false });
++        render(<CoherenceSection />);
++        expect(screen.queryByText('coherence_panel.verify_button')).toBeNull();
++        expect(screen.getByTestId('coherence-local-mode')).toBeTruthy();
++        expect(screen.queryByTestId('coherence-not-checked')).toBeNull();
++    });
++
++    it('pendant la vérification : bouton désactivé et libellé « Vérification… »', () => {
++        setCoherence({ loading: true });
++        render(<CoherenceSection />);
++        const button = screen
++            .getByText('coherence_panel.verifying')
++            .closest('button') as HTMLButtonElement;
++        expect(button.disabled).toBe(true);
++        expect(screen.queryByText('coherence_panel.verify_button')).toBeNull();
++    });
++
++    it('résultat du serveur : libellé avec le numéro d’état', () => {
++        setCoherence({
++            report: { erreurs: [], avertissements: [] },
++            numeroSequence: 12,
++        });
++        render(<CoherenceSection />);
++        expect(screen.getByTestId('coherence-source').textContent).toBe(
++            'coherence_panel.source_server · coherence_panel.sequence:12'
++        );
++        expect(screen.queryByTestId('coherence-stale')).toBeNull();
++    });
++
++    it('résultat du serveur sans numéro : pas de numéro affiché', () => {
++        setCoherence({
++            report: { erreurs: [], avertissements: [] },
++            numeroSequence: undefined,
++        });
++        render(<CoherenceSection />);
++        expect(screen.getByTestId('coherence-source').textContent).toBe(
++            'coherence_panel.source_server'
++        );
++    });
++
++    it('résultat périmé : message d’avertissement, résultat conservé', () => {
++        setCoherence({
++            stale: true,
++            report: {
++                erreurs: [{ code: 'NOM_EN_DOUBLE', message: 'doublon' }],
++                avertissements: [],
++            },
++        });
++        render(<CoherenceSection />);
++        expect(screen.getByTestId('coherence-stale').textContent).toBe(
++            'coherence_panel.stale'
++        );
++        expect(screen.getByText('doublon')).toBeTruthy();
++    });
++
++    it('résultat périmé sans problème : pas de « aucun problème » trompeur', () => {
++        setCoherence({
++            stale: true,
++            report: { erreurs: [], avertissements: [] },
++        });
++        render(<CoherenceSection />);
++        expect(screen.getByTestId('coherence-stale')).toBeTruthy();
++        expect(screen.queryByTestId('empty-state')).toBeNull();
++    });
++});
+diff --git a/src/pages/editor-page/side-panel/coherence-section/coherence-section.tsx b/src/pages/editor-page/side-panel/coherence-section/coherence-section.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..839f24899e5181485e23c98836ea06a0fbbc82d7
+--- /dev/null
++++ b/src/pages/editor-page/side-panel/coherence-section/coherence-section.tsx
+@@ -0,0 +1,232 @@
++import React, { useCallback } from 'react';
++import { AlertTriangle, CircleAlert, Loader2, ShieldCheck } from 'lucide-react';
++import { useTranslation } from 'react-i18next';
++import { Button } from '@/components/button/button';
++import { ScrollArea } from '@/components/scroll-area/scroll-area';
++import { EmptyState } from '@/components/empty-state/empty-state';
++import { useChartDB } from '@/hooks/use-chartdb';
++import { useCoherence } from '@/hooks/use-coherence';
++import { useFocusOn } from '@/hooks/use-focus-on';
++import type { CoherenceAlert } from '@/lib/api/coherence-api';
++import { locateElement } from '@/lib/coherence/locate-element';
++
++export interface CoherenceSectionProps {}
++
++interface AlertRowProps {
++    alert: CoherenceAlert;
++    severity: 'error' | 'warning';
++    onSelect: (alert: CoherenceAlert) => void;
++    canSelect: boolean;
++    goToLabel: string;
++}
++
++const AlertRow: React.FC<AlertRowProps> = ({
++    alert,
++    severity,
++    onSelect,
++    canSelect,
++    goToLabel,
++}) => {
++    const Icon = severity === 'error' ? CircleAlert : AlertTriangle;
++    return (
++        <li>
++            <button
++                type="button"
++                data-testid={`coherence-alert-${alert.code}`}
++                disabled={!canSelect}
++                title={canSelect ? goToLabel : undefined}
++                onClick={() => onSelect(alert)}
++                className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent disabled:cursor-default disabled:hover:bg-transparent"
++            >
++                <Icon
++                    className={
++                        severity === 'error'
++                            ? 'mt-0.5 size-4 shrink-0 text-destructive'
++                            : 'mt-0.5 size-4 shrink-0 text-amber-500'
++                    }
++                />
++                <span className="flex flex-col">
++                    <span className="text-[11px] font-semibold uppercase text-muted-foreground">
++                        {alert.code}
++                    </span>
++                    <span>{alert.message}</span>
++                </span>
++            </button>
++        </li>
++    );
++};
++
++export const CoherenceSection: React.FC<CoherenceSectionProps> = () => {
++    const { t } = useTranslation();
++    const { tables, relationships, getRelationship } = useChartDB();
++    const { focusOnTable, focusOnRelationship } = useFocusOn();
++    const {
++        report,
++        stale,
++        loading,
++        canVerifyOnServer,
++        verify,
++        numeroSequence,
++    } = useCoherence();
++
++    const handleSelect = useCallback(
++        (alert: CoherenceAlert) => {
++            const located = locateElement(
++                alert.id_element,
++                tables,
++                relationships
++            );
++            if (!located) {
++                return;
++            }
++            if (located.kind === 'relationship') {
++                const relationship = getRelationship(located.relationshipId);
++                if (relationship) {
++                    focusOnRelationship(
++                        relationship.id,
++                        relationship.sourceTableId,
++                        relationship.targetTableId
++                    );
++                }
++                return;
++            }
++            focusOnTable(located.tableId);
++        },
++        [
++            tables,
++            relationships,
++            getRelationship,
++            focusOnTable,
++            focusOnRelationship,
++        ]
++    );
++
++    const isLocatable = useCallback(
++        (alert: CoherenceAlert) =>
++            locateElement(alert.id_element, tables, relationships) !== null,
++        [tables, relationships]
++    );
++
++    const goToLabel = t('coherence_panel.go_to_element');
++
++    const sourceLabel =
++        report === null
++            ? null
++            : numeroSequence !== undefined
++              ? `${t('coherence_panel.source_server')} · ${t('coherence_panel.sequence', { n: numeroSequence })}`
++              : t('coherence_panel.source_server');
++
++    const renderGroup = (
++        alerts: CoherenceAlert[],
++        severity: 'error' | 'warning'
++    ) =>
++        alerts.length === 0 ? null : (
++            <div className="mb-3" data-testid={`coherence-${severity}s`}>
++                <h3 className="px-2 py-1 text-xs font-semibold text-muted-foreground">
++                    {t(
++                        severity === 'error'
++                            ? 'coherence_panel.errors'
++                            : 'coherence_panel.warnings',
++                        { n: alerts.length }
++                    )}
++                </h3>
++                <ul>
++                    {alerts.map((alert, index) => (
++                        <AlertRow
++                            key={`${alert.code}-${alert.id_element ?? ''}-${index}`}
++                            alert={alert}
++                            severity={severity}
++                            onSelect={handleSelect}
++                            canSelect={isLocatable(alert)}
++                            goToLabel={goToLabel}
++                        />
++                    ))}
++                </ul>
++            </div>
++        );
++
++    return (
++        <section
++            className="flex flex-1 flex-col overflow-hidden px-2"
++            data-testid="coherence-section"
++        >
++            <div className="flex flex-col gap-2 py-2">
++                <div className="flex items-center justify-between gap-2">
++                    <h2 className="text-sm font-semibold">
++                        {t('coherence_panel.title')}
++                    </h2>
++                    {canVerifyOnServer ? (
++                        <Button
++                            variant="secondary"
++                            className="h-8 gap-1 p-2 text-xs"
++                            disabled={loading}
++                            onClick={() => void verify()}
++                        >
++                            {loading ? (
++                                <Loader2 className="size-4 animate-spin" />
++                            ) : (
++                                <ShieldCheck className="size-4" />
++                            )}
++                            {loading
++                                ? t('coherence_panel.verifying')
++                                : t('coherence_panel.verify_button')}
++                        </Button>
++                    ) : null}
++                </div>
++                {sourceLabel !== null ? (
++                    <p
++                        className="text-xs text-muted-foreground"
++                        data-testid="coherence-source"
++                    >
++                        {sourceLabel}
++                    </p>
++                ) : null}
++                {stale ? (
++                    <p
++                        className="text-xs text-amber-600"
++                        data-testid="coherence-stale"
++                    >
++                        {t('coherence_panel.stale')}
++                    </p>
++                ) : null}
++                {!canVerifyOnServer ? (
++                    <p
++                        className="text-xs text-muted-foreground"
++                        data-testid="coherence-local-mode"
++                    >
++                        {t('coherence_panel.local_mode')}
++                    </p>
++                ) : null}
++            </div>
++            <ScrollArea className="h-full">
++                {report === null ? (
++                    canVerifyOnServer ? (
++                        <p
++                            className="px-2 py-4 text-sm text-muted-foreground"
++                            data-testid="coherence-not-checked"
++                        >
++                            {t('coherence_panel.not_checked')}
++                        </p>
++                    ) : null
++                ) : report.erreurs.length + report.avertissements.length ===
++                  0 ? (
++                    // Périmé : « aucun problème » ne vaut plus pour le schéma actuel.
++                    stale ? null : (
++                        <EmptyState
++                            title={t('coherence_panel.no_issues')}
++                            description={t(
++                                'coherence_panel.no_issues_description'
++                            )}
++                            className="mt-10"
++                        />
++                    )
++                ) : (
++                    <>
++                        {renderGroup(report.erreurs, 'error')}
++                        {renderGroup(report.avertissements, 'warning')}
++                    </>
++                )}
++            </ScrollArea>
++        </section>
++    );
++};
+diff --git a/src/pages/editor-page/side-panel/side-panel.tsx b/src/pages/editor-page/side-panel/side-panel.tsx
+index 9a2fe0b6c5cdc04c6cd84114ca230e2a61286b89..c1f164a8b52cb6fa22dd49c4e7fcc978eda658c2 100644
+--- a/src/pages/editor-page/side-panel/side-panel.tsx
++++ b/src/pages/editor-page/side-panel/side-panel.tsx
+@@ -17,6 +17,7 @@ import { CustomTypesSection } from './custom-types-section/custom-types-section'
+ import { supportsCustomTypes } from '@/lib/domain/database-capabilities';
+ import { DBMLSection } from './dbml-section/dbml-section';
+ import { RefsSection } from './refs-section/refs-section';
++import { CoherenceSection } from './coherence-section/coherence-section';
+ import { VisualsSection } from './visuals-section/visuals-section';
+ 
+ export interface SidePanelProps {}
+@@ -57,6 +58,9 @@ export const SidePanel: React.FC<SidePanelProps> = () => {
+                                 <SelectItem value="visuals">
+                                     {t('side_panel.visuals_section.visuals')}
+                                 </SelectItem>
++                                <SelectItem value="coherence">
++                                    {t('coherence_panel.nav_label')}
++                                </SelectItem>
+                                 {supportsCustomTypes(databaseType) ? (
+                                     <SelectItem value="customTypes">
+                                         {t(
+@@ -77,6 +81,8 @@ export const SidePanel: React.FC<SidePanelProps> = () => {
+                 <RefsSection />
+             ) : selectedSidebarSection === 'visuals' ? (
+                 <VisualsSection />
++            ) : selectedSidebarSection === 'coherence' ? (
++                <CoherenceSection />
+             ) : (
+                 <CustomTypesSection />
+             )}
