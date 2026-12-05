@@ -697,6 +697,18 @@ export const en = {
                 network: 'The server is unreachable. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
             },
+            relation_create: {
+                title: 'Could not link the tables',
+                warnings_title: 'Relationship added with a warning',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                validation:
+                    'The relationship was refused by the server. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
             projet: {
                 title: 'Unable to create the project',
                 unauthenticated:
