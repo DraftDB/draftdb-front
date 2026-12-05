@@ -642,6 +642,25 @@ export const fr: LanguageTranslation = {
             keep_local: 'Garder ma version locale',
         },
 
+        coherence_panel: {
+            nav_label: 'Vérifier',
+            title: 'Cohérence du schéma',
+            verify_button: 'Vérifier avec le serveur',
+            verifying: 'Vérification…',
+            source_server: 'Vérifié par le serveur',
+            sequence: 'état n° {{n}}',
+            stale: 'Le schéma a changé depuis cette vérification. Relancez-la pour la mettre à jour.',
+            local_mode:
+                "Hors serveur : la vérification de cohérence est faite par le serveur et n'est pas disponible ici.",
+            not_checked:
+                'Aucune vérification lancée. Cliquez sur « Vérifier avec le serveur » pour contrôler le schéma.',
+            no_issues: 'Aucun problème détecté',
+            no_issues_description:
+                'Le serveur ne signale rien à corriger sur ce schéma.',
+            errors: 'Erreurs ({{n}})',
+            warnings: 'Avertissements ({{n}})',
+            go_to_element: 'Afficher cet élément sur le schéma',
+        },
         api_errors: {
             table: {
                 title: "Impossible d'ajouter la table",
@@ -714,6 +733,15 @@ export const fr: LanguageTranslation = {
                 network: "Le serveur est injoignable. Rien n'a été modifié.",
                 unknown:
                     "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
+            coherence: {
+                title: 'Impossible de vérifier la cohérence avec le serveur',
+                unauthenticated:
+                    'Vous devez être connecté pour lancer la vérification.',
+                forbidden:
+                    'Seul un concepteur du projet peut lancer la vérification.',
+                network: 'Le serveur est injoignable.',
+                unknown: "Une erreur inattendue s'est produite.",
             },
             relation_create: {
                 title: 'Impossible de relier les tables',
