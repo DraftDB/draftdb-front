@@ -374,15 +374,9 @@ export const tr: LanguageTranslation = {
             description:
                 'Diyagram şemanızı {{databaseType}} betiğine dışa aktarın',
             close: 'Kapat',
-            loading: {
-                text: 'AI, SQL oluşturuyor {{databaseType}}...',
-                description: 'Bu işlem en fazla 30 saniye sürecektir.',
-            },
             error: {
                 message:
                     'SQL betiği oluşturulurken hata oluştu. Lütfen daha sonra tekrar deneyin veya <0>bize ulaşın</0>.',
-                description:
-                    "OPENAI_TOKEN'ınızı kullanabilirsiniz, kılavuzu <0>buradan</0> görebilirsiniz.",
             },
         },
         create_relationship_dialog: {

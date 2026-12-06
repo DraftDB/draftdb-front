@@ -377,15 +377,9 @@ export const vi: LanguageTranslation = {
             title: 'Xuất SQL',
             description: 'Xuất sơ đồ của bạn sang {{databaseType}}',
             close: 'Đóng',
-            loading: {
-                text: 'AI đang tạo SQL cho {{databaseType}}...',
-                description: 'Việc này có thể mất khoảng 30 giây.',
-            },
             error: {
                 message:
                     'Lỗi khi tạo SQL. Vui lòng thử lại sau hoặc <0>liên hệ với chúng tôi</0>.',
-                description:
-                    'Bạn có thể sử dụng OPENAI_TOKEN, xem hướng dẫn <0>tại đây</0>.',
             },
         },
 

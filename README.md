@@ -28,7 +28,7 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 
 - **Import de schéma** depuis une base existante via une « Smart Query » (résultat JSON à coller), ou depuis un script SQL DDL ou DBML.
 - **Édition visuelle** sur un canevas : tables, vues, colonnes, index, clés primaires et étrangères, relations, contraintes CHECK, types personnalisés, zones et notes.
-- **Export** en SQL (par dialecte), DBML, JSON et image (PNG, JPG, SVG). Export DDL vers un autre dialecte assisté par IA, en option.
+- **Export** en SQL (par dialecte), DBML, JSON et image (PNG, JPG, SVG). Conversion vers un autre dialecte possible depuis PostgreSQL (MySQL, MariaDB, SQL Server).
 - **Annuler / rétablir**, filtres d'affichage, mise en page automatique, thème clair ou sombre.
 - **Interface traduite** en 22 langues, dont le français.
 - **Bases prises en charge** : PostgreSQL (dont Supabase et Timescale), MySQL, MariaDB, SQL Server, SQLite (dont Cloudflare D1), CockroachDB, ClickHouse, ainsi qu'un type générique.
@@ -87,16 +87,12 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 
 L'identité peut être changée sans rebuild en définissant `localStorage['draftdb_user_id']` dans le navigateur. Cette valeur passe avant `VITE_USER_ID`. Le relecteur du seed a l'UUID `00000000-0000-0000-0000-000000000002`.
 
-### IA et options héritées de ChartDB
+### Options héritées de ChartDB
 
 | Variable | Rôle |
 | --- | --- |
-| `VITE_OPENAI_API_KEY` | Clé OpenAI pour l'export DDL assisté par IA |
-| `VITE_OPENAI_API_ENDPOINT` + `VITE_LLM_MODEL_NAME` | Serveur d'inférence compatible OpenAI (vLLM…) à la place d'une clé OpenAI |
 | `VITE_DISABLE_ANALYTICS` | `true` pour désactiver les statistiques Fathom |
 | `VITE_HIDE_CHARTDB_CLOUD` | `true` pour masquer les liens vers ChartDB Cloud |
-
-Pour l'IA, choisir **soit** une clé OpenAI, **soit** un endpoint avec un nom de modèle, pas les deux.
 
 ## Mode API DraftDB
 
@@ -163,20 +159,6 @@ docker run -p 8080:80 draftdb-front
 L'application est servie par nginx sur `http://localhost:8080`.
 
 > **Attention :** l'image Docker actuelle démarre en **mode local**. Le `Dockerfile` ne transmet pas `VITE_API_URL` au build, et la configuration nginx (`default.conf.template`) ne redirige pas `/api` vers le back. Pour un déploiement en mode API, il faut construire le front avec `VITE_API_URL=/` et placer devant un reverse proxy qui transmet `/api/` au back.
-
-Options IA à l'exécution (héritées de ChartDB) :
-
-```bash
-# Clé OpenAI
-docker run -e OPENAI_API_KEY=<CLE> -p 8080:80 draftdb-front
-
-# Serveur d'inférence personnalisé
-docker build \
-  --build-arg VITE_OPENAI_API_ENDPOINT=<ENDPOINT> \
-  --build-arg VITE_LLM_MODEL_NAME=<MODELE> \
-  -t draftdb-front .
-docker run -e OPENAI_API_ENDPOINT=<ENDPOINT> -e LLM_MODEL_NAME=<MODELE> -p 8080:80 draftdb-front
-```
 
 Les statistiques se désactivent avec `-e DISABLE_ANALYTICS=true` au lancement, ou `--build-arg VITE_DISABLE_ANALYTICS=true` au build.
 

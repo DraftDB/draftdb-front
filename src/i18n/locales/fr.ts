@@ -377,15 +377,9 @@ export const fr: LanguageTranslation = {
             description:
                 'Exportez le schéma de votre diagramme en script {{databaseType}}',
             close: 'Fermer',
-            loading: {
-                text: "L'IA génère un SQL pour {{databaseType}}...",
-                description: "Cela devrait prendre jusqu'à 30 secondes.",
-            },
             error: {
                 message:
                     'Erreur lors de la génération du script SQL. Veuillez réessayer plus tard ou <0>contactez-nous</0>.',
-                description:
-                    "N'hésitez pas à utiliser votre OPENAI_TOKEN, voir le manuel <0>ici</0>.",
             },
         },
 

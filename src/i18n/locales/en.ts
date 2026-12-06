@@ -370,15 +370,9 @@ export const en = {
             description:
                 'Export your diagram schema to {{databaseType}} script',
             close: 'Close',
-            loading: {
-                text: 'AI is generating SQL for {{databaseType}}...',
-                description: 'This should take up to 30 seconds.',
-            },
             error: {
                 message:
                     'Error generating SQL script. Please try again later or <0>contact us</0>.',
-                description:
-                    'Feel free to use your OPENAI_TOKEN, see the manual <0>here</0>.',
             },
         },
 

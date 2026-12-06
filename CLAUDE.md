@@ -3,7 +3,7 @@
 ## Projet
 DraftDB (front) : éditeur web de diagrammes de bases de données, importé de ChartDB v1.20.1
 (licence AGPL-3.0, le `package.json` s'appelle encore `chartdb`). Import de schéma via une « Smart Query »,
-édition visuelle, export SQL/DBML (export DDL assisté par IA en option). Fonctionne sans backend :
+édition visuelle, export SQL/DBML (l'export assisté par IA de ChartDB a été retiré). Fonctionne sans backend :
 les données sont stockées dans le navigateur (IndexedDB via Dexie).
 
 ## Stack
@@ -38,7 +38,6 @@ npm run test:e2e     # tests Playwright (Firefox), dossier e2e/ ; test:e2e:ui po
 E2E (Playwright, dossier `e2e/`) : `creer-projet.spec.ts` simule l'API ; `full-stack.spec.ts`, `tables.spec.ts` et
 `import-dump.spec.ts` visent le vrai back et ne tournent qu'avec `E2E_BACK=1` (back sur le port 8000 + PostgreSQL du
 dépôt back). Premier lancement : `npx playwright install firefox`. `helpers.ts` : identification, création de projet, etc.
-IA optionnelle (voir `src/lib/env.ts`) : `VITE_OPENAI_API_KEY`, ou `VITE_OPENAI_API_ENDPOINT` + `VITE_LLM_MODEL_NAME`.
 Docker : `docker build -t draftdb . && docker run -p 8080:80 draftdb`.
 
 ## Conventions
