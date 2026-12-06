@@ -18,6 +18,7 @@ import type { DBTable } from '@/lib/domain/db-table';
 import type { DBField } from '@/lib/domain/db-field';
 import type { DBCheckConstraint } from '@/lib/domain/db-check-constraint';
 import { useChartDB } from '@/hooks/use-chartdb';
+import { useRemoveField } from '@/hooks/use-remove-field';
 import { TableField } from './table-field/table-field';
 import { TableIndex } from './table-index/table-index';
 import { TableCheckConstraint } from './table-check-constraint/table-check-constraint';
@@ -50,7 +51,6 @@ export const TableListItemContent: React.FC<TableListItemContentProps> = ({
 }) => {
     const {
         updateField,
-        removeField,
         createField,
         createIndex,
         removeIndex,
@@ -62,6 +62,7 @@ export const TableListItemContent: React.FC<TableListItemContentProps> = ({
         readonly,
         databaseType,
     } = useChartDB();
+    const removeField = useRemoveField();
     const { t } = useTranslation();
     const { color } = table;
     const [selectedItems, setSelectedItems] = React.useState<

@@ -40,6 +40,7 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Créer un projet** (CU 1.1) | « Nouveau diagramme » | `POST /api/projets` |
 | **Ouvrir un projet** (CU 1.6) | URL `/diagrams/<id_projet>`, « Ouvrir », dernier projet ouvert | `GET /api/projets/{id}` |
 | **Ajouter une table ou une vue** (CU 2.1) | Barre latérale, clic droit sur le canevas | `POST /api/projets/{id}/tables` |
+| **Modifier une table et ses colonnes** (CU 2.2) | Nom de la table, ajout, renommage, type, nullabilité, clé primaire et suppression d'une colonne | `PATCH /api/projets/{id}/tables/{id_table}` (un changement par requête ; route pas encore livrée par le back) |
 | **Supprimer une table** (CU 2.3) | Menu de la table, liste latérale, touche Suppr | `DELETE /api/projets/{id}/tables/{id_table}` |
 | **Importer un dump SQL** (CU 1.5) | Menu Actions → Importer → « Dump SQL (serveur) » | `POST /api/projets/{id}/import` |
 
@@ -53,7 +54,7 @@ Le mode dépend de la variable `VITE_API_URL`, lue au moment du build (ou du lan
 | --- | --- | --- |
 | Condition | `VITE_API_URL` vide ou absente | `VITE_API_URL` renseignée (`/` suffit) |
 | Stockage | Navigateur uniquement (IndexedDB) | Back DraftDB, plus une copie dans le navigateur |
-| Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout et suppression de table, import de dump passent par le serveur |
+| Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout, modification et suppression de table, import de dump passent par le serveur |
 
 ## Démarrage rapide
 

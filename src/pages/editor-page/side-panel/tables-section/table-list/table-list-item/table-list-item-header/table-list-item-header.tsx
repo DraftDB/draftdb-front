@@ -87,6 +87,9 @@ export const TableListItemHeader: React.FC<TableListItemHeaderProps> = ({
 
     const enterEditMode = (e: React.MouseEvent) => {
         e.stopPropagation();
+        // Repart du nom enregistré : une saisie refusée par le serveur (mode
+        // API) ne doit pas revenir à la prochaine modification.
+        setTableName(table.name);
         setEditMode(true);
     };
 
