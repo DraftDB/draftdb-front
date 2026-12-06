@@ -95,11 +95,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-          cache: pip
-          cache-dependency-path: back/requirements.txt
 
+      # Le back est géré avec uv (pyproject.toml + uv.lock) depuis
+      # DraftDB/draftdb-back#14. On garde le repli sur requirements.txt
+      # tant que la branche visée du back (main) ne l'a pas reçu.
       - name: Installer les dépendances du back
-        run: pip install -r back/requirements.txt
+        working-directory: back
+        run: |
+          if [ -f uv.lock ]; then
+            python -m pip install uv
+            uv sync --frozen
+          else
+            pip install -r requirements.txt
+          fi
 
       - name: Initialiser la base (schéma + seed)
         run: |
@@ -110,7 +118,8 @@ jobs:
       - name: Démarrer le back
         run: |
           cd back
-          nohup python -m uvicorn app.main:app --port 8000 > ../back.log 2>&1 &
+          if [ -f uv.lock ]; then RUN="uv run"; else RUN=""; fi
+          nohup $RUN python -m uvicorn app.main:app --port 8000 > ../back.log 2>&1 &
           for i in $(seq 1 30); do
             if curl -sf http://localhost:8000/api/health; then
               echo
