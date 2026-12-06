@@ -94,7 +94,6 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 
 | Variable | Rôle |
 | --- | --- |
-| `VITE_DISABLE_ANALYTICS` | `true` pour désactiver les statistiques Fathom |
 | `VITE_HIDE_CHARTDB_CLOUD` | `true` pour masquer les liens vers ChartDB Cloud |
 
 ## Mode API DraftDB
@@ -156,14 +155,18 @@ Un hook Husky lance `npm run lint` avant chaque commit. La CI GitHub Actions (`.
 
 ```bash
 docker build -t draftdb-front .
-docker run -p 8080:80 draftdb-front
+docker run -p 8080:8080 draftdb-front
 ```
 
 L'application est servie par nginx sur `http://localhost:8080`.
 
-> **Attention :** l'image Docker actuelle démarre en **mode local**. Le `Dockerfile` ne transmet pas `VITE_API_URL` au build, et la configuration nginx (`default.conf.template`) ne redirige pas `/api` vers le back. Pour un déploiement en mode API, il faut construire le front avec `VITE_API_URL=/` et placer devant un reverse proxy qui transmet `/api/` au back.
+Sécurité de l'image :
 
-Les statistiques se désactivent avec `-e DISABLE_ANALYTICS=true` au lancement, ou `--build-arg VITE_DISABLE_ANALYTICS=true` au build.
+- nginx tourne sans les droits root (image `nginxinc/nginx-unprivileged`, utilisateur `nginx`), d'où le port **8080** dans le conteneur ;
+- nginx envoie les en-têtes `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` et `Strict-Transport-Security` (voir `default.conf.template`). La CSP n'autorise que les scripts de l'origine : tout nouveau domaine externe (polices, images, API) doit y être ajouté ;
+- `entrypoint.sh` refuse de démarrer si `HIDE_CHARTDB_CLOUD` contient un caractère qui permettrait de sortir de `/config.js` (`"`, `'`, `\`, `<`, `>`, `;`, `$`, `` ` ``, retour à la ligne).
+
+> **Attention :** l'image Docker actuelle démarre en **mode local**. Le `Dockerfile` ne transmet pas `VITE_API_URL` au build, et la configuration nginx (`default.conf.template`) ne redirige pas `/api` vers le back. Pour un déploiement en mode API, il faut construire le front avec `VITE_API_URL=/` et placer devant un reverse proxy qui transmet `/api/` au back.
 
 ## Structure du projet
 

@@ -1,7 +1,6 @@
 FROM node:24-alpine AS builder
 
 ARG VITE_HIDE_CHARTDB_CLOUD
-ARG VITE_DISABLE_ANALYTICS
 
 WORKDIR /usr/src/app
 
@@ -11,18 +10,20 @@ RUN npm ci
 
 COPY . .
 
-RUN echo "VITE_HIDE_CHARTDB_CLOUD=${VITE_HIDE_CHARTDB_CLOUD}" > .env && \
-    echo "VITE_DISABLE_ANALYTICS=${VITE_DISABLE_ANALYTICS}" >> .env
+RUN echo "VITE_HIDE_CHARTDB_CLOUD=${VITE_HIDE_CHARTDB_CLOUD}" > .env
 
 RUN npm run build
 
-FROM nginx:stable-alpine AS production
+# Image nginx officielle « unprivileged » : tous les processus tournent avec
+# l'utilisateur nginx (UID 101), sur le port 8080.
+FROM nginxinc/nginx-unprivileged:stable-alpine AS production
 
 COPY --from=builder /usr/src/app/dist /usr/share/nginx/html
 COPY ./default.conf.template /etc/nginx/conf.d/default.conf.template
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY --chmod=755 entrypoint.sh /entrypoint.sh
 
-EXPOSE 80
+USER nginx
+
+EXPOSE 8080
 
 ENTRYPOINT ["/entrypoint.sh"]
