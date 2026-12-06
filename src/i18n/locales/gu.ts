@@ -378,15 +378,9 @@ export const gu: LanguageTranslation = {
             description:
                 '{{databaseType}} સ્ક્રિપ્ટ માટે તમારું ડાયાગ્રામ સ્કીમા નિકાસ કરો',
             close: 'બંધ કરો',
-            loading: {
-                text: '{{databaseType}} માટે AI SQL બનાવી રહ્યું છે...',
-                description: 'તેને 30 સેકંડ સુધીનો સમય લાગી શકે છે.',
-            },
             error: {
                 message:
                     'SQL સ્ક્રિપ્ટ જનરેટ કરવા દરમિયાન ભૂલ થઈ. કૃપા કરીને પછીથી ફરી પ્રયત્ન કરો અથવા <0>અમારો સંપર્ક કરો</0>.',
-                description:
-                    'તમારા OPENAI_TOKEN નો ઉપયોગ કરવા માટે મફત અનુભવો, મેન્યુઅલ <0>અહીં જુઓ</0>.',
             },
         },
 

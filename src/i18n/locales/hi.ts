@@ -382,15 +382,9 @@ export const hi: LanguageTranslation = {
             description:
                 '{{databaseType}} स्क्रिप्ट के लिए आपका आरेख स्कीमा निर्यात करें',
             close: 'बंद करें',
-            loading: {
-                text: '{{databaseType}} के लिए AI SQL बना रहा है...',
-                description: 'इसमें 30 सेकंड तक का समय लग सकता है।',
-            },
             error: {
                 message:
                     'SQL स्क्रिप्ट उत्पन्न करने में त्रुटि। कृपया बाद में पुनः प्रयास करें या <0>हमसे संपर्क करें</0>।',
-                description:
-                    'अपने OPENAI_TOKEN का उपयोग करने के लिए स्वतंत्र महसूस करें, मैनुअल <0>यहाँ देखें</0>।',
             },
         },
 

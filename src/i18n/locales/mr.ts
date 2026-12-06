@@ -385,15 +385,9 @@ export const mr: LanguageTranslation = {
             description:
                 'तुमच्या आरेख स्कीमाला {{databaseType}} स्क्रिप्टमध्ये निर्यात करा',
             close: 'बंद करा',
-            loading: {
-                text: 'AI {{databaseType}} साठी SQL तयार करत आहे...',
-                description: 'याला 30 सेकंद लागतील.',
-            },
             error: {
                 message:
                     'SQL स्क्रिप्ट तयार करताना एरर. कृपया नंतर पुन्हा प्रयत्न करा किंवा <0>आमच्याशी संपर्क साधा</0>.',
-                description:
-                    'तुमचा OPENAI_TOKEN वापरण्यास मोकळे रहा, मॅन्युअल <0>येथे</0> पहा.',
             },
         },
 

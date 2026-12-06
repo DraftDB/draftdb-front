@@ -382,15 +382,9 @@ export const de: LanguageTranslation = {
             description:
                 'Exportieren Sie das Schema Ihres Diagramms in ein {{databaseType}} Skript',
             close: 'Schließen',
-            loading: {
-                text: 'Die KI generiert SQL für {{databaseType}}...',
-                description: 'Dies sollte bis zu 30 Sekunden dauern.',
-            },
             error: {
                 message:
                     'Fehler beim Generieren des SQL-Skripts. Bitte versuchen Sie es später erneut oder <0>kontaktieren Sie uns</0>.',
-                description:
-                    'Verwenden Sie Ihren OPENAI_TOKEN, siehe Anleitung <0>hier</0>.',
             },
         },
 

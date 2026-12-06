@@ -380,15 +380,9 @@ export const te: LanguageTranslation = {
             description:
                 'మీ చిత్ర స్కీమాను {{databaseType}} స్క్రిప్ట్‌గా ఎగుమతి చేయండి',
             close: 'మూసి వేయండి',
-            loading: {
-                text: '{{databaseType}} కోసం SQL ను ఉత్పత్తి చేయడంలో AI',
-                description: 'ఇది 30 సెకన్లు పడుతుంది.',
-            },
             error: {
                 message:
                     'SQL స్క్రిప్ట్ ఉత్పత్తి చేయడంలో తప్పు. దయచేసి తర్వాతి సమయంలో ప్రయత్నించండి లేదా <0>మాతో సంప్రదించండి</0>.',
-                description:
-                    'మీ OPENAI_TOKEN ఉపయోగించి ప్రయత్నించండి, మాన్యువల్‌ను <0>ఇక్కడ</0> చూడండి.',
             },
         },
 

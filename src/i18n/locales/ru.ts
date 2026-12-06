@@ -378,15 +378,9 @@ export const ru: LanguageTranslation = {
             description:
                 'Экспортируйте схему диаграммы в {{databaseType}} скрипт',
             close: 'Закрыть',
-            loading: {
-                text: 'ИИ генерирует SQL для {{databaseType}}...',
-                description: 'Это должно занять до 30 секунд.',
-            },
             error: {
                 message:
                     'Ошибка создания скрипта SQL. Попробуйте еще раз позже или <0>свяжитесь с нами</0>.',
-                description:
-                    'Не стесняйтесь использовать ваш OPENAI_TOKEN, см. руководство <0>здесь</0>.',
             },
         },
 
