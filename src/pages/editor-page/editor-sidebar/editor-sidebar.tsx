@@ -17,6 +17,7 @@ import {
     Plus,
     FolderOpen,
     CodeXml,
+    ListChecks,
 } from 'lucide-react';
 import { Table, Workflow } from 'lucide-react';
 import { useLayout } from '@/hooks/use-layout';
@@ -118,6 +119,15 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                       },
                   ]
                 : []),
+            {
+                title: t('coherence_panel.nav_label'),
+                icon: ListChecks,
+                onClick: () => {
+                    showSidePanel();
+                    selectSidebarSection('coherence');
+                },
+                active: selectedSidebarSection === 'coherence',
+            },
             {
                 title: t('editor_sidebar.visuals'),
                 icon: Group,

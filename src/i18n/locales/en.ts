@@ -632,6 +632,25 @@ export const en = {
             keep_local: 'Keep my local version',
         },
 
+        coherence_panel: {
+            nav_label: 'Check',
+            title: 'Schema consistency',
+            verify_button: 'Check with the server',
+            verifying: 'Checking…',
+            source_server: 'Checked by the server',
+            sequence: 'state no. {{n}}',
+            stale: 'The schema has changed since this check. Run it again to update it.',
+            local_mode:
+                'Offline: the consistency check is done by the server and is not available here.',
+            not_checked:
+                'No check has been run. Click "Check with the server" to check the schema.',
+            no_issues: 'No issue found',
+            no_issues_description:
+                'The server reports nothing to fix on this schema.',
+            errors: 'Errors ({{n}})',
+            warnings: 'Warnings ({{n}})',
+            go_to_element: 'Show this element on the diagram',
+        },
         api_errors: {
             table: {
                 title: 'Unable to add the table',
@@ -696,6 +715,13 @@ export const en = {
                     'The change was refused by the server. Nothing was changed.',
                 network: 'The server is unreachable. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
+            coherence: {
+                title: 'Could not check consistency with the server',
+                unauthenticated: 'You must be signed in to run the check.',
+                forbidden: 'You do not have access to this project.',
+                network: 'The server is unreachable.',
+                unknown: 'An unexpected error occurred.',
             },
             relation_create: {
                 title: 'Could not link the tables',
