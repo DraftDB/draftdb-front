@@ -11,8 +11,7 @@ server {
     location /config.js {
         default_type application/javascript;
         return 200 "window.env = {
-            HIDE_CHARTDB_CLOUD: \"$HIDE_CHARTDB_CLOUD\",
-            DISABLE_ANALYTICS: \"$DISABLE_ANALYTICS\"
+            HIDE_CHARTDB_CLOUD: \"$HIDE_CHARTDB_CLOUD\"
         };";
     }
 
