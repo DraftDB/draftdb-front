@@ -40,6 +40,12 @@ import {
 } from '@/lib/domain/table-name';
 import { isApiConfigured } from '@/lib/api/http-client';
 import {
+    describeRelationApiError,
+    limitRelationName,
+    postRelation,
+    type PostRelationResponse,
+} from '@/lib/api/relations-api';
+import {
     deleteTable,
     describeTableApiError,
     getTableLinksFromConfirmation,
@@ -649,7 +655,10 @@ export const ChartDBProvider: React.FC<
 
     // Avertissements du serveur (EX-05) : ils préviennent, ils ne bloquent pas.
     const notifyWarnings = useCallback(
-        (warnings: TableAvertissement[]) => {
+        (
+            warnings: TableAvertissement[],
+            titleKey = 'api_errors.table_update.warnings_title'
+        ) => {
             const seen = new Set<string>();
             for (const warning of warnings) {
                 const key = `${warning.code}|${warning.id_element ?? ''}|${warning.message}`;
@@ -658,7 +667,7 @@ export const ChartDBProvider: React.FC<
                 }
                 seen.add(key);
                 toast({
-                    title: t('api_errors.table_update.warnings_title'),
+                    title: t(titleKey),
                     description: warning.message,
                 });
             }
@@ -1626,6 +1635,19 @@ export const ChartDBProvider: React.FC<
         [addRelationships]
     );
 
+    const notifyRelationError = useCallback((error: unknown) => {
+        const description = describeRelationApiError(error);
+        toast({
+            variant: 'destructive',
+            title: i18n.t(description.titleKey),
+            description:
+                description.serverMessage ?? i18n.t(description.descriptionKey),
+        });
+    }, []);
+
+    // Paires source>cible en cours d'envoi : un double clic ne crée qu'une relation.
+    const creatingRelationshipsRef = useRef(new Set<string>());
+
     const createRelationship: ChartDBContext['createRelationship'] =
         useCallback(
             async ({
@@ -1634,6 +1656,7 @@ export const ChartDBProvider: React.FC<
                 sourceFieldId,
                 targetFieldId,
             }) => {
+                const apiMode = isApiConfigured();
                 const sourceTable = getTable(sourceTableId);
                 const sourceTableName = sourceTable?.name ?? '';
 
@@ -1646,9 +1669,13 @@ export const ChartDBProvider: React.FC<
                 const targetTable = getTable(targetTableId);
                 const targetTableSchema = targetTable?.schema;
 
+                const defaultName = `${sourceTableName}_${sourceFieldName}_fk`;
                 const relationship: DBRelationship = {
                     id: generateId(),
-                    name: `${sourceTableName}_${sourceFieldName}_fk`,
+                    // Le back refuse un nom de plus de 63 octets (RG-10).
+                    name: apiMode
+                        ? limitRelationName(defaultName)
+                        : defaultName,
                     sourceSchema: sourceTable?.schema,
                     sourceTableId,
                     targetSchema: targetTableSchema,
@@ -1660,11 +1687,49 @@ export const ChartDBProvider: React.FC<
                     createdAt: Date.now(),
                 };
 
-                await addRelationship(relationship);
+                if (!apiMode) {
+                    await addRelationship(relationship);
+                    return relationship;
+                }
 
-                return relationship;
+                // Mode API (CU 2.4) : la relation n'apparaît qu'après le 201.
+                const pair = `${sourceFieldId}>${targetFieldId}`;
+                if (creatingRelationshipsRef.current.has(pair)) {
+                    return null;
+                }
+                creatingRelationshipsRef.current.add(pair);
+                try {
+                    let response: PostRelationResponse;
+                    try {
+                        response = await enqueuePatch(() =>
+                            postRelation(diagramId, relationship)
+                        );
+                    } catch (error) {
+                        notifyRelationError(error);
+                        return null;
+                    }
+
+                    // Pas d'annulation : aucune route ne retire une relation.
+                    await addRelationship(relationship, {
+                        updateHistory: false,
+                    });
+                    notifyWarnings(
+                        warningsOf(response),
+                        'api_errors.relation_create.warnings_title'
+                    );
+                    return relationship;
+                } finally {
+                    creatingRelationshipsRef.current.delete(pair);
+                }
             },
-            [addRelationship, getTable]
+            [
+                addRelationship,
+                getTable,
+                diagramId,
+                enqueuePatch,
+                notifyRelationError,
+                notifyWarnings,
+            ]
         );
 
     const getRelationship: ChartDBContext['getRelationship'] = useCallback(
