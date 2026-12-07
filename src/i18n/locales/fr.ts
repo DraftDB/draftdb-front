@@ -16,6 +16,7 @@ export const fr: LanguageTranslation = {
                 actions: 'Actions',
                 new: 'Nouveau...',
                 browse: 'Toutes les bases de données...',
+                create_version: 'Créer une version nommée…',
                 save: 'Enregistrer',
                 import: 'Importer Base de Données',
                 export_sql: 'Exporter SQL',
@@ -640,6 +641,45 @@ export const fr: LanguageTranslation = {
                 'Le projet « {{name}} » enregistré dans ce navigateur ne correspond pas à la version du serveur. Quelle version voulez-vous ouvrir ?',
             use_server: 'Utiliser la version du serveur',
             keep_local: 'Garder ma version locale',
+        },
+
+        create_version_dialog: {
+            title: 'Créer une version nommée',
+            description:
+                "Figez l'état actuel du schéma sous un nom, pour le retrouver plus tard.",
+            local_changes_warning:
+                "La version fige l'état enregistré sur le serveur. Les modifications faites seulement dans ce navigateur (colonnes, relations, renommages, positions…) n'y figurent pas.",
+            name_label: 'Nom',
+            name_placeholder: 'Ex. : Livraison 1.0',
+            description_label: 'Description',
+            description_placeholder: 'Que contient cette version ?',
+            cancel: 'Annuler',
+            create: 'Créer la version',
+            creating: 'Création…',
+            success_title: 'Version créée',
+            success_description: 'Version {{numero}} :',
+            field_errors: {
+                required: 'Ce champ est obligatoire.',
+                too_long: 'Trop long (maximum {{max}} caractères).',
+                invalid_characters:
+                    'Ce champ contient des caractères non autorisés.',
+            },
+            errors: {
+                unauthorized: "Vous n'êtes pas identifié.",
+                forbidden:
+                    'Seul le responsable du projet peut créer une version nommée.',
+                unavailable:
+                    'Le serveur ne propose pas encore cette fonction, ou le projet est introuvable.',
+                invalid: 'Le serveur a refusé cette version.',
+                server: 'Le serveur a rencontré un problème. Réessayez plus tard.',
+                network: 'Le serveur est injoignable.',
+                timeout: 'Le serveur a mis trop de temps à répondre.',
+                aborted: 'La demande a été annulée.',
+                bad_response: "La réponse du serveur n'est pas valide.",
+                config: "L'application n'est pas configurée pour joindre le serveur.",
+            },
+            uncertain_outcome:
+                "Le résultat est incertain : consultez l'historique des versions avant de réessayer.",
         },
 
         api_errors: {

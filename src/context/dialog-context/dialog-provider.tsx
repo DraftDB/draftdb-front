@@ -5,6 +5,7 @@ import type { CreateDiagramDialogProps } from '@/dialogs/create-diagram-dialog/c
 import { CreateDiagramDialog } from '@/dialogs/create-diagram-dialog/create-diagram-dialog';
 import type { OpenDiagramDialogProps } from '@/dialogs/open-diagram-dialog/open-diagram-dialog';
 import { OpenDiagramDialog } from '@/dialogs/open-diagram-dialog/open-diagram-dialog';
+import { CreateVersionDialog } from '@/dialogs/create-version-dialog/create-version-dialog';
 import type { ExportSQLDialogProps } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportSQLDialog } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { DatabaseType } from '@/lib/domain/database-type';
@@ -53,6 +54,9 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             },
             [setOpenOpenDiagramDialog]
         );
+
+    const [openCreateVersionDialog, setOpenCreateVersionDialog] =
+        useState(false);
 
     const [openCreateRelationshipDialog, setOpenCreateRelationshipDialog] =
         useState(false);
@@ -183,6 +187,9 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                 closeCreateDiagramDialog: () => setOpenNewDiagramDialog(false),
                 openOpenDiagramDialog: openOpenDiagramDialogHandler,
                 closeOpenDiagramDialog: () => setOpenOpenDiagramDialog(false),
+                openCreateVersionDialog: () => setOpenCreateVersionDialog(true),
+                closeCreateVersionDialog: () =>
+                    setOpenCreateVersionDialog(false),
                 openExportSQLDialog: openExportSQLDialogHandler,
                 closeExportSQLDialog: () => setOpenExportSQLDialog(false),
                 openCreateRelationshipDialog:
@@ -223,6 +230,7 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                 dialog={{ open: openOpenDiagramDialog }}
                 {...openDiagramDialogParams}
             />
+            <CreateVersionDialog dialog={{ open: openCreateVersionDialog }} />
             <ExportSQLDialog
                 dialog={{ open: openExportSQLDialog }}
                 {...exportSQLDialogParams}

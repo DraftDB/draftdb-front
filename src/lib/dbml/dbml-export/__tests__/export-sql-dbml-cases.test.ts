@@ -4,10 +4,13 @@ import { generateDBMLFromDiagram } from '../dbml-export';
 import * as fs from 'fs';
 import * as path from 'path';
 
+// Les fichiers de cas peuvent être en CRLF selon le checkout git (Windows).
+const normalizeEol = (text: string) => text.replace(/\r\n/g, '\n');
+
 const testCase = (caseNumber: string) => {
     // Read the JSON file
     const jsonPath = path.join(__dirname, 'cases', `${caseNumber}.json`);
-    const jsonContent = fs.readFileSync(jsonPath, 'utf-8');
+    const jsonContent = normalizeEol(fs.readFileSync(jsonPath, 'utf-8'));
 
     // Parse the JSON and convert to diagram
     const diagram = diagramFromJSONInput(jsonContent);
@@ -28,13 +31,17 @@ const testCase = (caseNumber: string) => {
 
     // Test regular DBML if file exists
     if (hasRegularDbml) {
-        const expectedRegularDBML = fs.readFileSync(regularDbmlPath, 'utf-8');
+        const expectedRegularDBML = normalizeEol(
+            fs.readFileSync(regularDbmlPath, 'utf-8')
+        );
         expect(result.standardDbml).toBe(expectedRegularDBML);
     }
 
     // Test inline DBML if file exists
     if (hasInlineDbml) {
-        const expectedInlineDBML = fs.readFileSync(inlineDbmlPath, 'utf-8');
+        const expectedInlineDBML = normalizeEol(
+            fs.readFileSync(inlineDbmlPath, 'utf-8')
+        );
         expect(result.inlineDbml).toBe(expectedInlineDBML);
     }
 

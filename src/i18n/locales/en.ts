@@ -16,6 +16,7 @@ export const en = {
                 actions: 'Actions',
                 new: 'New...',
                 browse: 'All Databases...',
+                create_version: 'Create a named version…',
                 save: 'Save',
                 import: 'Import',
                 export_sql: 'Export SQL',
@@ -630,6 +631,45 @@ export const en = {
                 'The project "{{name}}" stored in this browser does not match the version on the server. Which version do you want to open?',
             use_server: 'Use the server version',
             keep_local: 'Keep my local version',
+        },
+
+        create_version_dialog: {
+            title: 'Create a named version',
+            description:
+                'Freeze the current state of the schema under a name, to find it again later.',
+            local_changes_warning:
+                'The version freezes the state saved on the server. Changes made only in this browser (columns, relationships, renaming, positions…) are not included.',
+            name_label: 'Name',
+            name_placeholder: 'e.g. Release 1.0',
+            description_label: 'Description',
+            description_placeholder: 'What does this version contain?',
+            cancel: 'Cancel',
+            create: 'Create the version',
+            creating: 'Creating…',
+            success_title: 'Version created',
+            success_description: 'Version {{numero}}:',
+            field_errors: {
+                required: 'This field is required.',
+                too_long: 'Too long (maximum {{max}} characters).',
+                invalid_characters:
+                    'This field contains characters that are not allowed.',
+            },
+            errors: {
+                unauthorized: 'You are not identified.',
+                forbidden:
+                    'Only the project manager can create a named version.',
+                unavailable:
+                    'The server does not offer this function yet, or the project cannot be found.',
+                invalid: 'The server refused this version.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
+            uncertain_outcome:
+                'The result is uncertain: check the version history before trying again.',
         },
 
         api_errors: {
