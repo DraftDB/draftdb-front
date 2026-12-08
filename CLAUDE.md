@@ -11,8 +11,8 @@ DraftDB (front) : éditeur web de diagrammes de bases de données, importé de C
 - React 18 + TypeScript, Vite 7, React Router 7 (routes chargées en lazy dans `src/router.tsx`)
 - Tailwind CSS 3 + composants shadcn/ui (style new-york) sur Radix UI, icônes `lucide-react`
 - `@xyflow/react` (canevas), Monaco (éditeur de code), `@dbml/core`, `node-sql-parser`
-- Dexie, i18next (22 langues), zod ; tests Vitest + happy-dom, Playwright (E2E) ; Node 24 exactement (`.nvmrc`) :
-  Node 25 et plus fait échouer des centaines de tests (`localStorage` global)
+- Dexie, i18next (22 langues), zod ; tests Vitest + happy-dom, Playwright (E2E) ; Node 24 (`.nvmrc`) ; sous
+  Node 25 et plus, le `localStorage` natif de Node est désactivé pour Vitest (`execArgv` dans `vitest.config.ts`)
 
 ## Dossiers importants
 - `src/pages/` : pages routées (`editor-page` = éditeur principal, templates, examples…)
