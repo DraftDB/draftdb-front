@@ -377,15 +377,9 @@ export const id_ID: LanguageTranslation = {
             title: 'Ekspor SQL',
             description: 'Ekspor skema diagram Anda ke skrip {{databaseType}}',
             close: 'Tutup',
-            loading: {
-                text: 'AI sedang membuat SQL untuk {{databaseType}}...',
-                description: 'Ini akan memakan waktu hingga 30 detik.',
-            },
             error: {
                 message:
                     'Kesalahan saat menghasilkan skrip SQL. Silakan coba lagi nanti atau <0>hubungi kami</0>.',
-                description:
-                    'Silakan gunakan OPENAI_TOKEN Anda, lihat petunjuk <0>di sini</0>.',
             },
         },
 

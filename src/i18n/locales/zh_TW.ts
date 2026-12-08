@@ -370,15 +370,9 @@ export const zh_TW: LanguageTranslation = {
             title: '匯出 SQL',
             description: '將圖表 Schema 匯出為 {{databaseType}} 格式的腳本',
             close: '關閉',
-            loading: {
-                text: 'AI 正在生成 {{databaseType}} 的 SQL...',
-                description: '最多需要 30 秒。',
-            },
             error: {
                 message:
                     '生成 SQL 腳本時發生錯誤。稍後再試，或<0>聯繫我們</0>。',
-                description:
-                    '可以自由使用 OPENAI_TOKEN，詳細說明可參考<0>此處</0>。',
             },
         },
 

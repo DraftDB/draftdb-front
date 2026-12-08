@@ -27,6 +27,18 @@ export type ConfirmTableDeletion = (
 
 export type DeleteTableOutcome = 'deleted' | 'cancelled' | 'error';
 
+/**
+ * Confirmation d'une suppression de colonne liée (409 CONFIRMATION_REQUISE) :
+ * la boîte est fournie par l'appelant (UI) ; true = confirmé.
+ */
+export type ConfirmFieldDeletion = (
+    table: DBTable,
+    field: DBField,
+    links: TableLinks
+) => Promise<boolean>;
+
+export type RemoveFieldOutcome = 'deleted' | 'cancelled' | 'error';
+
 export type ChartDBEventType =
     | 'add_tables'
     | 'update_table'
@@ -169,6 +181,17 @@ export interface ChartDBContext {
         fieldId: string,
         options?: { updateHistory: boolean }
     ) => Promise<void>;
+    /**
+     * Suppression d'une colonne en mode API (CU 2.2) : PATCH sans
+     * confirmation, puis, si le serveur répond 409 CONFIRMATION_REQUISE, la
+     * confirmation de l'appelant et un second PATCH. La colonne n'est retirée
+     * localement qu'après l'accord du serveur.
+     */
+    removeFieldWithApi: (
+        tableId: string,
+        fieldId: string,
+        confirm: ConfirmFieldDeletion
+    ) => Promise<RemoveFieldOutcome>;
     createField: (tableId: string) => Promise<DBField>;
     addField: (
         tableId: string,
@@ -216,12 +239,17 @@ export interface ChartDBContext {
     ) => Promise<void>;
 
     // Relationship operations
+    /**
+     * Relie deux colonnes. En mode API (CU 2.4), la relation n'apparaît
+     * qu'après l'accord du serveur ; en cas de refus, renvoie null (message
+     * déjà affiché) et rien n'est ajouté.
+     */
     createRelationship: (params: {
         sourceTableId: string;
         targetTableId: string;
         sourceFieldId: string;
         targetFieldId: string;
-    }) => Promise<DBRelationship>;
+    }) => Promise<DBRelationship | null>;
     addRelationship: (
         relationship: DBRelationship,
         options?: { updateHistory: boolean }
@@ -400,6 +428,7 @@ export const chartDBContext = createContext<ChartDBContext>({
     // Field operations
     updateField: emptyFn,
     removeField: emptyFn,
+    removeFieldWithApi: emptyFn,
     createField: emptyFn,
     addField: emptyFn,
     getField: emptyFn,

@@ -379,15 +379,9 @@ export const uk: LanguageTranslation = {
             description:
                 'Експортуйте свою схему діаграми в {{databaseType}} сценарій',
             close: 'Закрити',
-            loading: {
-                text: 'ШІ створює SQL для {{databaseType}}…',
-                description: 'Це має зайняти до 30 секунд.',
-            },
             error: {
                 message:
                     'Помилка створення сценарію SQL. Спробуйте пізніше або <0>звʼяжіться з нами</0>.',
-                description:
-                    'Не соромтеся використовувати свій OPENAI_TOKEN, дивіться посібник <0>тут</0>.',
             },
         },
 

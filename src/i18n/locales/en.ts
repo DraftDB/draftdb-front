@@ -371,15 +371,9 @@ export const en = {
             description:
                 'Export your diagram schema to {{databaseType}} script',
             close: 'Close',
-            loading: {
-                text: 'AI is generating SQL for {{databaseType}}...',
-                description: 'This should take up to 30 seconds.',
-            },
             error: {
                 message:
                     'Error generating SQL script. Please try again later or <0>contact us</0>.',
-                description:
-                    'Feel free to use your OPENAI_TOKEN, see the manual <0>here</0>.',
             },
         },
 
@@ -672,6 +666,25 @@ export const en = {
                 'The result is uncertain: check the version history before trying again.',
         },
 
+        coherence_panel: {
+            nav_label: 'Check',
+            title: 'Schema consistency',
+            verify_button: 'Check with the server',
+            verifying: 'Checking…',
+            source_server: 'Checked by the server',
+            sequence: 'state no. {{n}}',
+            stale: 'The schema has changed since this check. Run it again to update it.',
+            local_mode:
+                'Offline: the consistency check is done by the server and is not available here.',
+            not_checked:
+                'No check has been run. Click "Check with the server" to check the schema.',
+            no_issues: 'No issue found',
+            no_issues_description:
+                'The server reports nothing to fix on this schema.',
+            errors: 'Errors ({{n}})',
+            warnings: 'Warnings ({{n}})',
+            go_to_element: 'Show this element on the diagram',
+        },
         api_errors: {
             table: {
                 title: 'Unable to add the table',
@@ -715,6 +728,44 @@ export const en = {
                 not_found: 'Table or project not found. Nothing was changed.',
                 validation:
                     'The request was refused by the server. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
+            table_update: {
+                title: 'Could not modify the table',
+                warnings_title: 'Change saved with a warning',
+                confirm_title: 'Delete column "{{name}}"?',
+                confirm_description:
+                    'The column will be removed from table "{{table}}". The following links are affected:',
+                confirm_action: 'Delete',
+                cancel: 'Cancel',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                not_found:
+                    'Table or column not found. It may have been deleted by someone else. Nothing was changed.',
+                validation:
+                    'The change was refused by the server. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
+            coherence: {
+                title: 'Could not check consistency with the server',
+                unauthenticated: 'You must be signed in to run the check.',
+                forbidden: 'You do not have access to this project.',
+                network: 'The server is unreachable.',
+                unknown: 'An unexpected error occurred.',
+            },
+            relation_create: {
+                title: 'Could not link the tables',
+                warnings_title: 'Relationship added with a warning',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                validation:
+                    'The relationship was refused by the server. Nothing was changed.',
                 network: 'The server is unreachable. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
             },

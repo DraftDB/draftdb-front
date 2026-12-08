@@ -374,15 +374,9 @@ export const hr: LanguageTranslation = {
             description:
                 'Izvezite shemu vašeg dijagrama u {{databaseType}} skriptu',
             close: 'Zatvori',
-            loading: {
-                text: 'AI generira SQL za {{databaseType}}...',
-                description: 'Ovo bi trebalo potrajati do 30 sekundi.',
-            },
             error: {
                 message:
                     'Greška pri generiranju SQL skripte. Molimo pokušajte ponovno kasnije ili <0>kontaktirajte nas</0>.',
-                description:
-                    'Slobodno koristite svoj OPENAI_TOKEN, pogledajte priručnik <0>ovdje</0>.',
             },
         },
 

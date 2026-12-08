@@ -378,15 +378,9 @@ export const fr: LanguageTranslation = {
             description:
                 'Exportez le schéma de votre diagramme en script {{databaseType}}',
             close: 'Fermer',
-            loading: {
-                text: "L'IA génère un SQL pour {{databaseType}}...",
-                description: "Cela devrait prendre jusqu'à 30 secondes.",
-            },
             error: {
                 message:
                     'Erreur lors de la génération du script SQL. Veuillez réessayer plus tard ou <0>contactez-nous</0>.',
-                description:
-                    "N'hésitez pas à utiliser votre OPENAI_TOKEN, voir le manuel <0>ici</0>.",
             },
         },
 
@@ -682,6 +676,25 @@ export const fr: LanguageTranslation = {
                 "Le résultat est incertain : consultez l'historique des versions avant de réessayer.",
         },
 
+        coherence_panel: {
+            nav_label: 'Vérifier',
+            title: 'Cohérence du schéma',
+            verify_button: 'Vérifier avec le serveur',
+            verifying: 'Vérification…',
+            source_server: 'Vérifié par le serveur',
+            sequence: 'état n° {{n}}',
+            stale: 'Le schéma a changé depuis cette vérification. Relancez-la pour la mettre à jour.',
+            local_mode:
+                "Hors serveur : la vérification de cohérence est faite par le serveur et n'est pas disponible ici.",
+            not_checked:
+                'Aucune vérification lancée. Cliquez sur « Vérifier avec le serveur » pour contrôler le schéma.',
+            no_issues: 'Aucun problème détecté',
+            no_issues_description:
+                'Le serveur ne signale rien à corriger sur ce schéma.',
+            errors: 'Erreurs ({{n}})',
+            warnings: 'Avertissements ({{n}})',
+            go_to_element: 'Afficher cet élément sur le schéma',
+        },
         api_errors: {
             table: {
                 title: "Impossible d'ajouter la table",
@@ -730,6 +743,48 @@ export const fr: LanguageTranslation = {
                 not_found: "Table ou projet introuvable. Rien n'a été modifié.",
                 validation:
                     "La demande a été refusée par le serveur. Rien n'a été modifié.",
+                network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unknown:
+                    "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
+            table_update: {
+                title: 'Impossible de modifier la table',
+                warnings_title:
+                    'Modification enregistrée avec un avertissement',
+                confirm_title: 'Supprimer la colonne « {{name}} » ?',
+                confirm_description:
+                    'La colonne sera retirée de la table « {{table}} ». Liens concernés :',
+                confirm_action: 'Supprimer',
+                cancel: 'Annuler',
+                unauthenticated:
+                    "Vous devez être connecté pour modifier le schéma. Rien n'a été modifié.",
+                forbidden:
+                    "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
+                not_found:
+                    "Table ou colonne introuvable. Elle a peut-être été supprimée par quelqu'un d'autre. Rien n'a été modifié.",
+                validation:
+                    "La modification a été refusée par le serveur. Rien n'a été modifié.",
+                network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unknown:
+                    "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
+            coherence: {
+                title: 'Impossible de vérifier la cohérence avec le serveur',
+                unauthenticated:
+                    'Vous devez être connecté pour lancer la vérification.',
+                forbidden: "Vous n'avez pas accès à ce projet.",
+                network: 'Le serveur est injoignable.',
+                unknown: "Une erreur inattendue s'est produite.",
+            },
+            relation_create: {
+                title: 'Impossible de relier les tables',
+                warnings_title: 'Relation ajoutée avec un avertissement',
+                unauthenticated:
+                    "Vous devez être connecté pour modifier le schéma. Rien n'a été modifié.",
+                forbidden:
+                    "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
+                validation:
+                    "La relation a été refusée par le serveur. Rien n'a été modifié.",
                 network: "Le serveur est injoignable. Rien n'a été modifié.",
                 unknown:
                     "Une erreur inattendue s'est produite. Rien n'a été modifié.",

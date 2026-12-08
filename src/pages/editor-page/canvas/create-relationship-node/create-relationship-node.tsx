@@ -179,6 +179,11 @@ export const CreateRelationshipNode: React.FC<
                 targetFieldId: finalTargetFieldId,
             });
 
+            // Refusée par le serveur (message déjà affiché) : on garde le panneau ouvert.
+            if (!relationship) {
+                return;
+            }
+
             setEdges((edges) =>
                 edges.map((edge) =>
                     edge.id === relationship.id

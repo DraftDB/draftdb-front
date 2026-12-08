@@ -1,4 +1,5 @@
 import type { DBTable } from '@/lib/domain/db-table';
+import type { DBField } from '@/lib/domain/db-field';
 import type { DBIndex } from '@/lib/domain/db-index';
 import { ApiError, apiRequest, getServerMessage } from './http-client';
 
@@ -11,6 +12,8 @@ export const TABLE_SANS_CLE_PRIMAIRE = 'TABLE_SANS_CLE_PRIMAIRE';
 export interface TableAvertissement {
     code: typeof TABLE_SANS_CLE_PRIMAIRE | (string & {});
     message: string;
+    /** Élément concerné (CU 2.2) ; absent pour les avertissements du POST. */
+    id_element?: string;
 }
 
 export interface PostTableResponse {
@@ -74,6 +77,71 @@ export const postTable = (
     apiRequest<PostTableResponse>(
         `/api/projets/${encodeURIComponent(diagramId)}/tables`,
         { method: 'POST', body: toTableBody(table) }
+    );
+
+/**
+ * PATCH /api/projets/{id}/tables/{id_table} (CU 2.2) : un seul changement par
+ * requête, désigné par `nature`. Contrat : document CU 2.2, § 5.1.8.
+ */
+export type PatchTableBody =
+    | { nature: 'renommer_table'; name: string }
+    | { nature: 'ajouter_colonne'; field: DBField }
+    | { nature: 'renommer_colonne'; id_colonne: string; name: string }
+    | {
+          nature: 'modifier_colonne';
+          id_colonne: string;
+          champs: Partial<Record<FieldChampsKey, unknown>>;
+      }
+    | { nature: 'supprimer_colonne'; id_colonne: string }
+    | { nature: 'changer_cle_primaire'; ids_colonnes: string[] };
+
+/**
+ * Propriétés d'une colonne modifiables par `modifier_colonne` (clés du DBField) :
+ * celles du contrat CU 2.2. `isArray`, `collation`, `comments` et `check` ne sont
+ * pas dans ce contrat : ils restent locaux.
+ */
+export const FIELD_CHAMPS_KEYS = [
+    'type',
+    'characterMaximumLength',
+    'precision',
+    'scale',
+    'nullable',
+    'default',
+    'unique',
+    'increment',
+] as const satisfies readonly (keyof DBField)[];
+
+export type FieldChampsKey = (typeof FIELD_CHAMPS_KEYS)[number];
+
+export interface PatchTableResponse {
+    table: DBTable;
+    numero_sequence: number;
+    avertissement: TableAvertissement | null;
+    avertissements: TableAvertissement[];
+}
+
+/**
+ * Envoie un changement. `confirme_suppression` n'est envoyé que pour
+ * `supprimer_colonne` (faux au premier appel, vrai après un 409).
+ */
+export const patchTable = (
+    projetId: string,
+    tableId: string,
+    body: PatchTableBody,
+    { confirmation = false }: { confirmation?: boolean } = {},
+    signal?: AbortSignal
+): Promise<PatchTableResponse> =>
+    apiRequest<PatchTableResponse>(
+        `/api/projets/${encodeURIComponent(projetId)}/tables/${encodeURIComponent(tableId)}`,
+        {
+            method: 'PATCH',
+            body,
+            query:
+                body.nature === 'supprimer_colonne'
+                    ? { confirme_suppression: confirmation ? 'true' : 'false' }
+                    : undefined,
+            signal,
+        }
     );
 
 export interface DeleteTableResponse {
@@ -193,9 +261,12 @@ export const getTableApiErrorKind = (error: unknown): TableApiErrorKind => {
     }
 };
 
-export type TableApiOperation = 'create' | 'delete';
+export type TableApiOperation = 'create' | 'delete' | 'update';
 
-type TableApiErrorNamespace = 'api_errors.table' | 'api_errors.table_delete';
+type TableApiErrorNamespace =
+    | 'api_errors.table'
+    | 'api_errors.table_delete'
+    | 'api_errors.table_update';
 
 export interface TableApiErrorDescription {
     kind: TableApiErrorKind;
@@ -211,7 +282,11 @@ export const describeTableApiError = (
 ): TableApiErrorDescription => {
     const kind = getTableApiErrorKind(error);
     const namespace: TableApiErrorNamespace =
-        operation === 'delete' ? 'api_errors.table_delete' : 'api_errors.table';
+        operation === 'delete'
+            ? 'api_errors.table_delete'
+            : operation === 'update'
+              ? 'api_errors.table_update'
+              : 'api_errors.table';
     return {
         kind,
         titleKey: `${namespace}.title`,
