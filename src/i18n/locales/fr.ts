@@ -380,7 +380,7 @@ export const fr: LanguageTranslation = {
             close: 'Fermer',
             error: {
                 message:
-                    'Erreur lors de la génération du script SQL. Veuillez réessayer plus tard ou <0>contactez-nous</0>.',
+                    'Erreur lors de la génération du script SQL. Veuillez réessayer plus tard.',
             },
         },
 
@@ -473,8 +473,7 @@ export const fr: LanguageTranslation = {
             export: 'Exporter',
             error: {
                 title: "Erreur lors de l'exportation du diagramme",
-                description:
-                    "Une erreur s'est produite. Besoin d'aide ? support@chartdb.io",
+                description: "Une erreur s'est produite. Veuillez réessayer.",
             },
         },
         import_diagram_dialog: {
@@ -485,7 +484,7 @@ export const fr: LanguageTranslation = {
             error: {
                 title: "Erreur lors de l'exportation du diagramme",
                 description:
-                    "Le diagramme JSON n'est pas valide. Veuillez vérifier le JSON et réessayer. Besoin d'aide ? support@chartdb.io",
+                    "Le diagramme JSON n'est pas valide. Veuillez vérifier le JSON et réessayer.",
             },
         },
         import_dbml_dialog: {
