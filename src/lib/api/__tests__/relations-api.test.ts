@@ -9,7 +9,9 @@ vi.mock('@/lib/env', () => mockEnv);
 
 import type { DBRelationship } from '@/lib/domain/db-relationship';
 import { ApiError } from '../http-client';
+import { DatabaseType } from '@/lib/domain/database-type';
 import {
+    areFieldTypesLinkable,
     describeRelationApiError,
     getRelationApiErrorKind,
     limitRelationName,
@@ -429,5 +431,38 @@ describe('limitRelationName', () => {
 
     it('retire les espaces de bord', () => {
         expect(limitRelationName('  fk  ')).toBe('fk');
+    });
+});
+
+describe('areFieldTypesLinkable (CU 2.4)', () => {
+    const integer = { id: 'integer', name: 'integer' };
+    const varchar = { id: 'varchar', name: 'varchar' };
+
+    afterEach(() => {
+        mockEnv.API_URL = '';
+    });
+
+    it('mode API : propose de relier des types incompatibles, le serveur juge', () => {
+        mockEnv.API_URL = '/';
+        expect(
+            areFieldTypesLinkable(integer, varchar, DatabaseType.POSTGRESQL)
+        ).toBe(true);
+    });
+
+    it('mode API : des types identiques restent proposés', () => {
+        mockEnv.API_URL = '/';
+        expect(
+            areFieldTypesLinkable(integer, integer, DatabaseType.GENERIC)
+        ).toBe(true);
+    });
+
+    it('mode local : garde la règle de ChartDB (types incompatibles refusés)', () => {
+        mockEnv.API_URL = '';
+        expect(
+            areFieldTypesLinkable(integer, varchar, DatabaseType.POSTGRESQL)
+        ).toBe(false);
+        expect(
+            areFieldTypesLinkable(integer, integer, DatabaseType.POSTGRESQL)
+        ).toBe(true);
     });
 });

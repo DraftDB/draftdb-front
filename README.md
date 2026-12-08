@@ -2,7 +2,7 @@
 
 Éditeur web de diagrammes de bases de données, front du projet **DraftDB**.
 
-Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 (licence AGPL-3.0). Il garde toutes les fonctionnalités de ChartDB et ajoute un **mode API** qui relie l'éditeur au back DraftDB (FastAPI) : les projets, les tables et les imports de dump sont enregistrés côté serveur.
+Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 (licence AGPL-3.0). Il garde toutes les fonctionnalités de ChartDB et ajoute un **mode API** qui relie l'éditeur au back DraftDB (FastAPI) : les projets, les tables et leurs colonnes, les relations et les imports de dump sont enregistrés côté serveur, qui vérifie aussi la cohérence du schéma.
 
 <p align="center">
   <img width="700px" src="./public/chartdb.png" alt="Aperçu de l'éditeur">
@@ -44,7 +44,7 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Ajouter une table ou une vue** (CU 2.1) | Barre latérale, clic droit sur le canevas | `POST /api/projets/{id}/tables` |
 | **Modifier une table et ses colonnes** (CU 2.2) | Nom de la table, ajout, renommage, type, nullabilité, clé primaire et suppression d'une colonne | `PATCH /api/projets/{id}/tables/{id_table}` (un changement par requête ; route pas encore livrée par le back) |
 | **Supprimer une table** (CU 2.3) | Menu de la table, liste latérale, touche Suppr | `DELETE /api/projets/{id}/tables/{id_table}` |
-| **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Add Relationship » de l'onglet Refs, lien tracé entre deux colonnes | `POST /api/projets/{id}/relations` (route pas encore livrée par le back) |
+| **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas | `POST /api/projets/{id}/relations` (route pas encore livrée par le back) |
 | **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule ; route pas encore livrée par le back) |
 | **Importer un dump SQL** (CU 1.5) | Menu Actions → Importer → « Dump SQL (serveur) » | `POST /api/projets/{id}/import` |
 
@@ -193,11 +193,37 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 - Une table dupliquée reçoit un nom unique (`x_copy`, `x_copy_2`…).
 - Un avertissement du serveur (par exemple une table sans clé primaire) s'affiche sans empêcher la création.
 
+### Modifier une table et ses colonnes (CU 2.2)
+
+- Chaque changement part dans sa propre requête `PATCH /api/projets/{id}/tables/{id_table}`, désignée par `nature` : `renommer_table`, `ajouter_colonne`, `renommer_colonne`, `modifier_colonne` (type, taille, précision, échelle, nullabilité, valeur par défaut, unicité, auto-incrément), `changer_cle_primaire` (liste complète des colonnes de la clé) et `supprimer_colonne`.
+- Les requêtes partent l'une après l'autre, dans l'ordre des saisies : le serveur numérote les opérations dans leur ordre d'arrivée. Pour ajouter une colonne à la clé primaire, sa nullabilité part avant la clé ; pour l'en retirer, la clé part d'abord.
+- Un changement n'est appliqué à l'écran qu'après l'accord du serveur. En cas de refus (422…), le message du serveur s'affiche et la saisie revient à la valeur enregistrée. Les noms sont envoyés sans espaces autour.
+- La suppression d'une colonne se fait en deux appels, comme pour une table (`confirme_suppression=false`, puis `true`). Si la colonne est liée à une clé étrangère ou à un index, la boîte de confirmation liste ces liens. Après l'accord du serveur, les relations et index qui dépendent de la colonne disparaissent avec elle.
+- Les avertissements du serveur (table sans clé primaire…) s'affichent sans bloquer la modification.
+- Ces modifications **ne peuvent pas être annulées** avec Ctrl+Z, car aucune route du back ne défait une opération. La position, la couleur, les commentaires, l'ordre des colonnes, la collation, `isArray` et les contraintes CHECK restent dans le navigateur.
+
 ### Supprimer une table (CU 2.3)
 
 - La suppression se fait en deux appels. Le premier, sans confirmation, n'écrit rien. Si la table a des liens, le serveur répond 409 avec la liste des clés étrangères et des index concernés. Cette liste s'affiche dans une boîte de confirmation.
 - Après confirmation, le second appel supprime la table. Elle n'est retirée du canevas qu'après l'accord du serveur, avec ses relations.
 - Cette suppression **ne peut pas être annulée** avec Ctrl+Z, car aucune route du back ne restaure une table.
+
+### Relier deux tables par une clé étrangère (CU 2.4)
+
+- La relation part au serveur avec `POST /api/projets/{id}/relations`. Elle n'apparaît qu'après la réponse 201. Un double clic sur la même paire de colonnes n'envoie qu'une requête.
+- **Sens de la relation.** Le serveur attend la colonne qui porte la clé étrangère en source et la colonne référencée (clé primaire ou unique) en cible. ChartDB place la clé étrangère selon les cardinalités : l'éditeur retourne la relation avant l'envoi quand elle est côté cible (one → one, le défaut, et one → many). Dans la boîte « Créer une Relation », il faut donc mettre la **clé primaire en « Table Principale / Champ Principal »** et la colonne qui porte la clé étrangère en « Table Référencée / Champ Référencé ». Dans l'autre sens, le serveur refuse : « la colonne cible doit être clé primaire ou unique ».
+- **Contrôles faits par le serveur seul.** En mode API, l'éditeur ne vérifie pas la compatibilité des types : des types incompatibles sont acceptés par le serveur avec l'avertissement `TYPE_INCOMPATIBLE`. En mode local, la règle de ChartDB d'origine s'applique (types compatibles seulement).
+- Le nom par défaut, `<table>_<colonne>_fk`, est coupé à 63 octets (limite du back).
+- Un refus (422) affiche le motif exact du serveur et la boîte reste ouverte. Les avertissements (`TYPE_INCOMPATIBLE`, `RELATION_EN_DOUBLE`, `RELATION_REFLEXIVE`) s'affichent sans empêcher la création.
+- La création ne peut pas être annulée avec Ctrl+Z. La modification et la suppression d'une relation n'ont pas encore de route : elles restent dans le navigateur (voir [Limites connues](#limites-connues)).
+
+### Vérifier la cohérence du schéma (CU 2.5)
+
+- Onglet **« Vérifier »** de la barre latérale, bouton **« Vérifier avec le serveur »** : `GET /api/projets/{id}/coherence`. Cette route ne fait que lire ; un relecteur peut aussi la lancer. La vérification n'est jamais lancée en tâche de fond.
+- L'éditeur affiche les alertes du serveur telles quelles (code et message), les erreurs avant les avertissements, avec l'état vérifié (`numero_sequence`). Si les deux listes sont vides, il affiche « Aucun problème détecté ». L'éditeur ne contient aucune règle de cohérence.
+- Un clic sur une alerte centre la vue sur l'élément concerné : la table (aussi pour une colonne) ou la relation. Une alerte sur un élément que l'éditeur ne connaît pas n'est pas cliquable.
+- Le résultat reste affiché tant que le projet est ouvert, même après un changement d'onglet. Dès que le schéma change (noms, types, clés, relations), il est marqué **périmé**, sans être effacé, jusqu'à la prochaine vérification. Ouvrir un autre projet l'efface.
+- En cas d'erreur (réseau, 401, 403, réponse inattendue), un message s'affiche et le dernier résultat obtenu reste affiché. En mode local, la vérification n'est pas disponible.
 
 ### Importer un dump SQL (CU 1.5)
 
@@ -208,7 +234,7 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 
 ### Erreurs
 
-Les erreurs du serveur s'affichent dans une notification : réseau injoignable, 401 (utilisateur inconnu), 403, 404, 413 (dump trop gros), 422. Pour un 422, le message exact du back est affiché.
+Les erreurs du serveur s'affichent dans une notification : réseau injoignable, 401 (utilisateur inconnu), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide). Pour un 422, le message exact du back est affiché.
 
 ## Scripts npm
 
@@ -263,7 +289,7 @@ src/
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)
 ├── dialogs/          # Boîtes de dialogue (création de projet, nom de table, import de dump…)
-├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt)
+├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence)
 ├── pages/            # Pages routées, dont l'éditeur (editor-page)
 ├── components/       # Composants UI (shadcn/ui, Radix UI)
 └── i18n/locales/     # Traductions (en.ts est la référence, fr.ts est à jour)

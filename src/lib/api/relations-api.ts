@@ -1,6 +1,32 @@
 import type { Cardinality, DBRelationship } from '@/lib/domain/db-relationship';
-import { ApiError, apiRequest, getServerMessage } from './http-client';
+import type { DatabaseType } from '@/lib/domain/database-type';
+import {
+    areFieldTypesCompatible,
+    type DataType,
+} from '@/lib/data/data-types/data-types';
+import {
+    ApiError,
+    apiRequest,
+    getServerMessage,
+    isApiConfigured,
+} from './http-client';
 import { MAX_NAME_LENGTH, type TableAvertissement } from './tables-api';
+
+/**
+ * L'éditeur peut-il proposer de relier ces deux colonnes ?
+ *  - mode local : règle de ChartDB d'origine (types compatibles seulement) ;
+ *  - mode API (CU 2.4) : toujours. L'éditeur ne contrôle rien (EX-05, P2) :
+ *    le serveur juge, et des types incompatibles donnent un 201 avec
+ *    l'avertissement TYPE_INCOMPATIBLE, pas un blocage dans l'éditeur.
+ */
+export const areFieldTypesLinkable = (
+    sourceType: DataType,
+    targetType: DataType,
+    databaseType: DatabaseType
+): boolean =>
+    isApiConfigured() ||
+    // areFieldTypesCompatible (ChartDB) peut renvoyer undefined pour « non ».
+    Boolean(areFieldTypesCompatible(sourceType, targetType, databaseType));
 
 /**
  * Corps de POST /api/projets/{id}/relations (CU 2.4) : l'objet DBRelationship
