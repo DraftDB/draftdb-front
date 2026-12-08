@@ -1,6 +1,6 @@
 import {
     exportFieldComment,
-    escapeSQLComment,
+    escapeMySQLComment,
     formatTableComment,
     isFunction,
     isKeyword,
@@ -305,7 +305,7 @@ export function exportMySQL({
 
                         // MySQL supports inline comments
                         const comment = field.comments
-                            ? ` COMMENT '${escapeSQLComment(field.comments)}'`
+                            ? ` COMMENT '${escapeMySQLComment(field.comments)}'`
                             : '';
 
                         return `${exportFieldComment(field.comments ?? '')}    ${fieldName} ${typeWithSize}${notNull}${autoIncrement}${unique}${defaultValue}${comment}`;
@@ -335,7 +335,7 @@ export function exportMySQL({
                 }\n)${
                     // MySQL supports table comments
                     table.comments
-                        ? ` COMMENT='${escapeSQLComment(table.comments)}'`
+                        ? ` COMMENT='${escapeMySQLComment(table.comments)}'`
                         : ''
                 };\n${
                     // Add indexes - MySQL creates them separately from the table definition
