@@ -372,8 +372,7 @@ export const en = {
                 'Export your diagram schema to {{databaseType}} script',
             close: 'Close',
             error: {
-                message:
-                    'Error generating SQL script. Please try again later or <0>contact us</0>.',
+                message: 'Error generating SQL script. Please try again later.',
             },
         },
 
@@ -465,8 +464,7 @@ export const en = {
             export: 'Export',
             error: {
                 title: 'Error exporting diagram',
-                description:
-                    'Something went wrong. Need help? support@chartdb.io',
+                description: 'Something went wrong. Please try again.',
             },
         },
 
@@ -478,7 +476,7 @@ export const en = {
             error: {
                 title: 'Error importing diagram',
                 description:
-                    'The diagram JSON is invalid. Please check the JSON and try again. Need help? support@chartdb.io',
+                    'The diagram JSON is invalid. Please check the JSON and try again.',
             },
         },
 

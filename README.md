@@ -12,12 +12,14 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 
 - [Fonctionnalités](#fonctionnalités)
 - [Deux modes de fonctionnement](#deux-modes-de-fonctionnement)
+- [Installer les outils](#installer-les-outils-une-seule-fois)
 - [Démarrage rapide](#démarrage-rapide)
 - [Configuration](#configuration)
 - [Mode API DraftDB](#mode-api-draftdb)
 - [Scripts npm](#scripts-npm)
 - [Docker](#docker)
 - [Structure du projet](#structure-du-projet)
+- [Dépannage](#dépannage)
 - [Limites connues](#limites-connues)
 - [Contribuer](#contribuer)
 - [Licence](#licence)
@@ -58,23 +60,94 @@ Le mode dépend de la variable `VITE_API_URL`, lue au moment du build (ou du lan
 | Stockage | Navigateur uniquement (IndexedDB) | Back DraftDB, plus une copie dans le navigateur |
 | Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout, modification et suppression de table, création de relation, vérification de cohérence, import de dump passent par le serveur |
 
-## Démarrage rapide
+## Installer les outils (une seule fois)
 
-Prérequis : **Node.js 24** (voir `.nvmrc`) et npm.
+Selon ce que tu veux faire, tu n'as pas besoin de tout installer :
+
+| Pour… | Il faut | Version |
+| --- | --- | --- |
+| Lancer le front en **mode local** | Git, Node.js, npm | Node.js **24** (voir `.nvmrc`) |
+| Lancer le front en **mode API** | Le mode local, plus le back DraftDB : Docker, Python | Docker Desktop récent, Python **3.13** ou plus |
+| Lancer les **tests E2E** | Le mode API, plus Firefox pour Playwright | Installé par `npx playwright install firefox` |
+
+> **Node.js 24 exactement.** Les versions 25 et 26 ne conviennent pas : elles ajoutent un `localStorage` global qui masque celui de l'environnement de test, et plus de 300 tests unitaires échouent alors avec `Cannot read properties of undefined (reading 'getItem')`, sans que le code soit en cause. Vérifier avec `node -v`.
+
+### macOS
+
+1. **Outils en ligne de commande d'Apple** (donnent `git`, `make`, un compilateur) : `xcode-select --install`. Un `git` s'installe aussi tout seul au premier appel.
+2. **Homebrew** (https://brew.sh), le gestionnaire de paquets utilisé ci-dessous. Sur un Mac Apple Silicon, il s'installe dans `/opt/homebrew` : l'installateur affiche deux commandes à lancer à la fin pour l'ajouter au `PATH`. Ouvrir ensuite un **nouveau** terminal.
+3. **Node.js 24** avec `fnm`, qui lit le fichier `.nvmrc` du projet :
+
+   ```bash
+   brew install fnm
+   echo 'eval "$(fnm env --use-on-cd --shell zsh)"' >> ~/.zshrc
+   ```
+
+   Ouvrir un nouveau terminal, puis, dans le dossier du front :
+
+   ```bash
+   fnm install   # installe la version de .nvmrc
+   fnm use
+   node -v       # doit afficher v24.x
+   ```
+
+   Sans `fnm` : `brew install node@24`. Cette version n'est pas ajoutée au `PATH` toute seule (Homebrew la garde à part) : ajouter `export PATH="/opt/homebrew/opt/node@24/bin:$PATH"` à `~/.zshrc`. `brew install node` installe la dernière version, **trop récente** pour ce projet.
+4. **Mode API seulement** :
+   - **Docker Desktop** : `brew install --cask docker-desktop`, puis l'ouvrir une fois et attendre « Engine running ». Il doit rester lancé tant que le back sert la base de données.
+   - **Python 3.13 ou plus récent** : `brew install python@3.13`. Le `python3` fourni par macOS (outils Apple) est trop ancien : vérifier avec `python3 --version`, et créer l'environnement du back avec `python3.13 -m venv .venv` si besoin.
+
+### Windows et Linux
+
+- **Node.js 24** : https://nodejs.org (Windows), ou `nvm` / `fnm` (Linux), puis `node -v`.
+- **Docker** et **Python 3.13+** pour le mode API : l'installation (WSL 2, Docker Desktop, case « Add python.exe to PATH »…) est détaillée dans le README du back, sections « Windows » et « Linux et macOS : installer les outils ».
+
+Vérifier l'ensemble dans un **nouveau** terminal :
 
 ```bash
+git --version
+node -v                  # v24.x
+npm -v
+docker --version         # mode API seulement
+docker compose version   # mode API seulement
+python3 --version        # mode API seulement, 3.13 ou plus
+```
+
+## Démarrage rapide
+
+### Mode local (sans back)
+
+```bash
+git clone https://github.com/DraftDB/draftdb-front.git
+cd draftdb-front
 npm install
 npm run dev
 ```
 
-L'application est disponible sur `http://localhost:5173`. Sans fichier d'environnement, elle démarre en mode local.
+L'application est disponible sur `http://localhost:5173`. Sans fichier d'environnement, elle démarre en mode local : les diagrammes restent dans le navigateur.
 
-Pour utiliser le mode API, le back DraftDB doit tourner (par défaut sur `http://localhost:8000`) :
+### Mode API (avec le back)
 
-```bash
-cp .env.example .env.local   # puis adapter les valeurs si besoin
-npm run dev                  # les requêtes /api sont transmises au back par le proxy Vite
-```
+1. **Démarrer le back** (dépôt [draftdb-back](https://github.com/DraftDB/draftdb-back), à cloner à côté du front). Docker Desktop doit être lancé :
+
+   ```bash
+   cd ../draftdb-back
+   cp .env.example .env
+   docker compose up -d                              # PostgreSQL 16 : schéma et données de test au premier démarrage
+   python3 -m venv .venv && source .venv/bin/activate
+   python -m pip install -r requirements-dev.txt
+   python -m uvicorn app.main:app --reload           # http://127.0.0.1:8000/api/docs
+   ```
+
+   Au tout premier démarrage de la base, `/api/health` répond `503` pendant quelques secondes. Le détail (Windows, dépannage) est dans le README du back.
+2. **Démarrer le front**, dans un autre terminal :
+
+   ```bash
+   cd draftdb-front
+   cp .env.example .env.local   # puis adapter les valeurs si besoin
+   npm run dev                  # les requêtes /api sont transmises au back par le proxy Vite
+   ```
+
+Le back doit répondre sur `http://localhost:8000` (valeur par défaut de `API_PROXY_TARGET`). L'identité utilisée est celle de `VITE_USER_ID` : par défaut, le concepteur des données de test.
 
 ## Configuration
 
@@ -147,9 +220,21 @@ npm run lint           # ESLint, aucun avertissement toléré (lint:fix pour cor
 npm test               # Vitest en mode watch
 npm run test:ci        # Vitest en une passe (utilisé par la CI)
 npm run test:coverage  # couverture de tests
+npm run test:e2e       # tests de bout en bout Playwright (Firefox) ; test:e2e:ui pour l'interface interactive
 ```
 
-Un hook Husky lance `npm run lint` avant chaque commit. La CI GitHub Actions (`.github/workflows/ci.yaml`) lance le lint, le build et les tests.
+Un hook Husky lance `npm run lint` avant chaque commit. La CI GitHub Actions (`.github/workflows/ci.yaml`) lance le lint, le build et les tests unitaires, puis les tests E2E contre le vrai back.
+
+### Tests E2E (Playwright)
+
+Premier lancement : `npx playwright install firefox` (télécharge le navigateur, une seule fois). Playwright démarre lui-même le front en mode API sur le port 5173.
+
+```bash
+npm run test:e2e                # tests qui simulent l'API (aucun back nécessaire)
+E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
+```
+
+Les tests « full stack » (`full-stack.spec.ts`, `tables.spec.ts`, `import-dump.spec.ts`) créent des projets réels. Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -172,7 +257,8 @@ Sécurité de l'image :
 
 ```
 src/
-├── lib/api/          # Mode API : client HTTP commun, projets, tables, import de dump
+├── lib/api/          # Mode API : client HTTP commun, projets, tables, relations, cohérence, import de dump
+├── lib/coherence/    # Repérage des éléments signalés par la vérification de cohérence
 ├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)
@@ -185,12 +271,30 @@ src/
 
 Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyflow/react`), Monaco, Dexie, i18next, Vitest.
 
+## Dépannage
+
+**Plus de 300 tests unitaires échouent avec `Cannot read properties of undefined (reading 'getItem')`** : la version de Node est trop récente (25 ou 26). Revenir à Node 24 (`fnm use`, voir [Installer les outils](#installer-les-outils-une-seule-fois)). En attendant, `NODE_OPTIONS=--no-experimental-webstorage npm run test:ci` contourne le problème.
+
+**`node -v` affiche une autre version que 24 après l'installation** : le terminal a été ouvert avant la configuration de `fnm` (ou du `PATH`). En ouvrir un nouveau, puis relancer `fnm use` dans le dossier du front.
+
+**`npm: command not found`, `fnm: command not found` ou `brew: command not found`** : Homebrew n'est pas dans le `PATH`. Relancer les deux commandes affichées à la fin de son installation, puis ouvrir un nouveau terminal.
+
+**`docker: command not found`, ou « Cannot connect to the Docker daemon »** : Docker Desktop n'est pas installé ou pas lancé. L'ouvrir et attendre « Engine running ».
+
+**Erreur `proxy error` / `ECONNREFUSED` sur `/api`, ou notification d'erreur réseau dans l'éditeur** : le back ne tourne pas sur le port 8000. Le lancer, ou changer `API_PROXY_TARGET` dans `.env.local` et relancer `npm run dev`.
+
+**Erreur 401 « Utilisateur inconnu »** : la base du back n'a pas les données de test, ou `VITE_USER_ID` n'est pas un UUID de la table `utilisateur`. Voir le README du back (`docker compose down -v` puis `docker compose up -d` repart d'une base propre, **en effaçant les données locales**).
+
+**Le port 5173 est déjà utilisé** : un autre `npm run dev` tourne encore. L'arrêter (Ctrl+C dans son terminal) ; Playwright, lui, exige ce port exact.
+
+**Les tests E2E ne trouvent pas Firefox** : lancer `npx playwright install firefox`.
+
 ## Limites connues
 
 Cette première version n'expose qu'une partie des parcours prévus :
 
 - Il n'y a pas encore de liste des projets du serveur. La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour ouvrir un autre projet, il faut aller sur son URL `/diagrams/<id_projet>`.
-- En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (colonnes, relations, renommage, position des tables…) restent dans le navigateur. À la prochaine ouverture, elles déclenchent la boîte « copie locale / serveur ».
+- En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (position et couleur des tables, index, modification ou suppression d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. À la prochaine ouverture, elles déclenchent la boîte « copie locale / serveur ».
 - L'identité est provisoire (`VITE_USER_ID` / en-tête `X-User-Id`), en attendant l'authentification.
 - L'image Docker ne gère pas encore le mode API (voir [Docker](#docker)).
 

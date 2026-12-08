@@ -76,8 +76,8 @@ const EditorPageComponent: React.FC = () => {
             <Helmet>
                 <title>
                     {diagramName
-                        ? `ChartDB - ${diagramName} Diagram | Visualize Database Schemas`
-                        : 'ChartDB - Create & Visualize Database Schema Diagrams'}
+                        ? `DraftDB - ${diagramName}`
+                        : 'DraftDB - Éditeur de diagrammes de bases de données'}
                 </title>
             </Helmet>
             <section

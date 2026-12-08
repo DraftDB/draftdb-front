@@ -2,15 +2,17 @@
 
 ## Projet
 DraftDB (front) : éditeur web de diagrammes de bases de données, importé de ChartDB v1.20.1
-(licence AGPL-3.0, le `package.json` s'appelle encore `chartdb`). Import de schéma via une « Smart Query »,
-édition visuelle, export SQL/DBML (l'export assisté par IA de ChartDB a été retiré). Fonctionne sans backend :
-les données sont stockées dans le navigateur (IndexedDB via Dexie).
+(licence AGPL-3.0, package `draftdb-front`). Import de schéma via une « Smart Query »,
+édition visuelle, export SQL/DBML (l'export assisté par IA de ChartDB a été retiré). Deux modes selon
+`VITE_API_URL` : mode local (sans backend, données dans le navigateur via IndexedDB/Dexie) ou mode API
+(projets, tables, relations, cohérence et import de dump passent par le back, voir `src/lib/api/` et le README).
 
 ## Stack
 - React 18 + TypeScript, Vite 7, React Router 7 (routes chargées en lazy dans `src/router.tsx`)
 - Tailwind CSS 3 + composants shadcn/ui (style new-york) sur Radix UI, icônes `lucide-react`
 - `@xyflow/react` (canevas), Monaco (éditeur de code), `@dbml/core`, `node-sql-parser`
-- Dexie, i18next (22 langues), Vercel AI SDK, zod ; tests Vitest + happy-dom ; Node 24 (`.nvmrc`)
+- Dexie, i18next (22 langues), zod ; tests Vitest + happy-dom, Playwright (E2E) ; Node 24 exactement (`.nvmrc`) :
+  Node 25 et plus fait échouer des centaines de tests (`localStorage` global)
 
 ## Dossiers importants
 - `src/pages/` : pages routées (`editor-page` = éditeur principal, templates, examples…)

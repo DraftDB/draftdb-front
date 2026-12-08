@@ -1,42 +1,38 @@
-# **Contributing to ChartDB**
+# Contribuer à DraftDB (front)
 
-Thank you for your interest in contributing to ChartDB! We want to make your experience as easy as possible.
+Merci de contribuer à DraftDB ! Ce dépôt est le front du projet, un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 (licence AGPL-3.0). Le back est dans [draftdb-back](https://github.com/DraftDB/draftdb-back).
 
-## How to Contribute
+Avant de commencer, lire le [README](README.md) : il explique comment installer les outils (Node.js 24 exactement) et lancer le projet.
 
-### Submitting Pull Requests
+## Proposer une modification
 
-To submit a pull request:
+1. Créer une branche **depuis `develop`** : `feature/DRAFTDB-<n>-<sujet>` pour une fonctionnalité (`<n>` = numéro du ticket Jira), `fix/<sujet>` pour un correctif. Une branche et une pull request par modification.
+2. Écrire des messages de commit clairs, en français, qui commencent par la clé Jira quand il y en a une (`DRAFTDB-17 relie deux tables par l'API`).
+3. Vérifier en local avant d'ouvrir la PR :
 
-1. Fork the repository, create a branch from `main`, and focus on a single change.
-2. Write clear, concise commit messages and ensure your code follows the project's guidelines.
-3. Open a pull request and clearly state what issue it addresses.
-4. If needed, provide a brief explanation of your solution.
-5. Submit your pull request for review.
+   ```bash
+   npm run lint
+   npm run test:ci
+   ```
 
-### Reporting Bugs
+4. Ouvrir une pull request **vers `develop`** (jamais de push direct sur `develop` ni sur `main`). Décrire le contexte, ce qui change, et comment le vérifier.
+5. La CI doit être verte (lint, build, tests unitaires, tests E2E) avant le merge.
 
-If you find a bug, check [GitHub issues](https://github.com/chartdb/chartdb/issues) to see if it’s already reported. If not, feel free to [report it](https://github.com/chartdb/chartdb/issues/new?labels=bug).
+## Conventions
 
-For questions about using ChartDB, reach out to us via Email (support@chartdb.io) or [Discord](https://discord.gg/QeFwyWSKwC). For feature requests, create a [new feature](https://github.com/chartdb/chartdb/issues/new?labels=enhancement).
+Les conventions de code (noms de fichiers, imports `@/`, Prettier, i18n, tests dans `__tests__/`…) sont dans [`CLAUDE.md`](CLAUDE.md). En résumé :
 
-### Creating a Branch
+- tout texte affiché passe par i18next : ajouter la clé au moins dans `src/i18n/locales/en.ts` (et `fr.ts` pour le français) ;
+- un correctif de sécurité est accompagné d'un test qui le couvre ;
+- tout ajout, retrait ou changement de version d'une dépendance est expliqué dans la PR (raison, impact) ;
+- ne jamais committer de secret (`.env`, `*.local`, clés, jetons).
 
-To get started:
+## Signaler un bug ou proposer une fonctionnalité
 
-1. Fork [the repository](https://github.com/chartdb/chartdb/fork).
-2. Create a branch from `main`.
-3. If you’re new to GitHub pull requests, check out [this video series](https://egghead.io/courses/how-to-contribute-to-an-open-source-project-on-github).
+Créer un ticket dans Jira pour l'équipe (ou une issue sur [DraftDB/draftdb-front](https://github.com/DraftDB/draftdb-front/issues)). Pour un bug, indiquer les étapes pour le reproduire, le comportement attendu, le comportement observé et la version de Node.js (`node -v`).
 
-### License
+Un problème qui vient du code d'origine de ChartDB peut aussi être signalé sur [chartdb/chartdb](https://github.com/chartdb/chartdb/issues) s'il se reproduit dans ChartDB.
 
-By contributing, you agree that your work will be licensed under ChartDB's [license](https://github.com/chartdb/chartdb/blob/main/LICENSE).
+## Licence
 
-## Questions?
-
-Feel free to ask in `#contributing` on [Discord](https://discord.gg/QeFwyWSKwC) if you have questions about our process, how to proceed, etc.
-or [Email](support@chartdb.io)
-
----
-
-Thank you! 💙
+En contribuant, vous acceptez que votre travail soit distribué sous la même licence que le projet : [GNU Affero General Public License v3.0](LICENSE).
