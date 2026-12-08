@@ -17,6 +17,7 @@ export const fr: LanguageTranslation = {
                 new: 'Nouveau...',
                 browse: 'Toutes les bases de données...',
                 create_version: 'Créer une version nommée…',
+                consult_version: 'Consulter une version antérieure…',
                 save: 'Enregistrer',
                 import: 'Importer Base de Données',
                 export_sql: 'Exporter SQL',
@@ -694,6 +695,38 @@ export const fr: LanguageTranslation = {
             warnings: 'Avertissements ({{n}})',
             go_to_element: 'Afficher cet élément sur le schéma',
         },
+
+        consult_version_dialog: {
+            title: 'Consulter une version antérieure',
+            description:
+                "Choisissez une version : elle s'ouvre en lecture seule, sans modifier le schéma actuel.",
+            loading: 'Chargement des versions…',
+            empty: "Ce projet n'a encore aucune version.",
+            retry: 'Réessayer',
+            consult: 'Consulter',
+            consulting: 'Ouverture…',
+            close: 'Fermer',
+            automatic_version: 'Version automatique',
+            numbered_version: 'Version {{numero}}',
+            read_only: 'Lecture seule',
+            close_viewer: 'Fermer la version',
+            viewer_error: 'Cette version ne peut pas être affichée.',
+            errors: {
+                unauthorized: "Vous n'êtes pas identifié.",
+                forbidden:
+                    'Seuls les participants du projet peuvent consulter ses versions.',
+                unavailable:
+                    'Cette version est introuvable, ou le serveur ne propose pas encore cette fonction.',
+                invalid: 'Le serveur a refusé cette demande.',
+                server: 'Le serveur a rencontré un problème. Réessayez plus tard.',
+                network: 'Le serveur est injoignable.',
+                timeout: 'Le serveur a mis trop de temps à répondre.',
+                aborted: 'La demande a été annulée.',
+                bad_response: "La réponse du serveur n'est pas valide.",
+                config: "L'application n'est pas configurée pour joindre le serveur.",
+            },
+        },
+
         api_errors: {
             table: {
                 title: "Impossible d'ajouter la table",

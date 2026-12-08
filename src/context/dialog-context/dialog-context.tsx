@@ -28,6 +28,9 @@ export interface DialogContext {
     openCreateVersionDialog: () => void;
     closeCreateVersionDialog: () => void;
 
+    openConsultVersionDialog: () => void;
+    closeConsultVersionDialog: () => void;
+
     // Export SQL dialog
     openExportSQLDialog: (params: Omit<ExportSQLDialogProps, 'dialog'>) => void;
     closeExportSQLDialog: () => void;
@@ -94,6 +97,8 @@ export const dialogContext = createContext<DialogContext>({
     closeOpenDiagramDialog: emptyFn,
     openCreateVersionDialog: emptyFn,
     closeCreateVersionDialog: emptyFn,
+    openConsultVersionDialog: emptyFn,
+    closeConsultVersionDialog: emptyFn,
     openExportSQLDialog: emptyFn,
     closeExportSQLDialog: emptyFn,
     closeCreateRelationshipDialog: emptyFn,

@@ -56,6 +56,7 @@ export const Menu: React.FC<MenuProps> = () => {
         openCreateDiagramDialog,
         openOpenDiagramDialog,
         openCreateVersionDialog,
+        openConsultVersionDialog,
         openExportSQLDialog,
         openImportDatabaseDialog,
         openExportImageDialog,
@@ -98,6 +99,9 @@ export const Menu: React.FC<MenuProps> = () => {
 
     const createVersion = () => {
         openCreateVersionDialog();
+    };
+    const consultVersion = () => {
+        openConsultVersionDialog();
     };
     const canManageVersions = isApiConfigured() && isUuid(diagramId);
 
@@ -204,6 +208,9 @@ export const Menu: React.FC<MenuProps> = () => {
                             <MenubarSeparator />
                             <MenubarItem onClick={createVersion}>
                                 {t('menu.actions.create_version')}
+                            </MenubarItem>
+                            <MenubarItem onClick={consultVersion}>
+                                {t('menu.actions.consult_version')}
                             </MenubarItem>
                         </>
                     ) : null}

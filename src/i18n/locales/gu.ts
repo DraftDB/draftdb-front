@@ -17,6 +17,7 @@ export const gu: LanguageTranslation = {
                 new: 'નવું...',
                 browse: 'બધા ડેટાબેસ...',
                 create_version: 'Create a named version…',
+                consult_version: 'Browse a previous version…',
                 save: 'સાચવો',
                 import: 'ડેટાબેસ આયાત કરો',
                 export_sql: 'SQL નિકાસ કરો',
@@ -457,6 +458,38 @@ export const gu: LanguageTranslation = {
                 'હજી સુધી કોઈ સ્કીમા અસ્તિત્વમાં નથી. તમારા ટેબલ્સ ને વ્યવસ્થિત કરવા માટે તમારું પહેલું સ્કીમા બનાવો.',
             create: 'બનાવો',
             cancel: 'રદ કરો',
+        },
+
+        // TODO: Translate
+        consult_version_dialog: {
+            title: 'Browse a previous version',
+            description:
+                'Pick a version: it opens read-only, without changing the current schema.',
+            loading: 'Loading versions…',
+            empty: 'This project has no version yet.',
+            retry: 'Try again',
+            consult: 'Open',
+            consulting: 'Opening…',
+            close: 'Close',
+            automatic_version: 'Automatic version',
+            numbered_version: 'Version {{numero}}',
+            read_only: 'Read-only',
+            close_viewer: 'Close the version',
+            viewer_error: 'This version cannot be displayed.',
+            errors: {
+                unauthorized: 'You are not identified.',
+                forbidden:
+                    'Only the project participants can browse its versions.',
+                unavailable:
+                    'This version cannot be found, or the server does not offer this function yet.',
+                invalid: 'The server refused this request.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
         },
 
         star_us_dialog: {
