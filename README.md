@@ -70,7 +70,7 @@ Selon ce que tu veux faire, tu n'as pas besoin de tout installer :
 | Lancer le front en **mode API** | Le mode local, plus le back DraftDB : Docker, Python | Docker Desktop récent, Python **3.13** ou plus |
 | Lancer les **tests E2E** | Le mode API, plus Firefox pour Playwright | Installé par `npx playwright install firefox` |
 
-> **Node.js 24 exactement.** Les versions 25 et 26 ne conviennent pas : elles ajoutent un `localStorage` global qui masque celui de l'environnement de test, et plus de 300 tests unitaires échouent alors avec `Cannot read properties of undefined (reading 'getItem')`, sans que le code soit en cause. Vérifier avec `node -v`.
+> **Node.js 24 recommandé**, c'est la version de la CI et de l'image Docker. Les versions 25 et 26 fonctionnent aussi : leur `localStorage` global, qui masquait celui de l'environnement de test, est désactivé pour Vitest dans `vitest.config.ts`. Vérifier avec `node -v`.
 
 ### macOS
 
@@ -91,7 +91,7 @@ Selon ce que tu veux faire, tu n'as pas besoin de tout installer :
    node -v       # doit afficher v24.x
    ```
 
-   Sans `fnm` : `brew install node@24`. Cette version n'est pas ajoutée au `PATH` toute seule (Homebrew la garde à part) : ajouter `export PATH="/opt/homebrew/opt/node@24/bin:$PATH"` à `~/.zshrc`. `brew install node` installe la dernière version, **trop récente** pour ce projet.
+   Sans `fnm` : `brew install node@24`. Cette version n'est pas ajoutée au `PATH` toute seule (Homebrew la garde à part) : ajouter `export PATH="/opt/homebrew/opt/node@24/bin:$PATH"` à `~/.zshrc`. `brew install node` installe la dernière version : elle fonctionne, mais diffère de celle de la CI.
 4. **Mode API seulement** :
    - **Docker Desktop** : `brew install --cask docker-desktop`, puis l'ouvrir une fois et attendre « Engine running ». Il doit rester lancé tant que le back sert la base de données.
    - **Python 3.13 ou plus récent** : `brew install python@3.13`. Le `python3` fourni par macOS (outils Apple) est trop ancien : vérifier avec `python3 --version`, et créer l'environnement du back avec `python3.13 -m venv .venv` si besoin.
@@ -273,7 +273,7 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 
 ## Dépannage
 
-**Plus de 300 tests unitaires échouent avec `Cannot read properties of undefined (reading 'getItem')`** : la version de Node est trop récente (25 ou 26). Revenir à Node 24 (`fnm use`, voir [Installer les outils](#installer-les-outils-une-seule-fois)). En attendant, `NODE_OPTIONS=--no-experimental-webstorage npm run test:ci` contourne le problème.
+**Plus de 300 tests unitaires échouent avec `Cannot read properties of undefined (reading 'getItem')`** : Node 25 ou plus, sur une branche qui n'a pas encore l'option `--no-experimental-webstorage` dans `vitest.config.ts`. Repartir de `develop` à jour, ou passer à Node 24 (`fnm use`, voir [Installer les outils](#installer-les-outils-une-seule-fois)).
 
 **`node -v` affiche une autre version que 24 après l'installation** : le terminal a été ouvert avant la configuration de `fnm` (ou du `PATH`). En ouvrir un nouveau, puis relancer `fnm use` dans le dossier du front.
 
@@ -288,6 +288,8 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 **Le port 5173 est déjà utilisé** : un autre `npm run dev` tourne encore. L'arrêter (Ctrl+C dans son terminal) ; Playwright, lui, exige ce port exact.
 
 **Les tests E2E ne trouvent pas Firefox** : lancer `npx playwright install firefox`.
+
+**Firefox ne démarre pas, avec « Could not find profile folder »** : la version de Playwright installée est trop ancienne pour ce système (le Firefox de Playwright 1.63 ne démarre pas sur macOS 27). Lancer `npm install` pour obtenir Playwright 1.65 ou plus, puis `npx playwright install firefox`.
 
 ## Limites connues
 
