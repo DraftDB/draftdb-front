@@ -155,7 +155,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                 title: 'Discord',
                 icon: DiscordLogoIcon,
                 onClick: () =>
-                    window.open('https://discord.gg/QeFwyWSKwC', '_blank'),
+                    window.open(
+                        'https://discord.gg/QeFwyWSKwC',
+                        '_blank',
+                        'noopener,noreferrer'
+                    ),
                 active: false,
             },
             {
@@ -164,14 +168,20 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                 onClick: () =>
                     window.open(
                         'https://x.com/intent/follow?screen_name=jonathanfishner',
-                        '_blank'
+                        '_blank',
+                        'noopener,noreferrer'
                     ),
                 active: false,
             },
             {
                 title: 'Docs',
                 icon: BookOpen,
-                onClick: () => window.open('https://docs.chartdb.io', '_blank'),
+                onClick: () =>
+                    window.open(
+                        'https://docs.chartdb.io',
+                        '_blank',
+                        'noopener,noreferrer'
+                    ),
                 active: false,
             },
         ],

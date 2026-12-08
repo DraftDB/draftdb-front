@@ -72,6 +72,15 @@ export function escapeSQLComment(comment: string): string {
     return escaped;
 }
 
+/**
+ * Comme escapeSQLComment, pour une chaîne MySQL/MariaDB : l'antislash y est un
+ * caractère d'échappement, il est donc doublé. Sinon `x\'` donnerait `x\''`,
+ * lu par MySQL comme une apostrophe échappée suivie de la fin de la chaîne.
+ */
+export function escapeMySQLComment(comment: string): string {
+    return escapeSQLComment(comment.replace(/\\/g, '\\\\'));
+}
+
 export function formatTableComment(comment: string): string {
     if (!comment) {
         return '';

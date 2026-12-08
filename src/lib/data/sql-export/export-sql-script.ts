@@ -11,6 +11,7 @@ import {
     exportPostgreSQLToMSSQL,
 } from './cross-dialect';
 import { escapeSQLComment } from './export-per-type/common';
+import { sanitizeDiagramForSQLExport } from './sanitize-diagram';
 import {
     databaseTypesWithCommentSupport,
     supportsCustomTypes,
@@ -150,7 +151,7 @@ const getQuotedFieldName = (
 };
 
 export const exportBaseSQL = ({
-    diagram,
+    diagram: sourceDiagram,
     targetDatabaseType,
     isDBMLFlow = false,
     onlyRelationships = false,
@@ -162,6 +163,12 @@ export const exportBaseSQL = ({
     onlyRelationships?: boolean;
     skipFKGeneration?: boolean;
 }): string => {
+    // Les valeurs du diagramme (noms, types, défauts…) viennent d'autres
+    // participants ou d'un fichier importé : elles sont rendues inoffensives
+    // avant d'être recopiées dans le script (voir sanitize-diagram.ts).
+    const diagram = sanitizeDiagramForSQLExport(sourceDiagram, {
+        keepExpressions: isDBMLFlow,
+    });
     const { tables, relationships } = diagram;
 
     if (!tables || tables.length === 0) {
@@ -710,7 +717,7 @@ export const exportBaseSQL = ({
                     isDBMLFlow
                 );
 
-                sqlScript += `ALTER TABLE ${fkTableName} ADD CONSTRAINT ${relationship.name} FOREIGN KEY (${quotedFkFieldName}) REFERENCES ${refTableName} (${quotedRefFieldName});\n`;
+                sqlScript += `ALTER TABLE ${fkTableName} ADD CONSTRAINT ${getQuotedFieldName(relationship.name)} FOREIGN KEY (${quotedFkFieldName}) REFERENCES ${refTableName} (${quotedRefFieldName});\n`;
             }
         });
     }

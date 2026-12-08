@@ -11,7 +11,7 @@ import type { DBRelationship } from '@/lib/domain/db-relationship';
 import type { DBCustomType } from '@/lib/domain/db-custom-type';
 import {
     exportFieldComment,
-    escapeSQLComment,
+    escapeMySQLComment,
     formatTableComment,
     isFunction,
     isKeyword,
@@ -375,7 +375,7 @@ export function exportPostgreSQLToMySQL({
 
                         // MySQL supports inline column comments
                         const comment = field.comments
-                            ? ` COMMENT '${escapeSQLComment(field.comments)}'`
+                            ? ` COMMENT '${escapeMySQLComment(field.comments)}'`
                             : '';
 
                         // Build inline SQL comment for conversion notes
@@ -416,7 +416,7 @@ export function exportPostgreSQLToMySQL({
                 }\n)${
                     // MySQL supports table comments
                     table.comments
-                        ? ` COMMENT='${escapeSQLComment(table.comments)}'`
+                        ? ` COMMENT='${escapeMySQLComment(table.comments)}'`
                         : ''
                 };${
                     // Add indexes

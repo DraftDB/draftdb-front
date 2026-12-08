@@ -122,11 +122,15 @@ export const Menu: React.FC<MenuProps> = () => {
     }, [openExportImageDialog]);
 
     const openChartDBDocs = useCallback(() => {
-        window.open('https://docs.chartdb.io', '_blank');
+        window.open('https://docs.chartdb.io', '_blank', 'noopener,noreferrer');
     }, []);
 
     const openJoinDiscord = useCallback(() => {
-        window.open('https://discord.gg/QeFwyWSKwC', '_blank');
+        window.open(
+            'https://discord.gg/QeFwyWSKwC',
+            '_blank',
+            'noopener,noreferrer'
+        );
     }, []);
 
     const exportSQL = useCallback(
