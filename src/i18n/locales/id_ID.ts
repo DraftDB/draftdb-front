@@ -16,6 +16,7 @@ export const id_ID: LanguageTranslation = {
                 actions: 'Aksi',
                 new: 'Baru...',
                 browse: 'Semua database...',
+                create_version: 'Create a named version…',
                 save: 'Simpan',
                 import: 'Impor Database',
                 export_sql: 'Ekspor SQL',

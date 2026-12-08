@@ -16,6 +16,7 @@ export const zh_CN: LanguageTranslation = {
                 actions: '操作',
                 new: '新建...',
                 browse: '所有数据库...',
+                create_version: 'Create a named version…',
                 save: '保存',
                 import: '导入数据库',
                 export_sql: '导出 SQL 语句',

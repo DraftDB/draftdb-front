@@ -16,6 +16,7 @@ export const gu: LanguageTranslation = {
                 actions: 'ક્રિયાઓ',
                 new: 'નવું...',
                 browse: 'બધા ડેટાબેસ...',
+                create_version: 'Create a named version…',
                 save: 'સાચવો',
                 import: 'ડેટાબેસ આયાત કરો',
                 export_sql: 'SQL નિકાસ કરો',

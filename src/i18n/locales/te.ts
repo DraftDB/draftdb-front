@@ -16,6 +16,7 @@ export const te: LanguageTranslation = {
                 actions: 'చర్యలు',
                 new: 'కొత్తది...',
                 browse: 'అన్ని డేటాబేస్‌లు...',
+                create_version: 'Create a named version…',
                 save: 'సేవ్',
                 import: 'డేటాబేస్‌ను దిగుమతి చేసుకోండి',
                 export_sql: 'SQL ఎగుమతి',

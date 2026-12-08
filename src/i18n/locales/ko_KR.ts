@@ -16,6 +16,7 @@ export const ko_KR: LanguageTranslation = {
                 actions: '작업',
                 new: '새로 만들기...',
                 browse: '모든 데이터베이스...',
+                create_version: 'Create a named version…',
                 save: '저장',
                 import: '데이터베이스 가져오기',
                 export_sql: 'SQL로 저장',

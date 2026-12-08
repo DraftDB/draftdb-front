@@ -16,6 +16,7 @@ export const zh_TW: LanguageTranslation = {
                 actions: '操作',
                 new: '新增...',
                 browse: '所有資料庫...',
+                create_version: 'Create a named version…',
                 save: '儲存',
                 import: '匯入資料庫',
                 export_sql: '匯出 SQL',

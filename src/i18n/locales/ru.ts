@@ -16,6 +16,7 @@ export const ru: LanguageTranslation = {
                 actions: 'Действия',
                 new: 'Новая...',
                 browse: 'Все базы данных...',
+                create_version: 'Create a named version…',
                 save: 'Сохранить',
                 import: 'Импортировать базу данных',
                 export_sql: 'Экспорт SQL',

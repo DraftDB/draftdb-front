@@ -16,6 +16,7 @@ export const ja: LanguageTranslation = {
                 actions: 'アクション',
                 new: '新規...',
                 browse: 'すべてのデータベース...',
+                create_version: 'Create a named version…',
                 save: '保存',
                 import: 'データベースをインポート',
                 export_sql: 'SQLをエクスポート',

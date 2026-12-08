@@ -16,6 +16,7 @@ export const uk: LanguageTranslation = {
                 actions: 'Дії',
                 new: 'Нова...',
                 browse: 'Усі бази даних...',
+                create_version: 'Create a named version…',
                 save: 'Зберегти',
                 import: 'Імпорт бази даних',
                 export_sql: 'Експорт SQL',

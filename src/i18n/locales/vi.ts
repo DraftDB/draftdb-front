@@ -16,6 +16,7 @@ export const vi: LanguageTranslation = {
                 actions: 'Hành động',
                 new: 'Mới...',
                 browse: 'Tất cả cơ sở dữ liệu...',
+                create_version: 'Create a named version…',
                 save: 'Lưu',
                 import: 'Nhập cơ sở dữ liệu',
                 export_sql: 'Xuất SQL',

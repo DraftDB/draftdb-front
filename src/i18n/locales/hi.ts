@@ -16,6 +16,7 @@ export const hi: LanguageTranslation = {
                 actions: 'कार्य',
                 new: 'नया...',
                 browse: 'सभी डेटाबेस...',
+                create_version: 'Create a named version…',
                 save: 'सहेजें',
                 import: 'डेटाबेस आयात करें',
                 export_sql: 'SQL निर्यात करें',

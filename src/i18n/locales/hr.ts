@@ -16,6 +16,7 @@ export const hr: LanguageTranslation = {
                 actions: 'Akcije',
                 new: 'Novi...',
                 browse: 'Sve baze podataka...',
+                create_version: 'Create a named version…',
                 save: 'Spremi',
                 import: 'Uvezi',
                 export_sql: 'Izvezi SQL',
