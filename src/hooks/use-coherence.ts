@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import i18n from 'i18next';
 import { useChartDB } from '@/hooks/use-chartdb';
 import { toast } from '@/components/toast/use-toast';
@@ -10,6 +17,7 @@ import {
     type CoherenceReport,
 } from '@/lib/api/coherence-api';
 import { getSchemaSignature } from '@/lib/coherence/schema-signature';
+import { coherenceContext } from '@/context/coherence-context/coherence-context';
 
 interface ServerResult {
     report: CoherenceReport;
@@ -38,8 +46,12 @@ export interface UseCoherence {
  * la vérification à la demande (GET, lecture seule) et affiche sa réponse. Le
  * résultat décrit un état précis du schéma ; dès que le schéma change dans
  * l'éditeur, il est marqué périmé, sans être effacé.
+ *
+ * Porte l'état : appelé une seule fois, par CoherenceProvider, pour que le
+ * résultat survive à la fermeture du panneau. Les composants lisent cet état
+ * avec useCoherence.
  */
-export const useCoherence = (): UseCoherence => {
+export const useCoherenceState = (): UseCoherence => {
     const { tables, relationships, diagramId } = useChartDB();
     const [serverResult, setServerResult] = useState<ServerResult | null>(null);
     const [loading, setLoading] = useState(false);
@@ -123,4 +135,13 @@ export const useCoherence = (): UseCoherence => {
         numeroSequence: current?.numeroSequence,
         checkedAt: current?.checkedAt,
     };
+};
+
+/** Résultat de cohérence partagé par l'éditeur (voir CoherenceProvider). */
+export const useCoherence = (): UseCoherence => {
+    const context = useContext(coherenceContext);
+    if (context === undefined) {
+        throw new Error('useCoherence must be used within a CoherenceProvider');
+    }
+    return context;
 };

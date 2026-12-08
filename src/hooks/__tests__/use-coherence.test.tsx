@@ -40,7 +40,7 @@ vi.mock('@/hooks/use-chartdb', () => ({
     useChartDB: () => mocks.state as ChartState,
 }));
 
-import { useCoherence } from '../use-coherence';
+import { useCoherenceState as useCoherence } from '../use-coherence';
 
 const setState = (overrides: Partial<ChartState> = {}) => {
     mocks.state = {
