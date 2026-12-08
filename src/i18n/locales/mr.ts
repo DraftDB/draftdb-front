@@ -16,6 +16,7 @@ export const mr: LanguageTranslation = {
                 actions: 'क्रिया',
                 new: 'नवीन...',
                 browse: 'सर्व डेटाबेस...',
+                create_version: 'Create a named version…',
                 save: 'जतन करा',
                 import: 'डेटाबेस इम्पोर्ट करा',
                 export_sql: 'SQL एक्स्पोर्ट करा',

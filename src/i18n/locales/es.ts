@@ -16,6 +16,7 @@ export const es: LanguageTranslation = {
                 actions: 'Acciones',
                 new: 'Nuevo...',
                 browse: 'Todas las bases de datos...',
+                create_version: 'Create a named version…',
                 save: 'Guardar',
                 import: 'Importar Base de Datos',
                 export_sql: 'Exportar SQL',

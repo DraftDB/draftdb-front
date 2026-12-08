@@ -16,6 +16,7 @@ export const ar: LanguageTranslation = {
                 actions: 'الإجراءات',
                 new: 'جديد...',
                 browse: 'جميع قواعد البيانات...',
+                create_version: 'Create a named version…',
                 save: 'حفظ',
                 import: 'استيراد قاعدة بيانات',
                 export_sql: 'SQL تصدير',

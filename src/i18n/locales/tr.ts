@@ -16,6 +16,7 @@ export const tr: LanguageTranslation = {
                 actions: 'Eylemler',
                 new: 'Yeni...',
                 browse: 'Tüm veritabanları...',
+                create_version: 'Create a named version…',
                 save: 'Kaydet',
                 import: 'Veritabanı İçe Aktar',
                 export_sql: 'SQL Olarak Dışa Aktar',

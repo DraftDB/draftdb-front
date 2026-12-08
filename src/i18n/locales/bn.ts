@@ -16,6 +16,7 @@ export const bn: LanguageTranslation = {
                 actions: 'কার্য',
                 new: 'নতুন...',
                 browse: 'সমস্ত ডেটাবেস...',
+                create_version: 'Create a named version…',
                 save: 'সংরক্ষণ করুন',
                 import: 'ডাটাবেস আমদানি করুন',
                 export_sql: 'SQL রপ্তানি করুন',

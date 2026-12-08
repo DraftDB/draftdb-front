@@ -16,6 +16,7 @@ export const de: LanguageTranslation = {
                 actions: 'Aktionen',
                 new: 'Neu...',
                 browse: 'Alle Datenbanken...',
+                create_version: 'Create a named version…',
                 save: 'Speichern',
                 import: 'Datenbank importieren',
                 export_sql: 'SQL exportieren',

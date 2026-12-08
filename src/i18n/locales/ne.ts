@@ -16,6 +16,7 @@ export const ne: LanguageTranslation = {
                 actions: 'कार्यहरू',
                 new: 'नयाँ...',
                 browse: 'सबै डाटाबेसहरू...',
+                create_version: 'Create a named version…',
                 save: 'सुरक्षित गर्नुहोस्',
                 import: 'डाटाबेस आयात गर्नुहोस्',
                 export_sql: 'SQL निर्यात गर्नुहोस्',
