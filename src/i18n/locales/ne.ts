@@ -17,6 +17,7 @@ export const ne: LanguageTranslation = {
                 new: 'नयाँ...',
                 browse: 'सबै डाटाबेसहरू...',
                 create_version: 'Create a named version…',
+                consult_version: 'Browse a previous version…',
                 save: 'सुरक्षित गर्नुहोस्',
                 import: 'डाटाबेस आयात गर्नुहोस्',
                 export_sql: 'SQL निर्यात गर्नुहोस्',
@@ -460,6 +461,38 @@ export const ne: LanguageTranslation = {
                 'अहिलेसम्म कुनै स्कीम अस्तित्वमा छैन। आफ्ना तालिकाहरू व्यवस्थित गर्न आफ्नो पहिलो स्कीम सिर्जना गर्नुहोस्।',
             create: 'सिर्जना गर्नुहोस्',
             cancel: 'रद्द गर्नुहोस्',
+        },
+
+        // TODO: Translate
+        consult_version_dialog: {
+            title: 'Browse a previous version',
+            description:
+                'Pick a version: it opens read-only, without changing the current schema.',
+            loading: 'Loading versions…',
+            empty: 'This project has no version yet.',
+            retry: 'Try again',
+            consult: 'Open',
+            consulting: 'Opening…',
+            close: 'Close',
+            automatic_version: 'Automatic version',
+            numbered_version: 'Version {{numero}}',
+            read_only: 'Read-only',
+            close_viewer: 'Close the version',
+            viewer_error: 'This version cannot be displayed.',
+            errors: {
+                unauthorized: 'You are not identified.',
+                forbidden:
+                    'Only the project participants can browse its versions.',
+                unavailable:
+                    'This version cannot be found, or the server does not offer this function yet.',
+                invalid: 'The server refused this request.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
         },
 
         star_us_dialog: {

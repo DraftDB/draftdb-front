@@ -17,6 +17,7 @@ export const uk: LanguageTranslation = {
                 new: 'Нова...',
                 browse: 'Усі бази даних...',
                 create_version: 'Create a named version…',
+                consult_version: 'Browse a previous version…',
                 save: 'Зберегти',
                 import: 'Імпорт бази даних',
                 export_sql: 'Експорт SQL',
@@ -458,6 +459,38 @@ export const uk: LanguageTranslation = {
                 'Поки що не існує жодної схеми. Створіть свою першу схему, щоб організувати ваші таблиці.',
             create: 'Створити',
             cancel: 'Скасувати',
+        },
+
+        // TODO: Translate
+        consult_version_dialog: {
+            title: 'Browse a previous version',
+            description:
+                'Pick a version: it opens read-only, without changing the current schema.',
+            loading: 'Loading versions…',
+            empty: 'This project has no version yet.',
+            retry: 'Try again',
+            consult: 'Open',
+            consulting: 'Opening…',
+            close: 'Close',
+            automatic_version: 'Automatic version',
+            numbered_version: 'Version {{numero}}',
+            read_only: 'Read-only',
+            close_viewer: 'Close the version',
+            viewer_error: 'This version cannot be displayed.',
+            errors: {
+                unauthorized: 'You are not identified.',
+                forbidden:
+                    'Only the project participants can browse its versions.',
+                unavailable:
+                    'This version cannot be found, or the server does not offer this function yet.',
+                invalid: 'The server refused this request.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
         },
 
         star_us_dialog: {
