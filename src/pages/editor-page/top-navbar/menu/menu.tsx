@@ -30,6 +30,7 @@ import { useLocalConfig } from '@/hooks/use-local-config';
 import { useNavigate } from 'react-router-dom';
 import { useAlert } from '@/context/alert-context/alert-context';
 import { isApiConfigured } from '@/lib/api/http-client';
+import { isUuid } from '@/lib/api/versions';
 
 // Conversions vers un autre SGBD proposées dans le menu : seulement celles
 // gérées sans IA (export déterministe, voir sql-export/cross-dialect).
@@ -49,10 +50,12 @@ export const Menu: React.FC<MenuProps> = () => {
         deleteDiagram,
         updateDiagramUpdatedAt,
         databaseType,
+        diagramId,
     } = useChartDB();
     const {
         openCreateDiagramDialog,
         openOpenDiagramDialog,
+        openCreateVersionDialog,
         openExportSQLDialog,
         openImportDatabaseDialog,
         openExportImageDialog,
@@ -92,6 +95,11 @@ export const Menu: React.FC<MenuProps> = () => {
     const openDiagram = () => {
         openOpenDiagramDialog();
     };
+
+    const createVersion = () => {
+        openCreateVersionDialog();
+    };
+    const canManageVersions = isApiConfigured() && isUuid(diagramId);
 
     const exportSVG = useCallback(() => {
         exportImage('svg', {
@@ -186,6 +194,15 @@ export const Menu: React.FC<MenuProps> = () => {
                             }
                         </MenubarShortcut>
                     </MenubarItem>
+                    {canManageVersions ? (
+                        <>
+                            {/* Les futurs CU de versions viennent ici, au-dessus */}
+                            <MenubarSeparator />
+                            <MenubarItem onClick={createVersion}>
+                                {t('menu.actions.create_version')}
+                            </MenubarItem>
+                        </>
+                    ) : null}
                     <MenubarSeparator />
                     <MenubarSub>
                         <MenubarSubTrigger>
