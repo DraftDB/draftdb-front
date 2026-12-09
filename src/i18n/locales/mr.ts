@@ -485,9 +485,6 @@ export const mr: LanguageTranslation = {
             close_viewer: 'Close the version',
             viewer_error: 'This version cannot be displayed.',
             errors: {
-                unauthorized: 'You are not identified.',
-                forbidden:
-                    'Only the project participants can browse its versions.',
                 unavailable:
                     'This version cannot be found, or the server does not offer this function yet.',
                 invalid: 'The server refused this request.',
@@ -576,9 +573,6 @@ export const mr: LanguageTranslation = {
                 same: 'Choose two different versions.',
                 compare_failed:
                     'These versions cannot be compared: one of the schemas is not readable.',
-                unauthorized: 'You are not identified.',
-                forbidden:
-                    'Only the project participants can compare its versions.',
                 unavailable:
                     'A version cannot be found, or the server does not offer this function yet.',
                 invalid: 'The server refused this request.',

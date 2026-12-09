@@ -16,7 +16,7 @@ import type { VersionPayload } from '@/lib/domain/version-rules';
  * conventions des autres routes. Ils sont à aligner sur `docs/CONTRAT_API.md`
  * dès que le back les publie.
  *
- * Le transport (identité, origine, cookies, délai, taille de la réponse,
+ * Le transport (origine, cookies, délai, taille de la réponse,
  * messages du serveur) est commun à toutes les routes de versions :
  * voir `version-http.ts`. Ce fichier ne garde que ce qui est propre à la
  * création : le corps envoyé et la validation de la réponse.
@@ -24,11 +24,9 @@ import type { VersionPayload } from '@/lib/domain/version-rules';
 
 // Ces noms étaient définis ici avant le CU 3.2 : ils restent exportés d'ici.
 export {
-    USER_ID_STORAGE_KEY,
     VersionApiError,
     isUuid,
     resolveApiBase,
-    resolveUserId,
     sanitizeServerMessage,
 } from '@/lib/api/version-http';
 export type { VersionApiErrorKind } from '@/lib/api/version-http';

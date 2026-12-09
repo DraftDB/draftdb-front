@@ -77,10 +77,6 @@ export const ConsultVersionDialog: React.FC<ConsultVersionDialogProps> = ({
     const errorText = useCallback(
         (error: VersionApiError): string => {
             switch (error.kind) {
-                case 'unauthorized':
-                    return t('consult_version_dialog.errors.unauthorized');
-                case 'forbidden':
-                    return t('consult_version_dialog.errors.forbidden');
                 case 'unavailable':
                     return t('consult_version_dialog.errors.unavailable');
                 case 'invalid':

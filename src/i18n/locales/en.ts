@@ -649,9 +649,6 @@ export const en = {
                     'This field contains characters that are not allowed.',
             },
             errors: {
-                unauthorized: 'You are not identified.',
-                forbidden:
-                    'Only the project manager can create a named version.',
                 unavailable:
                     'The server does not offer this function yet, or the project cannot be found.',
                 invalid: 'The server refused this version.',
@@ -702,9 +699,6 @@ export const en = {
             close_viewer: 'Close the version',
             viewer_error: 'This version cannot be displayed.',
             errors: {
-                unauthorized: 'You are not identified.',
-                forbidden:
-                    'Only the project participants can browse its versions.',
                 unavailable:
                     'This version cannot be found, or the server does not offer this function yet.',
                 invalid: 'The server refused this request.',
@@ -792,9 +786,6 @@ export const en = {
                 same: 'Choose two different versions.',
                 compare_failed:
                     'These versions cannot be compared: one of the schemas is not readable.',
-                unauthorized: 'You are not identified.',
-                forbidden:
-                    'Only the project participants can compare its versions.',
                 unavailable:
                     'A version cannot be found, or the server does not offer this function yet.',
                 invalid: 'The server refused this request.',
