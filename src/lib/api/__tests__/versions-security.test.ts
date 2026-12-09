@@ -52,7 +52,7 @@ const FORBIDDEN: Array<[string, RegExp]> = [
         /(local|session)Storage\.setItem|document\.cookie/,
     ],
     [
-        'journalisation (identité, réponses du serveur)',
+        'journalisation (réponses du serveur)',
         /console\.(log|debug|info|warn|error)/,
     ],
     ['redirection suivie sans contrôle', /redirect:\s*['"]follow['"]/],
@@ -69,9 +69,11 @@ describe('garde-fous de sécurité des CU 3.1, 3.2 et 3.3', () => {
         }
     }
 
-    it("l'en-tête d'identité n'est construit que dans le transport commun", () => {
-        for (const file of FILES.filter((name) => name !== VERSION_HTTP)) {
-            expect(readSource(file).includes('X-User-Id')).toBe(false);
+    it("aucune notion d'identité ni de rôle dans le code des versions", () => {
+        const pattern =
+            /X-User-Id|USER_ID|userId|resolveUserId|unauthorized|forbidden'|status === 40[13]/;
+        for (const file of FILES) {
+            expect(pattern.test(readSource(file))).toBe(false);
         }
     });
 

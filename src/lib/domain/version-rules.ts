@@ -2,7 +2,7 @@
  * Règles du formulaire « Créer une version nommée » (CU 3.1, RG-18).
  *
  * Ces contrôles servent à guider l'utilisateur. Le serveur fait foi (P2) : il
- * revalide tout et reste la seule source de vérité (unicité du nom, rôle).
+ * revalide tout et reste la seule source de vérité (unicité du nom).
  *
  * Les longueurs maximales ne figurent pas dans le dossier : elles sont
  * alignées sur celles d'un projet (100 et 500 caractères). À confirmer avec
