@@ -7,6 +7,7 @@ import type { OpenDiagramDialogProps } from '@/dialogs/open-diagram-dialog/open-
 import { OpenDiagramDialog } from '@/dialogs/open-diagram-dialog/open-diagram-dialog';
 import { CreateVersionDialog } from '@/dialogs/create-version-dialog/create-version-dialog';
 import { ConsultVersionDialog } from '@/dialogs/consult-version-dialog/consult-version-dialog';
+import { CompareVersionsDialog } from '@/dialogs/compare-versions-dialog/compare-versions-dialog';
 import type { ExportSQLDialogProps } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportSQLDialog } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { DatabaseType } from '@/lib/domain/database-type';
@@ -60,6 +61,9 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
         useState(false);
 
     const [openConsultVersionDialog, setOpenConsultVersionDialog] =
+        useState(false);
+
+    const [openCompareVersionsDialog, setOpenCompareVersionsDialog] =
         useState(false);
 
     const [openCreateRelationshipDialog, setOpenCreateRelationshipDialog] =
@@ -198,6 +202,10 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                     setOpenConsultVersionDialog(true),
                 closeConsultVersionDialog: () =>
                     setOpenConsultVersionDialog(false),
+                openCompareVersionsDialog: () =>
+                    setOpenCompareVersionsDialog(true),
+                closeCompareVersionsDialog: () =>
+                    setOpenCompareVersionsDialog(false),
                 openExportSQLDialog: openExportSQLDialogHandler,
                 closeExportSQLDialog: () => setOpenExportSQLDialog(false),
                 openCreateRelationshipDialog:
@@ -240,6 +248,9 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             />
             <CreateVersionDialog dialog={{ open: openCreateVersionDialog }} />
             <ConsultVersionDialog dialog={{ open: openConsultVersionDialog }} />
+            <CompareVersionsDialog
+                dialog={{ open: openCompareVersionsDialog }}
+            />
             <ExportSQLDialog
                 dialog={{ open: openExportSQLDialog }}
                 {...exportSQLDialogParams}

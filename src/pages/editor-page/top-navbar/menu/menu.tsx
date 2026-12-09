@@ -57,6 +57,7 @@ export const Menu: React.FC<MenuProps> = () => {
         openOpenDiagramDialog,
         openCreateVersionDialog,
         openConsultVersionDialog,
+        openCompareVersionsDialog,
         openExportSQLDialog,
         openImportDatabaseDialog,
         openExportImageDialog,
@@ -102,6 +103,9 @@ export const Menu: React.FC<MenuProps> = () => {
     };
     const consultVersion = () => {
         openConsultVersionDialog();
+    };
+    const compareVersions = () => {
+        openCompareVersionsDialog();
     };
     const canManageVersions = isApiConfigured() && isUuid(diagramId);
 
@@ -211,6 +215,9 @@ export const Menu: React.FC<MenuProps> = () => {
                             </MenubarItem>
                             <MenubarItem onClick={consultVersion}>
                                 {t('menu.actions.consult_version')}
+                            </MenubarItem>
+                            <MenubarItem onClick={compareVersions}>
+                                {t('menu.actions.compare_versions')}
                             </MenubarItem>
                         </>
                     ) : null}

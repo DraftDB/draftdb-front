@@ -320,6 +320,12 @@ export interface VersionRequest {
     projectId: string;
     /** Absent : liste ou création. Présent : consultation d'une version. */
     versionId?: string;
+    /**
+     * `project` : lecture de l'état actuel (`GET /api/projets/{id}`, CU 1.6),
+     * pour comparer une version avec l'état courant (CU 3.3). Par défaut,
+     * les routes de versions.
+     */
+    route?: 'versions' | 'project';
     /** Corps JSON déjà sérialisé (POST seulement). */
     body?: string;
     /** 201 pour une création, 200 pour une lecture. */
@@ -359,7 +365,17 @@ export async function requestVersionApi(
         request.versionId === undefined
             ? ''
             : `/${encodeURIComponent(request.versionId)}`;
-    const url = `${base}/api/projets/${encodeURIComponent(request.projectId)}/versions${versionPart}`;
+    const projectUrl = `${base}/api/projets/${encodeURIComponent(request.projectId)}`;
+    if (
+        request.route === 'project' &&
+        (request.method !== 'GET' || request.versionId !== undefined)
+    ) {
+        throw new VersionApiError('config');
+    }
+    const url =
+        request.route === 'project'
+            ? projectUrl
+            : `${projectUrl}/versions${versionPart}`;
 
     const headers: Record<string, string> = {
         Accept: 'application/json',

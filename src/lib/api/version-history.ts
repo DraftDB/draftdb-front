@@ -201,3 +201,35 @@ export async function fetchVersion(
     );
     return parseConsultedVersion(text);
 }
+
+/**
+ * État actuel du projet (CU 1.6, `GET /api/projets/{id_projet}`), pour le
+ * comparer à une version (CU 3.3). Seul le diagramme est lu : `diagramme`.
+ * Cette lecture n'est pas tracée au journal. Comme pour une version, le
+ * diagramme reste en mémoire et n'est jamais écrit dans le navigateur.
+ */
+export async function fetchCurrentDiagram(
+    projectId: string,
+    options: VersionRequestOptions = {}
+): Promise<Record<string, unknown>> {
+    const text = await requestVersionApi(
+        {
+            method: 'GET',
+            projectId,
+            route: 'project',
+            expectedStatus: 200,
+            maxSuccessBytes: MAX_SNAPSHOT_BYTES,
+        },
+        options
+    );
+    let data: unknown;
+    try {
+        data = JSON.parse(text);
+    } catch {
+        throw invalidResponse();
+    }
+    if (!isRecord(data) || !isRecord(data['diagramme'])) {
+        throw invalidResponse();
+    }
+    return data['diagramme'];
+}
