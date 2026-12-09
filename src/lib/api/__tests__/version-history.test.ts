@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+    fetchCurrentDiagram,
     fetchVersion,
     listVersions,
     parseConsultedVersion,
@@ -420,5 +421,68 @@ describe('fetchVersion', () => {
             ',"diagramme":{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}}}}';
         parseConsultedVersion(hostile);
         expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+    });
+});
+
+describe('fetchCurrentDiagram (CU 3.3)', () => {
+    it('lit GET /api/projets/{id} et ne rend que le diagramme', async () => {
+        const fetchImpl = vi.fn(async () =>
+            json({ id_projet: PROJECT_ID, nom: 'P', diagramme: SNAPSHOT })
+        );
+        const diagram = await fetchCurrentDiagram(
+            PROJECT_ID,
+            options(fetchImpl as unknown as typeof fetch)
+        );
+        const [url, init] = fetchImpl.mock.calls[0] as unknown as [
+            string,
+            RequestInit,
+        ];
+        expect(url).toBe(`/api/projets/${PROJECT_ID}`);
+        expect(init.method).toBe('GET');
+        expect(init.body).toBeUndefined();
+        expect(init.credentials).toBe('omit');
+        expect(diagram).toEqual(SNAPSHOT);
+    });
+
+    it('refuse une réponse sans diagramme', async () => {
+        for (const body of [{ nom: 'P' }, { diagramme: 'x' }, [], 'texte']) {
+            const fetchImpl = vi.fn(async () => json(body));
+            const error = await failure(
+                fetchCurrentDiagram(
+                    PROJECT_ID,
+                    options(fetchImpl as unknown as typeof fetch)
+                )
+            );
+            expect(error.kind).toBe('bad_response');
+        }
+    });
+
+    it('traduit 401, 403 et 404 comme les autres lectures', async () => {
+        for (const [status, kind] of [
+            [401, 'unauthorized'],
+            [403, 'forbidden'],
+            [404, 'unavailable'],
+        ] as const) {
+            const fetchImpl = vi.fn(async () => json({ detail: 'x' }, status));
+            const error = await failure(
+                fetchCurrentDiagram(
+                    PROJECT_ID,
+                    options(fetchImpl as unknown as typeof fetch)
+                )
+            );
+            expect(error.kind).toBe(kind);
+        }
+    });
+
+    it("n'envoie rien si l'identifiant du projet n'est pas un UUID", async () => {
+        const fetchImpl = vi.fn(async () => json({ diagramme: SNAPSHOT }));
+        const error = await failure(
+            fetchCurrentDiagram(
+                '../x',
+                options(fetchImpl as unknown as typeof fetch)
+            )
+        );
+        expect(error.kind).toBe('config');
+        expect(fetchImpl).not.toHaveBeenCalled();
     });
 });
