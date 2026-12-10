@@ -112,9 +112,17 @@ export const VersionViewer: React.FC<VersionViewerProps> = ({
                         <HistoryProvider>
                             <ReactFlowProvider>
                                 <CanvasProvider>
-                                    <Canvas
-                                        initialTables={diagram.tables ?? []}
-                                    />
+                                    {/* React Flow exige un parent à taille définie :
+                                        la zone absolue remplit tout l'écran. */}
+                                    <div className="relative min-h-0 w-full flex-1">
+                                        <div className="absolute inset-0">
+                                            <Canvas
+                                                initialTables={
+                                                    diagram.tables ?? []
+                                                }
+                                            />
+                                        </div>
+                                    </div>
                                 </CanvasProvider>
                             </ReactFlowProvider>
                         </HistoryProvider>
