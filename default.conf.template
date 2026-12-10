@@ -1,21 +1,38 @@
 server {
-    listen       80;
-    listen  [::]:80;
+    # Port non privilégié : nginx tourne sans les droits root (voir Dockerfile).
+    listen       8080;
+    listen  [::]:8080;
+
+    # Ne pas annoncer la version de nginx.
+    server_tokens off;
+
+    # En-têtes de sécurité, envoyés sur toutes les réponses (y compris les erreurs).
+    # - CSP : scripts uniquement depuis l'origine (aucun script en ligne) ; les
+    #   styles en ligne restent autorisés (Monaco, React Flow, Radix en injectent) ;
+    #   les seules ressources externes sont Google Fonts et le bouton GitHub de
+    #   l'en-tête (ghbtns.com).
+    # - frame-ancestors / X-Frame-Options : l'application ne peut pas être
+    #   intégrée dans une autre page (clickjacking).
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src https://ghbtns.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    # HSTS n'a d'effet qu'en HTTPS ; il est ignoré par le navigateur en HTTP.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
     location / {
         root   /usr/share/nginx/html;
         index  index.html index.htm;
-	    try_files  $uri $uri/ /index.html;
+        try_files  $uri $uri/ /index.html;
     }
 
     location /config.js {
         default_type application/javascript;
+        # Pas de add_header ici : sinon nginx n'hériterait plus des en-têtes
+        # de sécurité définis au niveau du server.
         return 200 "window.env = {
-            OPENAI_API_KEY: \"$OPENAI_API_KEY\",
-            OPENAI_API_ENDPOINT: \"$OPENAI_API_ENDPOINT\",
-            LLM_MODEL_NAME: \"$LLM_MODEL_NAME\",
-            HIDE_CHARTDB_CLOUD: \"$HIDE_CHARTDB_CLOUD\",
-            DISABLE_ANALYTICS: \"$DISABLE_ANALYTICS\"
+            HIDE_CHARTDB_CLOUD: \"$HIDE_CHARTDB_CLOUD\"
         };";
     }
 

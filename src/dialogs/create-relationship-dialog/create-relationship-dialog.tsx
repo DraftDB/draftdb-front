@@ -17,7 +17,7 @@ import { SelectBox } from '@/components/select-box/select-box';
 import { useLayout } from '@/hooks/use-layout';
 import { useReactFlow } from '@xyflow/react';
 import type { BaseDialogProps } from '../common/base-dialog-props';
-import { areFieldTypesCompatible } from '@/lib/data/data-types/data-types';
+import { areFieldTypesLinkable } from '@/lib/api/relations-api';
 
 const ErrorMessageRelationshipFieldsNotSameType =
     'Relationships can only be created between fields of the same type';
@@ -133,7 +133,7 @@ export const CreateRelationshipDialog: React.FC<
         }
 
         if (
-            !areFieldTypesCompatible(
+            !areFieldTypesLinkable(
                 primaryField.type,
                 referencedField.type,
                 databaseType
@@ -171,6 +171,11 @@ export const CreateRelationshipDialog: React.FC<
             targetTableId: referencedTableId,
         });
 
+        // Refusée par le serveur (message déjà affiché) : on reste sur le dialogue.
+        if (!relationship) {
+            return;
+        }
+
         setEdges((edges) =>
             edges.map((edge) =>
                 edge.id == relationship.id
@@ -199,6 +204,7 @@ export const CreateRelationshipDialog: React.FC<
         });
 
         openRelationshipFromSidebar(relationship.id);
+        closeCreateRelationshipDialog();
     }, [
         primaryTableId,
         primaryFieldId,
@@ -206,6 +212,7 @@ export const CreateRelationshipDialog: React.FC<
         referencedFieldId,
         createRelationship,
         openRelationshipFromSidebar,
+        closeCreateRelationshipDialog,
         setEdges,
         fitView,
     ]);
@@ -373,15 +380,13 @@ export const CreateRelationshipDialog: React.FC<
                             {t('create_relationship_dialog.cancel')}
                         </Button>
                     </DialogClose>
-                    <DialogClose asChild>
-                        <Button
-                            disabled={!canCreateRelationship}
-                            type="button"
-                            onClick={handleCreateRelationship}
-                        >
-                            {t('create_relationship_dialog.create')}
-                        </Button>
-                    </DialogClose>
+                    <Button
+                        disabled={!canCreateRelationship}
+                        type="button"
+                        onClick={handleCreateRelationship}
+                    >
+                        {t('create_relationship_dialog.create')}
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

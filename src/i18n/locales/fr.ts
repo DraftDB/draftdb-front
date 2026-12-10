@@ -16,6 +16,9 @@ export const fr: LanguageTranslation = {
                 actions: 'Actions',
                 new: 'Nouveau...',
                 browse: 'Toutes les bases de données...',
+                create_version: 'Créer une version nommée…',
+                consult_version: 'Consulter une version antérieure…',
+                compare_versions: 'Comparer deux versions…',
                 save: 'Enregistrer',
                 import: 'Importer Base de Données',
                 export_sql: 'Exporter SQL',
@@ -377,15 +380,9 @@ export const fr: LanguageTranslation = {
             description:
                 'Exportez le schéma de votre diagramme en script {{databaseType}}',
             close: 'Fermer',
-            loading: {
-                text: "L'IA génère un SQL pour {{databaseType}}...",
-                description: "Cela devrait prendre jusqu'à 30 secondes.",
-            },
             error: {
                 message:
-                    'Erreur lors de la génération du script SQL. Veuillez réessayer plus tard ou <0>contactez-nous</0>.',
-                description:
-                    "N'hésitez pas à utiliser votre OPENAI_TOKEN, voir le manuel <0>ici</0>.",
+                    'Erreur lors de la génération du script SQL. Veuillez réessayer plus tard.',
             },
         },
 
@@ -478,8 +475,7 @@ export const fr: LanguageTranslation = {
             export: 'Exporter',
             error: {
                 title: "Erreur lors de l'exportation du diagramme",
-                description:
-                    "Une erreur s'est produite. Besoin d'aide ? support@chartdb.io",
+                description: "Une erreur s'est produite. Veuillez réessayer.",
             },
         },
         import_diagram_dialog: {
@@ -490,7 +486,7 @@ export const fr: LanguageTranslation = {
             error: {
                 title: "Erreur lors de l'exportation du diagramme",
                 description:
-                    "Le diagramme JSON n'est pas valide. Veuillez vérifier le JSON et réessayer. Besoin d'aide ? support@chartdb.io",
+                    "Le diagramme JSON n'est pas valide. Veuillez vérifier le JSON et réessayer.",
             },
         },
         import_dbml_dialog: {
@@ -642,6 +638,181 @@ export const fr: LanguageTranslation = {
             keep_local: 'Garder ma version locale',
         },
 
+        create_version_dialog: {
+            title: 'Créer une version nommée',
+            description:
+                "Figez l'état actuel du schéma sous un nom, pour le retrouver plus tard.",
+            local_changes_warning:
+                "La version fige l'état enregistré sur le serveur. Les modifications faites seulement dans ce navigateur (colonnes, relations, renommages, positions…) n'y figurent pas.",
+            name_label: 'Nom',
+            name_placeholder: 'Ex. : Livraison 1.0',
+            description_label: 'Description',
+            description_placeholder: 'Que contient cette version ?',
+            cancel: 'Annuler',
+            create: 'Créer la version',
+            creating: 'Création…',
+            success_title: 'Version créée',
+            success_description: 'Version {{numero}} :',
+            field_errors: {
+                required: 'Ce champ est obligatoire.',
+                too_long: 'Trop long (maximum {{max}} caractères).',
+                invalid_characters:
+                    'Ce champ contient des caractères non autorisés.',
+            },
+            errors: {
+                unavailable:
+                    'Le serveur ne propose pas encore cette fonction, ou le projet est introuvable.',
+                invalid: 'Le serveur a refusé cette version.',
+                server: 'Le serveur a rencontré un problème. Réessayez plus tard.',
+                network: 'Le serveur est injoignable.',
+                timeout: 'Le serveur a mis trop de temps à répondre.',
+                aborted: 'La demande a été annulée.',
+                bad_response: "La réponse du serveur n'est pas valide.",
+                config: "L'application n'est pas configurée pour joindre le serveur.",
+            },
+            uncertain_outcome:
+                "Le résultat est incertain : consultez l'historique des versions avant de réessayer.",
+        },
+
+        coherence_panel: {
+            nav_label: 'Vérifier',
+            title: 'Cohérence du schéma',
+            verify_button: 'Vérifier avec le serveur',
+            verifying: 'Vérification…',
+            source_server: 'Vérifié par le serveur',
+            sequence: 'état n° {{n}}',
+            stale: 'Le schéma a changé depuis cette vérification. Relancez-la pour la mettre à jour.',
+            local_mode:
+                "Hors serveur : la vérification de cohérence est faite par le serveur et n'est pas disponible ici.",
+            not_checked:
+                'Aucune vérification lancée. Cliquez sur « Vérifier avec le serveur » pour contrôler le schéma.',
+            no_issues: 'Aucun problème détecté',
+            no_issues_description:
+                'Le serveur ne signale rien à corriger sur ce schéma.',
+            errors: 'Erreurs ({{n}})',
+            warnings: 'Avertissements ({{n}})',
+            go_to_element: 'Afficher cet élément sur le schéma',
+        },
+
+        consult_version_dialog: {
+            title: 'Consulter une version antérieure',
+            description:
+                "Choisissez une version : elle s'ouvre en lecture seule, sans modifier le schéma actuel.",
+            loading: 'Chargement des versions…',
+            empty: "Ce projet n'a encore aucune version.",
+            retry: 'Réessayer',
+            consult: 'Consulter',
+            consulting: 'Ouverture…',
+            close: 'Fermer',
+            automatic_version: 'Version automatique',
+            numbered_version: 'Version {{numero}}',
+            read_only: 'Lecture seule',
+            close_viewer: 'Fermer la version',
+            viewer_error: 'Cette version ne peut pas être affichée.',
+            errors: {
+                unavailable:
+                    'Cette version est introuvable, ou le serveur ne propose pas encore cette fonction.',
+                invalid: 'Le serveur a refusé cette demande.',
+                server: 'Le serveur a rencontré un problème. Réessayez plus tard.',
+                network: 'Le serveur est injoignable.',
+                timeout: 'Le serveur a mis trop de temps à répondre.',
+                aborted: 'La demande a été annulée.',
+                bad_response: "La réponse du serveur n'est pas valide.",
+                config: "L'application n'est pas configurée pour joindre le serveur.",
+            },
+        },
+
+        compare_versions_dialog: {
+            title: 'Comparer deux versions',
+            description:
+                "Choisissez deux versions, ou une version et l'état actuel. Rien n'est modifié.",
+            loading: 'Chargement des versions…',
+            retry: 'Réessayer',
+            first_version: 'Première version',
+            second_version: 'Deuxième version',
+            choose_version: 'Choisir une version',
+            current_state: 'État actuel',
+            current_state_description:
+                "L'état du projet au moment de la demande de comparaison.",
+            automatic_version: 'Version automatique',
+            numbered_version: 'Version {{numero}}',
+            swap: 'Échanger les deux versions',
+            compare: 'Comparer',
+            comparing: 'Comparaison…',
+            close: 'Fermer',
+            reordered:
+                "Les versions ont été remises dans l'ordre chronologique : la plus ancienne sert de base.",
+            tab_differences: 'Différences',
+            tab_description: 'Description',
+            no_difference: 'Aucune différence entre ces deux versions.',
+            no_description: 'Aucune description.',
+            in_table: 'dans la table',
+            summary: {
+                added: 'Éléments ajoutés',
+                removed: 'Éléments supprimés',
+                changed: 'Éléments modifiés',
+            },
+            count: {
+                none: 'aucun',
+                tables_one: '{{count}} table',
+                tables_other: '{{count}} tables',
+                fields_one: '{{count}} colonne',
+                fields_other: '{{count}} colonnes',
+                indexes_one: '{{count}} index',
+                indexes_other: '{{count}} index',
+                relationships_one: '{{count}} relation',
+                relationships_other: '{{count}} relations',
+            },
+            object: {
+                table: 'Table',
+                field: 'Colonne',
+                index: 'Index',
+                relationship: 'Relation',
+            },
+            kind: {
+                added: 'ajoutée',
+                removed: 'supprimée',
+                changed: 'modifiée',
+            },
+            attributes: {
+                name: 'nom',
+                schema: 'schéma',
+                comments: 'commentaires',
+                isView: 'vue',
+                type: 'type',
+                primaryKey: 'clé primaire',
+                unique: 'unique',
+                nullable: 'nullable',
+                default: 'valeur par défaut',
+                characterMaximumLength: 'longueur',
+                precision: 'précision',
+                scale: 'échelle',
+                increment: 'auto-incrément',
+                collation: 'collation',
+                fieldIds: 'colonnes',
+                sourceTableId: 'table source',
+                targetTableId: 'table cible',
+                sourceFieldId: 'colonne source',
+                targetFieldId: 'colonne cible',
+                sourceCardinality: 'cardinalité source',
+                targetCardinality: 'cardinalité cible',
+            },
+            errors: {
+                same: 'Choisissez deux versions différentes.',
+                compare_failed:
+                    'Ces versions ne peuvent pas être comparées : un des schémas est illisible.',
+                unavailable:
+                    'Une version est introuvable, ou le serveur ne propose pas encore cette fonction.',
+                invalid: 'Le serveur a refusé cette demande.',
+                server: 'Le serveur a rencontré un problème. Réessayez plus tard.',
+                network: 'Le serveur est injoignable.',
+                timeout: 'Le serveur a mis trop de temps à répondre.',
+                aborted: 'La demande a été annulée.',
+                bad_response: "La réponse du serveur n'est pas valide.",
+                config: "L'application n'est pas configurée pour joindre le serveur.",
+            },
+        },
+
         api_errors: {
             table: {
                 title: "Impossible d'ajouter la table",
@@ -690,6 +861,48 @@ export const fr: LanguageTranslation = {
                 not_found: "Table ou projet introuvable. Rien n'a été modifié.",
                 validation:
                     "La demande a été refusée par le serveur. Rien n'a été modifié.",
+                network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unknown:
+                    "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
+            table_update: {
+                title: 'Impossible de modifier la table',
+                warnings_title:
+                    'Modification enregistrée avec un avertissement',
+                confirm_title: 'Supprimer la colonne « {{name}} » ?',
+                confirm_description:
+                    'La colonne sera retirée de la table « {{table}} ». Liens concernés :',
+                confirm_action: 'Supprimer',
+                cancel: 'Annuler',
+                unauthenticated:
+                    "Vous devez être connecté pour modifier le schéma. Rien n'a été modifié.",
+                forbidden:
+                    "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
+                not_found:
+                    "Table ou colonne introuvable. Elle a peut-être été supprimée par quelqu'un d'autre. Rien n'a été modifié.",
+                validation:
+                    "La modification a été refusée par le serveur. Rien n'a été modifié.",
+                network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unknown:
+                    "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
+            coherence: {
+                title: 'Impossible de vérifier la cohérence avec le serveur',
+                unauthenticated:
+                    'Vous devez être connecté pour lancer la vérification.',
+                forbidden: "Vous n'avez pas accès à ce projet.",
+                network: 'Le serveur est injoignable.',
+                unknown: "Une erreur inattendue s'est produite.",
+            },
+            relation_create: {
+                title: 'Impossible de relier les tables',
+                warnings_title: 'Relation ajoutée avec un avertissement',
+                unauthenticated:
+                    "Vous devez être connecté pour modifier le schéma. Rien n'a été modifié.",
+                forbidden:
+                    "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
+                validation:
+                    "La relation a été refusée par le serveur. Rien n'a été modifié.",
                 network: "Le serveur est injoignable. Rien n'a été modifié.",
                 unknown:
                     "Une erreur inattendue s'est produite. Rien n'a été modifié.",

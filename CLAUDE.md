@@ -2,15 +2,17 @@
 
 ## Projet
 DraftDB (front) : éditeur web de diagrammes de bases de données, importé de ChartDB v1.20.1
-(licence AGPL-3.0, le `package.json` s'appelle encore `chartdb`). Import de schéma via une « Smart Query »,
-édition visuelle, export SQL/DBML (export DDL assisté par IA en option). Fonctionne sans backend :
-les données sont stockées dans le navigateur (IndexedDB via Dexie).
+(licence AGPL-3.0, package `draftdb-front`). Import de schéma via une « Smart Query »,
+édition visuelle, export SQL/DBML (l'export assisté par IA de ChartDB a été retiré). Deux modes selon
+`VITE_API_URL` : mode local (sans backend, données dans le navigateur via IndexedDB/Dexie) ou mode API
+(projets, tables, relations, cohérence et import de dump passent par le back, voir `src/lib/api/` et le README).
 
 ## Stack
 - React 18 + TypeScript, Vite 7, React Router 7 (routes chargées en lazy dans `src/router.tsx`)
 - Tailwind CSS 3 + composants shadcn/ui (style new-york) sur Radix UI, icônes `lucide-react`
 - `@xyflow/react` (canevas), Monaco (éditeur de code), `@dbml/core`, `node-sql-parser`
-- Dexie, i18next (22 langues), Vercel AI SDK, zod ; tests Vitest + happy-dom ; Node 24 (`.nvmrc`)
+- Dexie, i18next (22 langues), zod ; tests Vitest + happy-dom, Playwright (E2E) ; Node 24 (`.nvmrc`) ; sous
+  Node 25 et plus, le `localStorage` natif de Node est désactivé pour Vitest (`execArgv` dans `vitest.config.ts`)
 
 ## Dossiers importants
 - `src/pages/` : pages routées (`editor-page` = éditeur principal, templates, examples…)
@@ -33,9 +35,12 @@ npm run lint         # ESLint, 0 warning toléré (lint:fix pour corriger)
 npm test             # Vitest en mode watch
 npm run test:ci      # Vitest une fois (utilisé en CI)
 npm run preview      # prévisualiser le build
+npm run test:e2e     # tests Playwright (Firefox), dossier e2e/ ; test:e2e:ui pour l'interface interactive
 ```
-IA optionnelle (voir `src/lib/env.ts`) : `VITE_OPENAI_API_KEY`, ou `VITE_OPENAI_API_ENDPOINT` + `VITE_LLM_MODEL_NAME`.
-Docker : `docker build -t draftdb . && docker run -p 8080:80 draftdb`.
+E2E (Playwright, dossier `e2e/`) : `creer-projet.spec.ts` simule l'API ; `full-stack.spec.ts`, `tables.spec.ts` et
+`import-dump.spec.ts` visent le vrai back et ne tournent qu'avec `E2E_BACK=1` (back sur le port 8000 + PostgreSQL du
+dépôt back). Premier lancement : `npx playwright install firefox`. `helpers.ts` : identification, création de projet, etc.
+Docker : `docker build -t draftdb . && docker run -p 8080:8080 draftdb` (nginx sans root, port 8080).
 
 ## Conventions
 - Noms de fichiers et dossiers en kebab-case ; composants React en PascalCase, exports nommés
@@ -46,7 +51,9 @@ Docker : `docker build -t draftdb . && docker run -p 8080:80 draftdb`.
   dans un fichier `*-variants.tsx` séparé
 - Tests dans des dossiers `__tests__/` à côté du code, fichiers `*.test.ts(x)`
 - Tout texte affiché passe par i18next (`useTranslation`) ; ajouter la clé au moins dans `en.ts`
-- Pre-commit husky : `npm run lint` doit passer ; CI (`.github/workflows/ci.yaml`) sur PR vers `main`
+- Pre-commit husky : `npm run lint` doit passer ; CI (`.github/workflows/ci.yaml`)
+  sur PR et push vers `develop` et `main` : job `qualite` (lint, build, Vitest) et job `e2e` (Playwright sur Firefox,
+  contre le vrai back `DraftDB/draftdb-back` : `develop`, ou `main` pour une livraison vers `main`)
 
 ## Règles de travail
 - Toujours répondre en français.

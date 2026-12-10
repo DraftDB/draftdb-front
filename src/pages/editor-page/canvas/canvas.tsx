@@ -70,7 +70,7 @@ import {
 } from '@/components/tooltip/tooltip';
 import { MarkerDefinitions } from './marker-definitions';
 import { CanvasContextMenu } from './canvas-context-menu';
-import { areFieldTypesCompatible } from '@/lib/data/data-types/data-types';
+import { areFieldTypesLinkable } from '@/lib/api/relations-api';
 import {
     calcTableHeight,
     findOverlappingTables,
@@ -834,7 +834,7 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
             }
 
             if (
-                !areFieldTypesCompatible(
+                !areFieldTypesLinkable(
                     sourceField.type,
                     targetField.type,
                     databaseType

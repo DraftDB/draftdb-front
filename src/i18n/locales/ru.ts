@@ -16,6 +16,9 @@ export const ru: LanguageTranslation = {
                 actions: 'Действия',
                 new: 'Новая...',
                 browse: 'Все базы данных...',
+                create_version: 'Create a named version…',
+                consult_version: 'Browse a previous version…',
+                compare_versions: 'Compare two versions…',
                 save: 'Сохранить',
                 import: 'Импортировать базу данных',
                 export_sql: 'Экспорт SQL',
@@ -378,15 +381,9 @@ export const ru: LanguageTranslation = {
             description:
                 'Экспортируйте схему диаграммы в {{databaseType}} скрипт',
             close: 'Закрыть',
-            loading: {
-                text: 'ИИ генерирует SQL для {{databaseType}}...',
-                description: 'Это должно занять до 30 секунд.',
-            },
             error: {
                 message:
                     'Ошибка создания скрипта SQL. Попробуйте еще раз позже или <0>свяжитесь с нами</0>.',
-                description:
-                    'Не стесняйтесь использовать ваш OPENAI_TOKEN, см. руководство <0>здесь</0>.',
             },
         },
 
@@ -462,6 +459,123 @@ export const ru: LanguageTranslation = {
                 'Схемы еще не существуют. Создайте вашу первую схему, чтобы организовать таблицы.',
             create: 'Создать',
             cancel: 'Отменить',
+        },
+
+        // TODO: Translate
+        consult_version_dialog: {
+            title: 'Browse a previous version',
+            description:
+                'Pick a version: it opens read-only, without changing the current schema.',
+            loading: 'Loading versions…',
+            empty: 'This project has no version yet.',
+            retry: 'Try again',
+            consult: 'Open',
+            consulting: 'Opening…',
+            close: 'Close',
+            automatic_version: 'Automatic version',
+            numbered_version: 'Version {{numero}}',
+            read_only: 'Read-only',
+            close_viewer: 'Close the version',
+            viewer_error: 'This version cannot be displayed.',
+            errors: {
+                unavailable:
+                    'This version cannot be found, or the server does not offer this function yet.',
+                invalid: 'The server refused this request.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
+        },
+
+        // TODO: Translate
+        compare_versions_dialog: {
+            title: 'Compare two versions',
+            description:
+                'Pick two versions, or one version and the current state. Nothing is changed.',
+            loading: 'Loading versions…',
+            retry: 'Try again',
+            first_version: 'First version',
+            second_version: 'Second version',
+            choose_version: 'Choose a version',
+            current_state: 'Current state',
+            current_state_description:
+                'The state of the project when the comparison was requested.',
+            automatic_version: 'Automatic version',
+            numbered_version: 'Version {{numero}}',
+            swap: 'Swap the two versions',
+            compare: 'Compare',
+            comparing: 'Comparing…',
+            close: 'Close',
+            reordered:
+                'The versions were put back in chronological order: the oldest is the base.',
+            tab_differences: 'Differences',
+            tab_description: 'Description',
+            no_difference: 'No difference between these two versions.',
+            no_description: 'No description.',
+            in_table: 'in table',
+            summary: {
+                added: 'Added elements',
+                removed: 'Removed elements',
+                changed: 'Modified elements',
+            },
+            count: {
+                none: 'none',
+                tables_one: '{{count}} table',
+                tables_other: '{{count}} tables',
+                fields_one: '{{count}} column',
+                fields_other: '{{count}} columns',
+                indexes_one: '{{count}} index',
+                indexes_other: '{{count}} indexes',
+                relationships_one: '{{count}} relationship',
+                relationships_other: '{{count}} relationships',
+            },
+            object: {
+                table: 'Table',
+                field: 'Column',
+                index: 'Index',
+                relationship: 'Relationship',
+            },
+            kind: { added: 'added', removed: 'removed', changed: 'modified' },
+            attributes: {
+                name: 'name',
+                schema: 'schema',
+                comments: 'comments',
+                isView: 'view',
+                type: 'type',
+                primaryKey: 'primary key',
+                unique: 'unique',
+                nullable: 'nullable',
+                default: 'default value',
+                characterMaximumLength: 'length',
+                precision: 'precision',
+                scale: 'scale',
+                increment: 'auto-increment',
+                collation: 'collation',
+                fieldIds: 'columns',
+                sourceTableId: 'source table',
+                targetTableId: 'target table',
+                sourceFieldId: 'source column',
+                targetFieldId: 'target column',
+                sourceCardinality: 'source cardinality',
+                targetCardinality: 'target cardinality',
+            },
+            errors: {
+                same: 'Choose two different versions.',
+                compare_failed:
+                    'These versions cannot be compared: one of the schemas is not readable.',
+                unavailable:
+                    'A version cannot be found, or the server does not offer this function yet.',
+                invalid: 'The server refused this request.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
         },
 
         star_us_dialog: {

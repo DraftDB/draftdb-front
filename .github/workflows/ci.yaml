@@ -2,7 +2,15 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
+
+# Un seul run par PR : un nouveau push annule le run précédent.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -12,19 +20,42 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Use Node.js 24.x
+      - name: Use Node.js (version de .nvmrc)
         uses: actions/setup-node@v4
         with:
-          node-version: 24.x
-    
+          node-version-file: .nvmrc
+          cache: npm
+
       - name: Install dependencies
         run: npm ci
 
       - name: Lint
         run: npm run lint
 
+      - name: Run tests
+        run: npm run test:ci
+
       - name: Build
         run: npm run build
 
-      - name: Run tests
-        run: npm run test:ci
+  # Vérifie que l'image Docker se construit encore (sans la publier),
+  # pour qu'une PR ne casse pas la CD.
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image (sans push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          build-args: |
+            VITE_API_URL=/
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

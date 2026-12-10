@@ -17,6 +17,7 @@ import {
     Plus,
     FolderOpen,
     CodeXml,
+    ListChecks,
 } from 'lucide-react';
 import { Table, Workflow } from 'lucide-react';
 import { useLayout } from '@/hooks/use-layout';
@@ -119,6 +120,15 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                   ]
                 : []),
             {
+                title: t('coherence_panel.nav_label'),
+                icon: ListChecks,
+                onClick: () => {
+                    showSidePanel();
+                    selectSidebarSection('coherence');
+                },
+                active: selectedSidebarSection === 'coherence',
+            },
+            {
                 title: t('editor_sidebar.visuals'),
                 icon: Group,
                 onClick: () => {
@@ -145,7 +155,11 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                 title: 'Discord',
                 icon: DiscordLogoIcon,
                 onClick: () =>
-                    window.open('https://discord.gg/QeFwyWSKwC', '_blank'),
+                    window.open(
+                        'https://discord.gg/QeFwyWSKwC',
+                        '_blank',
+                        'noopener,noreferrer'
+                    ),
                 active: false,
             },
             {
@@ -154,14 +168,20 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                 onClick: () =>
                     window.open(
                         'https://x.com/intent/follow?screen_name=jonathanfishner',
-                        '_blank'
+                        '_blank',
+                        'noopener,noreferrer'
                     ),
                 active: false,
             },
             {
                 title: 'Docs',
                 icon: BookOpen,
-                onClick: () => window.open('https://docs.chartdb.io', '_blank'),
+                onClick: () =>
+                    window.open(
+                        'https://docs.chartdb.io',
+                        '_blank',
+                        'noopener,noreferrer'
+                    ),
                 active: false,
             },
         ],

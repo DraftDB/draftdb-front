@@ -16,6 +16,7 @@ import { useChartDB } from '@/hooks/use-chartdb';
 import { useDialog } from '@/hooks/use-dialog';
 import { useExportImage } from '@/hooks/use-export-image';
 import { databaseTypeToLabelMap } from '@/lib/databases';
+import { hasCrossDialectSupport } from '@/lib/data/sql-export/cross-dialect';
 import { DatabaseType } from '@/lib/domain/database-type';
 import {
     KeyboardShortcutAction,
@@ -29,6 +30,17 @@ import { useLocalConfig } from '@/hooks/use-local-config';
 import { useNavigate } from 'react-router-dom';
 import { useAlert } from '@/context/alert-context/alert-context';
 import { isApiConfigured } from '@/lib/api/http-client';
+import { isUuid } from '@/lib/api/versions';
+
+// Conversions vers un autre SGBD proposées dans le menu : seulement celles
+// gérées sans IA (export déterministe, voir sql-export/cross-dialect).
+const CROSS_DIALECT_EXPORT_TARGETS: DatabaseType[] = [
+    DatabaseType.POSTGRESQL,
+    DatabaseType.MYSQL,
+    DatabaseType.SQL_SERVER,
+    DatabaseType.MARIADB,
+    DatabaseType.SQLITE,
+];
 
 export interface MenuProps {}
 
@@ -38,10 +50,14 @@ export const Menu: React.FC<MenuProps> = () => {
         deleteDiagram,
         updateDiagramUpdatedAt,
         databaseType,
+        diagramId,
     } = useChartDB();
     const {
         openCreateDiagramDialog,
         openOpenDiagramDialog,
+        openCreateVersionDialog,
+        openConsultVersionDialog,
+        openCompareVersionsDialog,
         openExportSQLDialog,
         openImportDatabaseDialog,
         openExportImageDialog,
@@ -82,6 +98,17 @@ export const Menu: React.FC<MenuProps> = () => {
         openOpenDiagramDialog();
     };
 
+    const createVersion = () => {
+        openCreateVersionDialog();
+    };
+    const consultVersion = () => {
+        openConsultVersionDialog();
+    };
+    const compareVersions = () => {
+        openCompareVersionsDialog();
+    };
+    const canManageVersions = isApiConfigured() && isUuid(diagramId);
+
     const exportSVG = useCallback(() => {
         exportImage('svg', {
             scale: 1,
@@ -103,11 +130,15 @@ export const Menu: React.FC<MenuProps> = () => {
     }, [openExportImageDialog]);
 
     const openChartDBDocs = useCallback(() => {
-        window.open('https://docs.chartdb.io', '_blank');
+        window.open('https://docs.chartdb.io', '_blank', 'noopener,noreferrer');
     }, []);
 
     const openJoinDiscord = useCallback(() => {
-        window.open('https://discord.gg/QeFwyWSKwC', '_blank');
+        window.open(
+            'https://discord.gg/QeFwyWSKwC',
+            '_blank',
+            'noopener,noreferrer'
+        );
     }, []);
 
     const exportSQL = useCallback(
@@ -147,8 +178,6 @@ export const Menu: React.FC<MenuProps> = () => {
         setShowMiniMapOnCanvas(!showMiniMapOnCanvas);
     }, [showMiniMapOnCanvas, setShowMiniMapOnCanvas]);
 
-    const emojiAI = '✨';
-
     return (
         <Menubar className="h-8 border-none py-2 shadow-none md:h-10 md:py-0">
             <MenubarMenu>
@@ -177,6 +206,21 @@ export const Menu: React.FC<MenuProps> = () => {
                             }
                         </MenubarShortcut>
                     </MenubarItem>
+                    {canManageVersions ? (
+                        <>
+                            {/* Les futurs CU de versions viennent ici, au-dessus */}
+                            <MenubarSeparator />
+                            <MenubarItem onClick={createVersion}>
+                                {t('menu.actions.create_version')}
+                            </MenubarItem>
+                            <MenubarItem onClick={consultVersion}>
+                                {t('menu.actions.consult_version')}
+                            </MenubarItem>
+                            <MenubarItem onClick={compareVersions}>
+                                {t('menu.actions.compare_versions')}
+                            </MenubarItem>
+                        </>
+                    ) : null}
                     <MenubarSeparator />
                     <MenubarSub>
                         <MenubarSubTrigger>
@@ -241,66 +285,16 @@ export const Menu: React.FC<MenuProps> = () => {
                                     {databaseTypeToLabelMap[databaseType]}
                                 </MenubarItem>
                             ) : null}
-                            {databaseType !== DatabaseType.POSTGRESQL ? (
+                            {CROSS_DIALECT_EXPORT_TARGETS.filter((target) =>
+                                hasCrossDialectSupport(databaseType, target)
+                            ).map((target) => (
                                 <MenubarItem
-                                    onClick={() =>
-                                        exportSQL(DatabaseType.POSTGRESQL)
-                                    }
+                                    key={target}
+                                    onClick={() => exportSQL(target)}
                                 >
-                                    {databaseTypeToLabelMap['postgresql']}
-                                    <MenubarShortcut className="text-base">
-                                        {emojiAI}
-                                    </MenubarShortcut>
+                                    {databaseTypeToLabelMap[target]}
                                 </MenubarItem>
-                            ) : null}
-                            {databaseType !== DatabaseType.MYSQL ? (
-                                <MenubarItem
-                                    onClick={() =>
-                                        exportSQL(DatabaseType.MYSQL)
-                                    }
-                                >
-                                    {databaseTypeToLabelMap['mysql']}
-                                    <MenubarShortcut className="text-base">
-                                        {emojiAI}
-                                    </MenubarShortcut>
-                                </MenubarItem>
-                            ) : null}
-                            {databaseType !== DatabaseType.SQL_SERVER ? (
-                                <MenubarItem
-                                    onClick={() =>
-                                        exportSQL(DatabaseType.SQL_SERVER)
-                                    }
-                                >
-                                    {databaseTypeToLabelMap['sql_server']}
-                                    <MenubarShortcut className="text-base">
-                                        {emojiAI}
-                                    </MenubarShortcut>
-                                </MenubarItem>
-                            ) : null}
-                            {databaseType !== DatabaseType.MARIADB ? (
-                                <MenubarItem
-                                    onClick={() =>
-                                        exportSQL(DatabaseType.MARIADB)
-                                    }
-                                >
-                                    {databaseTypeToLabelMap['mariadb']}
-                                    <MenubarShortcut className="text-base">
-                                        {emojiAI}
-                                    </MenubarShortcut>
-                                </MenubarItem>
-                            ) : null}
-                            {databaseType !== DatabaseType.SQLITE ? (
-                                <MenubarItem
-                                    onClick={() =>
-                                        exportSQL(DatabaseType.SQLITE)
-                                    }
-                                >
-                                    {databaseTypeToLabelMap['sqlite']}
-                                    <MenubarShortcut className="text-base">
-                                        {emojiAI}
-                                    </MenubarShortcut>
-                                </MenubarItem>
-                            ) : null}
+                            ))}
                         </MenubarSubContent>
                     </MenubarSub>
                     <MenubarSub>

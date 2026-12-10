@@ -5,6 +5,9 @@ import type { CreateDiagramDialogProps } from '@/dialogs/create-diagram-dialog/c
 import { CreateDiagramDialog } from '@/dialogs/create-diagram-dialog/create-diagram-dialog';
 import type { OpenDiagramDialogProps } from '@/dialogs/open-diagram-dialog/open-diagram-dialog';
 import { OpenDiagramDialog } from '@/dialogs/open-diagram-dialog/open-diagram-dialog';
+import { CreateVersionDialog } from '@/dialogs/create-version-dialog/create-version-dialog';
+import { ConsultVersionDialog } from '@/dialogs/consult-version-dialog/consult-version-dialog';
+import { CompareVersionsDialog } from '@/dialogs/compare-versions-dialog/compare-versions-dialog';
 import type { ExportSQLDialogProps } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportSQLDialog } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { DatabaseType } from '@/lib/domain/database-type';
@@ -53,6 +56,15 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             },
             [setOpenOpenDiagramDialog]
         );
+
+    const [openCreateVersionDialog, setOpenCreateVersionDialog] =
+        useState(false);
+
+    const [openConsultVersionDialog, setOpenConsultVersionDialog] =
+        useState(false);
+
+    const [openCompareVersionsDialog, setOpenCompareVersionsDialog] =
+        useState(false);
 
     const [openCreateRelationshipDialog, setOpenCreateRelationshipDialog] =
         useState(false);
@@ -183,6 +195,17 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                 closeCreateDiagramDialog: () => setOpenNewDiagramDialog(false),
                 openOpenDiagramDialog: openOpenDiagramDialogHandler,
                 closeOpenDiagramDialog: () => setOpenOpenDiagramDialog(false),
+                openCreateVersionDialog: () => setOpenCreateVersionDialog(true),
+                closeCreateVersionDialog: () =>
+                    setOpenCreateVersionDialog(false),
+                openConsultVersionDialog: () =>
+                    setOpenConsultVersionDialog(true),
+                closeConsultVersionDialog: () =>
+                    setOpenConsultVersionDialog(false),
+                openCompareVersionsDialog: () =>
+                    setOpenCompareVersionsDialog(true),
+                closeCompareVersionsDialog: () =>
+                    setOpenCompareVersionsDialog(false),
                 openExportSQLDialog: openExportSQLDialogHandler,
                 closeExportSQLDialog: () => setOpenExportSQLDialog(false),
                 openCreateRelationshipDialog:
@@ -222,6 +245,11 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             <OpenDiagramDialog
                 dialog={{ open: openOpenDiagramDialog }}
                 {...openDiagramDialogParams}
+            />
+            <CreateVersionDialog dialog={{ open: openCreateVersionDialog }} />
+            <ConsultVersionDialog dialog={{ open: openConsultVersionDialog }} />
+            <CompareVersionsDialog
+                dialog={{ open: openCompareVersionsDialog }}
             />
             <ExportSQLDialog
                 dialog={{ open: openExportSQLDialog }}

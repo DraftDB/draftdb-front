@@ -4,7 +4,7 @@ import { Button } from '@/components/button/button';
 import { useChartDB } from '@/hooks/use-chartdb';
 import type { SelectBoxOption } from '@/components/select-box/select-box';
 import { SelectBox } from '@/components/select-box/select-box';
-import { areFieldTypesCompatible } from '@/lib/data/data-types/data-types';
+import { areFieldTypesLinkable } from '@/lib/api/relations-api';
 import { useLayout } from '@/hooks/use-layout';
 import { ArrowRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -67,12 +67,14 @@ export const CreateRelationshipNode: React.FC<
         setSelectOpen(true);
     }, [sourceTableId, targetTableId]);
 
+    // Colonnes cibles proposées (FK) : compatibles en mode local ; toutes en
+    // mode API, où le serveur juge les types (CU 2.4).
     const targetFieldOptions = useMemo(() => {
         if (!targetTable || !sourcePKField) return [];
 
         const compatibleFields = targetTable.fields
             .filter((field) =>
-                areFieldTypesCompatible(
+                areFieldTypesLinkable(
                     sourcePKField.type,
                     field.type,
                     databaseType
@@ -178,6 +180,11 @@ export const CreateRelationshipNode: React.FC<
                 targetTableId,
                 targetFieldId: finalTargetFieldId,
             });
+
+            // Refusée par le serveur (message déjà affiché) : on garde le panneau ouvert.
+            if (!relationship) {
+                return;
+            }
 
             setEdges((edges) =>
                 edges.map((edge) =>

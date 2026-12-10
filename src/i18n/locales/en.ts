@@ -16,6 +16,9 @@ export const en = {
                 actions: 'Actions',
                 new: 'New...',
                 browse: 'All Databases...',
+                create_version: 'Create a named version…',
+                consult_version: 'Browse a previous version…',
+                compare_versions: 'Compare two versions…',
                 save: 'Save',
                 import: 'Import',
                 export_sql: 'Export SQL',
@@ -370,15 +373,8 @@ export const en = {
             description:
                 'Export your diagram schema to {{databaseType}} script',
             close: 'Close',
-            loading: {
-                text: 'AI is generating SQL for {{databaseType}}...',
-                description: 'This should take up to 30 seconds.',
-            },
             error: {
-                message:
-                    'Error generating SQL script. Please try again later or <0>contact us</0>.',
-                description:
-                    'Feel free to use your OPENAI_TOKEN, see the manual <0>here</0>.',
+                message: 'Error generating SQL script. Please try again later.',
             },
         },
 
@@ -470,8 +466,7 @@ export const en = {
             export: 'Export',
             error: {
                 title: 'Error exporting diagram',
-                description:
-                    'Something went wrong. Need help? support@chartdb.io',
+                description: 'Something went wrong. Please try again.',
             },
         },
 
@@ -483,7 +478,7 @@ export const en = {
             error: {
                 title: 'Error importing diagram',
                 description:
-                    'The diagram JSON is invalid. Please check the JSON and try again. Need help? support@chartdb.io',
+                    'The diagram JSON is invalid. Please check the JSON and try again.',
             },
         },
 
@@ -632,6 +627,177 @@ export const en = {
             keep_local: 'Keep my local version',
         },
 
+        create_version_dialog: {
+            title: 'Create a named version',
+            description:
+                'Freeze the current state of the schema under a name, to find it again later.',
+            local_changes_warning:
+                'The version freezes the state saved on the server. Changes made only in this browser (columns, relationships, renaming, positions…) are not included.',
+            name_label: 'Name',
+            name_placeholder: 'e.g. Release 1.0',
+            description_label: 'Description',
+            description_placeholder: 'What does this version contain?',
+            cancel: 'Cancel',
+            create: 'Create the version',
+            creating: 'Creating…',
+            success_title: 'Version created',
+            success_description: 'Version {{numero}}:',
+            field_errors: {
+                required: 'This field is required.',
+                too_long: 'Too long (maximum {{max}} characters).',
+                invalid_characters:
+                    'This field contains characters that are not allowed.',
+            },
+            errors: {
+                unavailable:
+                    'The server does not offer this function yet, or the project cannot be found.',
+                invalid: 'The server refused this version.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
+            uncertain_outcome:
+                'The result is uncertain: check the version history before trying again.',
+        },
+
+        coherence_panel: {
+            nav_label: 'Check',
+            title: 'Schema consistency',
+            verify_button: 'Check with the server',
+            verifying: 'Checking…',
+            source_server: 'Checked by the server',
+            sequence: 'state no. {{n}}',
+            stale: 'The schema has changed since this check. Run it again to update it.',
+            local_mode:
+                'Offline: the consistency check is done by the server and is not available here.',
+            not_checked:
+                'No check has been run. Click "Check with the server" to check the schema.',
+            no_issues: 'No issue found',
+            no_issues_description:
+                'The server reports nothing to fix on this schema.',
+            errors: 'Errors ({{n}})',
+            warnings: 'Warnings ({{n}})',
+            go_to_element: 'Show this element on the diagram',
+        },
+
+        consult_version_dialog: {
+            title: 'Browse a previous version',
+            description:
+                'Pick a version: it opens read-only, without changing the current schema.',
+            loading: 'Loading versions…',
+            empty: 'This project has no version yet.',
+            retry: 'Try again',
+            consult: 'Open',
+            consulting: 'Opening…',
+            close: 'Close',
+            automatic_version: 'Automatic version',
+            numbered_version: 'Version {{numero}}',
+            read_only: 'Read-only',
+            close_viewer: 'Close the version',
+            viewer_error: 'This version cannot be displayed.',
+            errors: {
+                unavailable:
+                    'This version cannot be found, or the server does not offer this function yet.',
+                invalid: 'The server refused this request.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
+        },
+
+        compare_versions_dialog: {
+            title: 'Compare two versions',
+            description:
+                'Pick two versions, or one version and the current state. Nothing is changed.',
+            loading: 'Loading versions…',
+            retry: 'Try again',
+            first_version: 'First version',
+            second_version: 'Second version',
+            choose_version: 'Choose a version',
+            current_state: 'Current state',
+            current_state_description:
+                'The state of the project when the comparison was requested.',
+            automatic_version: 'Automatic version',
+            numbered_version: 'Version {{numero}}',
+            swap: 'Swap the two versions',
+            compare: 'Compare',
+            comparing: 'Comparing…',
+            close: 'Close',
+            reordered:
+                'The versions were put back in chronological order: the oldest is the base.',
+            tab_differences: 'Differences',
+            tab_description: 'Description',
+            no_difference: 'No difference between these two versions.',
+            no_description: 'No description.',
+            in_table: 'in table',
+            summary: {
+                added: 'Added elements',
+                removed: 'Removed elements',
+                changed: 'Modified elements',
+            },
+            count: {
+                none: 'none',
+                tables_one: '{{count}} table',
+                tables_other: '{{count}} tables',
+                fields_one: '{{count}} column',
+                fields_other: '{{count}} columns',
+                indexes_one: '{{count}} index',
+                indexes_other: '{{count}} indexes',
+                relationships_one: '{{count}} relationship',
+                relationships_other: '{{count}} relationships',
+            },
+            object: {
+                table: 'Table',
+                field: 'Column',
+                index: 'Index',
+                relationship: 'Relationship',
+            },
+            kind: { added: 'added', removed: 'removed', changed: 'modified' },
+            attributes: {
+                name: 'name',
+                schema: 'schema',
+                comments: 'comments',
+                isView: 'view',
+                type: 'type',
+                primaryKey: 'primary key',
+                unique: 'unique',
+                nullable: 'nullable',
+                default: 'default value',
+                characterMaximumLength: 'length',
+                precision: 'precision',
+                scale: 'scale',
+                increment: 'auto-increment',
+                collation: 'collation',
+                fieldIds: 'columns',
+                sourceTableId: 'source table',
+                targetTableId: 'target table',
+                sourceFieldId: 'source column',
+                targetFieldId: 'target column',
+                sourceCardinality: 'source cardinality',
+                targetCardinality: 'target cardinality',
+            },
+            errors: {
+                same: 'Choose two different versions.',
+                compare_failed:
+                    'These versions cannot be compared: one of the schemas is not readable.',
+                unavailable:
+                    'A version cannot be found, or the server does not offer this function yet.',
+                invalid: 'The server refused this request.',
+                server: 'The server had a problem. Try again later.',
+                network: 'The server cannot be reached.',
+                timeout: 'The server took too long to answer.',
+                aborted: 'The request was cancelled.',
+                bad_response: 'The server answer is not valid.',
+                config: 'The application is not set up to reach the server.',
+            },
+        },
+
         api_errors: {
             table: {
                 title: 'Unable to add the table',
@@ -675,6 +841,44 @@ export const en = {
                 not_found: 'Table or project not found. Nothing was changed.',
                 validation:
                     'The request was refused by the server. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
+            table_update: {
+                title: 'Could not modify the table',
+                warnings_title: 'Change saved with a warning',
+                confirm_title: 'Delete column "{{name}}"?',
+                confirm_description:
+                    'The column will be removed from table "{{table}}". The following links are affected:',
+                confirm_action: 'Delete',
+                cancel: 'Cancel',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                not_found:
+                    'Table or column not found. It may have been deleted by someone else. Nothing was changed.',
+                validation:
+                    'The change was refused by the server. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
+            coherence: {
+                title: 'Could not check consistency with the server',
+                unauthenticated: 'You must be signed in to run the check.',
+                forbidden: 'You do not have access to this project.',
+                network: 'The server is unreachable.',
+                unknown: 'An unexpected error occurred.',
+            },
+            relation_create: {
+                title: 'Could not link the tables',
+                warnings_title: 'Relationship added with a warning',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                validation:
+                    'The relationship was refused by the server. Nothing was changed.',
                 network: 'The server is unreachable. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
             },

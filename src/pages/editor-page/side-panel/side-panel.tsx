@@ -17,6 +17,7 @@ import { CustomTypesSection } from './custom-types-section/custom-types-section'
 import { supportsCustomTypes } from '@/lib/domain/database-capabilities';
 import { DBMLSection } from './dbml-section/dbml-section';
 import { RefsSection } from './refs-section/refs-section';
+import { CoherenceSection } from './coherence-section/coherence-section';
 import { VisualsSection } from './visuals-section/visuals-section';
 
 export interface SidePanelProps {}
@@ -57,6 +58,9 @@ export const SidePanel: React.FC<SidePanelProps> = () => {
                                 <SelectItem value="visuals">
                                     {t('side_panel.visuals_section.visuals')}
                                 </SelectItem>
+                                <SelectItem value="coherence">
+                                    {t('coherence_panel.nav_label')}
+                                </SelectItem>
                                 {supportsCustomTypes(databaseType) ? (
                                     <SelectItem value="customTypes">
                                         {t(
@@ -77,6 +81,8 @@ export const SidePanel: React.FC<SidePanelProps> = () => {
                 <RefsSection />
             ) : selectedSidebarSection === 'visuals' ? (
                 <VisualsSection />
+            ) : selectedSidebarSection === 'coherence' ? (
+                <CoherenceSection />
             ) : (
                 <CustomTypesSection />
             )}
