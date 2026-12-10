@@ -149,7 +149,12 @@ export function parseVersionList(text: string): VersionSummary[] {
     return versions;
 }
 
-/** Valide la réponse `{ version, diagramme }` d'une consultation. */
+/**
+ * Valide la réponse d'une consultation. Format réel du back (Swagger) :
+ * un objet à plat avec les champs de la version et `diagramme`
+ * (`{ id_version, id_projet, nature, …, id_auteur, diagramme }`). La forme
+ * `{ version: {...}, diagramme }` reste acceptée.
+ */
 export function parseConsultedVersion(text: string): ConsultedVersion {
     let data: unknown;
     try {
@@ -160,7 +165,9 @@ export function parseConsultedVersion(text: string): ConsultedVersion {
     if (!isRecord(data)) {
         throw invalidResponse();
     }
-    const version = parseVersionSummary(data['version']);
+    const version = parseVersionSummary(
+        isRecord(data['version']) ? data['version'] : data
+    );
     const diagramme = data['diagramme'];
     if (version === null || !isRecord(diagramme)) {
         throw invalidResponse();

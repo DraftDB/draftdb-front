@@ -58,7 +58,12 @@ export const ReadonlyDiagram: React.FC<ReadonlyDiagramProps> = ({
                 <HistoryProvider>
                     <ReactFlowProvider>
                         <CanvasProvider>
-                            <Canvas initialTables={diagram.tables ?? []} />
+                            {/* React Flow exige un parent à taille définie :
+                                la zone absolue remplit le cadre du parent
+                                (qui doit être `relative` avec une hauteur). */}
+                            <div className="absolute inset-0">
+                                <Canvas initialTables={diagram.tables ?? []} />
+                            </div>
                         </CanvasProvider>
                     </ReactFlowProvider>
                 </HistoryProvider>
