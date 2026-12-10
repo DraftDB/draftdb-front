@@ -114,8 +114,20 @@ export const VersionViewer: React.FC<VersionViewerProps> = ({
                                 <CanvasProvider>
                                     {/* React Flow exige un parent à taille définie :
                                         la zone absolue remplit tout l'écran. */}
-                                    <div className="relative min-h-0 w-full flex-1">
-                                        <div className="absolute inset-0">
+                                    <div
+                                        className="relative min-h-0 w-full flex-1"
+                                        style={{ width: '100vw' }}
+                                    >
+                                        <div
+                                            className="absolute inset-0"
+                                            style={{
+                                                position: 'absolute',
+                                                top: 0,
+                                                right: 0,
+                                                bottom: 0,
+                                                left: 0,
+                                            }}
+                                        >
                                             <Canvas
                                                 initialTables={
                                                     diagram.tables ?? []
