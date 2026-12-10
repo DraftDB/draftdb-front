@@ -7,12 +7,16 @@ import { isForbiddenCodePoint } from '@/lib/domain/version-rules';
  * Mesures de sécurité (voir aussi les tests) :
  * - l'identifiant de projet (et de version) doit être un UUID, puis il est
  *   encodé dans l'URL ;
- * - l'adresse de l'API doit rester sur la même origine ;
+ * - l'adresse de l'API doit rester sur la même origine (l'en-tête
+ *   `X-User-Id` n'est jamais envoyé à un autre site) ;
+ * - l'identité lue dans le navigateur doit être un UUID, sinon rien n'est envoyé ;
  * - ni cookies, ni redirections, ni cache ; pas de référent ;
  * - délai maximal, annulation possible, aucune relance automatique ;
  * - la réponse est limitée en taille ;
  * - les messages du serveur sont nettoyés avant affichage.
  */
+
+export const USER_ID_STORAGE_KEY = 'draftdb_user_id';
 
 const UUID_PATTERN =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,6 +26,8 @@ const MAX_MESSAGE_LENGTH = 200;
 
 export type VersionApiErrorKind =
     | 'config'
+    | 'unauthorized'
+    | 'forbidden'
     | 'unavailable'
     | 'invalid'
     | 'server'
@@ -64,6 +70,8 @@ export interface VersionRequestOptions {
     /** Pour les tests. */
     fetchImpl?: typeof fetch;
     baseUrl?: string;
+    envUserId?: string;
+    storage?: Pick<Storage, 'getItem'> | null;
     currentOrigin?: string;
 }
 
@@ -75,7 +83,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function readEnv(name: 'VITE_API_URL'): string {
+function readEnv(name: 'VITE_API_URL' | 'VITE_USER_ID'): string {
     const env = import.meta.env as Record<string, unknown> | undefined;
     const value = env?.[name];
     return typeof value === 'string' ? value : '';
@@ -102,8 +110,8 @@ function cleanPath(path: string): string {
 
 /**
  * Normalise `VITE_API_URL` en chemin relatif ('' pour '/'). Une adresse
- * absolue n'est acceptée que sur l'origine de la page : les requêtes ne
- * partent jamais vers un autre site.
+ * absolue n'est acceptée que sur l'origine de la page : sinon l'identité de
+ * l'utilisateur partirait vers un autre site.
  */
 export function resolveApiBase(
     raw: string | undefined,
@@ -138,6 +146,44 @@ export function resolveApiBase(
         throw new VersionApiError('config');
     }
     return cleanPath(url.pathname);
+}
+
+function readStoredUserId(
+    storage: Pick<Storage, 'getItem'> | null | undefined
+): string | null {
+    try {
+        return storage?.getItem(USER_ID_STORAGE_KEY) ?? null;
+    } catch {
+        // Stockage inaccessible (navigation privée, politique du navigateur).
+        return null;
+    }
+}
+
+function defaultStorage(): Pick<Storage, 'getItem'> | null {
+    try {
+        return globalThis.localStorage ?? null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Identité provisoire (en attendant l'authentification) : la valeur du
+ * navigateur passe avant `VITE_USER_ID`. Elle doit être un UUID : une valeur
+ * modifiée à la main ne doit jamais devenir un en-tête.
+ */
+export function resolveUserId(
+    envUserId: string | undefined,
+    storage: Pick<Storage, 'getItem'> | null | undefined
+): string {
+    const stored = readStoredUserId(storage);
+    if (isUuid(stored)) {
+        return stored;
+    }
+    if (isUuid(envUserId)) {
+        return envUserId;
+    }
+    throw new VersionApiError('unauthorized');
 }
 
 /** Rend un message du serveur sûr à afficher : texte brut, court, sans contrôle. */
@@ -309,6 +355,10 @@ export async function requestVersionApi(
         options.baseUrl ?? readEnv('VITE_API_URL'),
         options.currentOrigin ?? globalThis.location?.origin
     );
+    const userId = resolveUserId(
+        options.envUserId ?? readEnv('VITE_USER_ID'),
+        options.storage === undefined ? defaultStorage() : options.storage
+    );
     const doFetch = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     const uncertain = request.method === 'POST';
     const versionPart =
@@ -329,6 +379,7 @@ export async function requestVersionApi(
 
     const headers: Record<string, string> = {
         Accept: 'application/json',
+        'X-User-Id': userId,
     };
     if (request.body !== undefined) {
         headers['Content-Type'] = 'application/json';
@@ -372,6 +423,12 @@ export async function requestVersionApi(
                 request.maxSuccessBytes,
                 uncertain
             );
+        }
+        if (status === 401) {
+            throw new VersionApiError('unauthorized', { status });
+        }
+        if (status === 403) {
+            throw new VersionApiError('forbidden', { status });
         }
         if (status === 404 || status === 405 || status === 501) {
             // Route absente du serveur (pas encore livrée), version ou projet introuvable.
