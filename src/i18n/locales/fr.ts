@@ -660,6 +660,9 @@ export const fr: LanguageTranslation = {
                     'Ce champ contient des caractères non autorisés.',
             },
             errors: {
+                unauthorized: "Vous n'êtes pas identifié.",
+                forbidden:
+                    'Seul le responsable du projet peut créer une version nommée.',
                 unavailable:
                     'Le serveur ne propose pas encore cette fonction, ou le projet est introuvable.',
                 invalid: 'Le serveur a refusé cette version.',
@@ -710,6 +713,9 @@ export const fr: LanguageTranslation = {
             close_viewer: 'Fermer la version',
             viewer_error: 'Cette version ne peut pas être affichée.',
             errors: {
+                unauthorized: "Vous n'êtes pas identifié.",
+                forbidden:
+                    'Seul le responsable du projet peut créer une version nommée.',
                 unavailable:
                     'Cette version est introuvable, ou le serveur ne propose pas encore cette fonction.',
                 invalid: 'Le serveur a refusé cette demande.',
@@ -801,6 +807,9 @@ export const fr: LanguageTranslation = {
                 same: 'Choisissez deux versions différentes.',
                 compare_failed:
                     'Ces versions ne peuvent pas être comparées : un des schémas est illisible.',
+                unauthorized: "Vous n'êtes pas identifié.",
+                forbidden:
+                    'Seul le responsable du projet peut créer une version nommée.',
                 unavailable:
                     'Une version est introuvable, ou le serveur ne propose pas encore cette fonction.',
                 invalid: 'Le serveur a refusé cette demande.',
