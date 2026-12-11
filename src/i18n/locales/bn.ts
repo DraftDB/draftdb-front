@@ -149,6 +149,7 @@ export const bn: LanguageTranslation = {
                     index_select_fields: 'ফিল্ড নির্বাচন করুন',
                     no_types_found: 'কোনো ধরন পাওয়া যায়নি',
                     field_name: 'নাম',
+                    field_name_empty: 'ফিল্ডের নাম খালি রাখা যাবে না',
                     field_type: 'ধরন',
                     field_actions: {
                         title: 'ফিল্ড কর্ম',

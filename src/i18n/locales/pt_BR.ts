@@ -149,6 +149,7 @@ export const pt_BR: LanguageTranslation = {
                     index_select_fields: 'Selecionar campos',
                     no_types_found: 'Nenhum tipo encontrado',
                     field_name: 'Nome',
+                    field_name_empty: 'O nome do campo não pode ficar vazio',
                     field_type: 'Tipo',
                     field_actions: {
                         title: 'Atributos do Campo',

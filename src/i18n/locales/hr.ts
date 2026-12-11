@@ -146,6 +146,7 @@ export const hr: LanguageTranslation = {
                     index_select_fields: 'Odaberi polja',
                     no_types_found: 'Nema pronađenih tipova',
                     field_name: 'Naziv',
+                    field_name_empty: 'Naziv polja ne može biti prazan',
                     field_type: 'Tip',
                     field_actions: {
                         title: 'Atributi polja',

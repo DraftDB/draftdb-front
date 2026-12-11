@@ -151,6 +151,7 @@ export const mr: LanguageTranslation = {
                     index_select_fields: 'फील्ड निवडा',
                     no_types_found: 'कोणतेही प्रकार सापडले नाहीत',
                     field_name: 'नाव',
+                    field_name_empty: 'फील्डचे नाव रिकामे असू शकत नाही',
                     field_type: 'प्रकार',
                     field_actions: {
                         title: 'फील्ड गुणधर्म',

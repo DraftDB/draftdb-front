@@ -147,6 +147,7 @@ export const uk: LanguageTranslation = {
                     index_select_fields: 'Виберіть поля',
                     no_types_found: 'Типи не знайдено',
                     field_name: 'Назва поля',
+                    field_name_empty: 'Назва поля не може бути порожньою',
                     field_type: 'Тип',
                     field_actions: {
                         title: 'Атрибути полів',

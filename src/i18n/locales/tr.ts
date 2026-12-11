@@ -148,6 +148,7 @@ export const tr: LanguageTranslation = {
                     index_select_fields: 'Alanları Seç',
                     no_types_found: 'Tür bulunamadı',
                     field_name: 'Ad',
+                    field_name_empty: 'Alan adı boş olamaz',
                     field_type: 'Tür',
                     field_actions: {
                         title: 'Alan Özellikleri',
