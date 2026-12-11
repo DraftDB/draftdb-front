@@ -52,8 +52,8 @@ Docker : `docker build -t draftdb . && docker run -p 8080:8080 draftdb` (nginx s
 - Tests dans des dossiers `__tests__/` à côté du code, fichiers `*.test.ts(x)`
 - Tout texte affiché passe par i18next (`useTranslation`) ; ajouter la clé au moins dans `en.ts`
 - Pre-commit husky : `npm run lint` doit passer ; CI (`.github/workflows/ci.yaml`)
-  sur PR et push vers `develop` et `main` : job `qualite` (lint, build, Vitest) et job `e2e` (Playwright sur Firefox,
-  contre le vrai back `DraftDB/draftdb-back` : `develop`, ou `main` pour une livraison vers `main`)
+  sur les PR vers `develop` et `main` : job `build` (lint, Vitest, build), job `docker` (image construite sans être
+  publiée) et job `e2e` (Playwright sur Firefox, contre le vrai back `DraftDB/draftdb-back` : `develop`, ou `main` pour une livraison vers `main`)
 
 ## Règles de travail
 - Toujours répondre en français.
