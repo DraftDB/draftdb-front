@@ -14,7 +14,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # faut que je prenne à partir d'une image fixe, et pas depuis la dernière version
+    runs-on: 'ubuntu-26.04'
 
     steps:
       - name: Checkout repository
@@ -41,7 +42,7 @@ jobs:
   # Vérifie que l'image Docker se construit encore (sans la publier),
   # pour qu'une PR ne casse pas la CD.
   docker:
-    runs-on: ubuntu-latest
+    runs-on: 'ubuntu-26.04'
 
     steps:
       - name: Checkout repository

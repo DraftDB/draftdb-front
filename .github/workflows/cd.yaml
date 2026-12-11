@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: 'ubuntu-26.04'
 
     steps:
       - name: Checkout repository
@@ -37,7 +37,7 @@ jobs:
 
   image:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: 'ubuntu-26.04'
     permissions:
       contents: read
       packages: write # publier sur ghcr.io avec le GITHUB_TOKEN
@@ -96,7 +96,7 @@ jobs:
   #
   # deploy:
   #   needs: image
-  #   runs-on: ubuntu-latest
+  #   runs-on: 'ubuntu-26.04'
   #   environment: production # permet d'exiger une validation manuelle
   #   steps:
   #     - name: Deploy over SSH
