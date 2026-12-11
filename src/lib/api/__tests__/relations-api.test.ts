@@ -21,6 +21,7 @@ import {
     orientRelationshipForServer,
     postRelation,
     toRelationBody,
+    uniqueRelationName,
 } from '../relations-api';
 
 const makeRelationship = (
@@ -556,5 +557,42 @@ describe('describeRelationDeleteApiError', () => {
         expect(isRelationNotFound(apiError(404))).toBe(true);
         expect(isRelationNotFound(apiError(403))).toBe(false);
         expect(isRelationNotFound(new Error('404'))).toBe(false);
+    });
+});
+
+describe('uniqueRelationName (RG-10)', () => {
+    it('garde un nom libre tel quel', () => {
+        expect(uniqueRelationName('users_id_fk', ['orders_id_fk'])).toBe(
+            'users_id_fk'
+        );
+    });
+
+    it('ajoute _2 à un nom déjà pris, puis _3', () => {
+        expect(uniqueRelationName('users_id_fk', ['users_id_fk'])).toBe(
+            'users_id_fk_2'
+        );
+        expect(
+            uniqueRelationName('users_id_fk', ['users_id_fk', 'users_id_fk_2'])
+        ).toBe('users_id_fk_3');
+    });
+
+    it('compare sans tenir compte de la casse, comme le serveur', () => {
+        expect(uniqueRelationName('users_id_fk', ['USERS_ID_FK'])).toBe(
+            'users_id_fk_2'
+        );
+    });
+
+    it('coupe la base pour que le nom suffixé tienne en 63 octets', () => {
+        const base = 'T'.repeat(70);
+        const first = uniqueRelationName(base, []);
+        expect(first).toBe('T'.repeat(63));
+
+        const second = uniqueRelationName(base, [first]);
+        expect(second).toBe(`${'T'.repeat(61)}_2`);
+        expect(new TextEncoder().encode(second).length).toBe(63);
+    });
+
+    it('limitRelationName accepte une limite plus courte', () => {
+        expect(limitRelationName('abcdef', 3)).toBe('abc');
     });
 });

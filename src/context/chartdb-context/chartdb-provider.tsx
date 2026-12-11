@@ -44,8 +44,8 @@ import {
     describeRelationApiError,
     describeRelationDeleteApiError,
     isRelationNotFound,
-    limitRelationName,
     postRelation,
+    uniqueRelationName,
     type PostRelationResponse,
 } from '@/lib/api/relations-api';
 import {
@@ -1675,9 +1675,16 @@ export const ChartDBProvider: React.FC<
                 const defaultName = `${sourceTableName}_${sourceFieldName}_fk`;
                 const relationship: DBRelationship = {
                     id: generateId(),
-                    // Le back refuse un nom de plus de 63 octets (RG-10).
+                    // Le back refuse un nom de plus de 63 octets ou déjà pris
+                    // dans le projet (RG-10) : une 2e relation qui part de la
+                    // même colonne aurait sinon le même nom par défaut.
                     name: apiMode
-                        ? limitRelationName(defaultName)
+                        ? uniqueRelationName(
+                              defaultName,
+                              relationships.map(
+                                  (relationship) => relationship.name
+                              )
+                          )
                         : defaultName,
                     sourceSchema: sourceTable?.schema,
                     sourceTableId,
@@ -1728,6 +1735,7 @@ export const ChartDBProvider: React.FC<
             [
                 addRelationship,
                 getTable,
+                relationships,
                 diagramId,
                 enqueuePatch,
                 notifyRelationError,

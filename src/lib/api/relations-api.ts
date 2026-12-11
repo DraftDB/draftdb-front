@@ -243,16 +243,39 @@ export const describeRelationApiError = (
  * espaces de bord laissés par la coupe sont retirés. Un nom déjà valide est
  * renvoyé tel quel.
  */
-export const limitRelationName = (name: string): string => {
+export const limitRelationName = (
+    name: string,
+    maxBytes: number = MAX_NAME_LENGTH
+): string => {
     const encoder = new TextEncoder();
     let bytes = 0;
     let result = '';
     for (const character of name) {
         bytes += encoder.encode(character).length;
-        if (bytes > MAX_NAME_LENGTH) {
+        if (bytes > maxBytes) {
             break;
         }
         result += character;
     }
     return result.trim();
+};
+
+/**
+ * Nom de relation libre dans le projet (RG-10 : unique sans tenir compte de la
+ * casse) et dans la limite de 63 octets. Le nom par défaut,
+ * `<table>_<colonne>_fk`, est le même pour deux relations qui partent de la
+ * même colonne : la deuxième reçoit `_2`, la suivante `_3`, etc. La base est
+ * coupée si besoin pour laisser la place au suffixe.
+ */
+export const uniqueRelationName = (
+    name: string,
+    existingNames: string[]
+): string => {
+    const taken = new Set(existingNames.map((n) => n.toLowerCase()));
+    let candidate = limitRelationName(name);
+    for (let index = 2; taken.has(candidate.toLowerCase()); index++) {
+        const suffix = `_${index}`;
+        candidate = `${limitRelationName(name, MAX_NAME_LENGTH - suffix.length)}${suffix}`;
+    }
+    return candidate;
 };

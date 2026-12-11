@@ -299,6 +299,50 @@ describe('createRelationship (mode API, CU 2.4)', () => {
         expect(result.current.relationships[0].name).toBe(sent.name);
     });
 
+    it('une 2e relation qui part de la même colonne reçoit un nom libre (RG-10)', async () => {
+        const { result } = setup([
+            makeTable(),
+            makeOrders(),
+            makeTable({
+                id: 'posts',
+                name: 'posts',
+                fields: [
+                    makeField({
+                        id: 'p_user',
+                        name: 'author_id',
+                        primaryKey: false,
+                        unique: false,
+                        nullable: true,
+                    }),
+                ],
+            }),
+        ]);
+
+        // Depuis users.id, vers orders.user_id puis vers posts.author_id.
+        await act(async () => {
+            await result.current.createRelationship({
+                sourceTableId: 'users',
+                sourceFieldId: 'f1',
+                targetTableId: 'orders',
+                targetFieldId: 'o_user',
+            });
+        });
+        await act(async () => {
+            await result.current.createRelationship({
+                sourceTableId: 'users',
+                sourceFieldId: 'f1',
+                targetTableId: 'posts',
+                targetFieldId: 'p_user',
+            });
+        });
+
+        const names = mocks.postRelation.mock.calls.map(
+            ([, sent]) => (sent as DBRelationship).name
+        );
+        expect(names).toEqual(['users_id_fk', 'users_id_fk_2']);
+        expect(result.current.relationships.map((r) => r.name)).toEqual(names);
+    });
+
     it('compte les octets pour couper un nom accentué', async () => {
         const { result } = setup([
             makeTable(),
