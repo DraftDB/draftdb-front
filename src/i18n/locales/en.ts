@@ -145,6 +145,7 @@ export const en = {
                     index_select_fields: 'Select fields',
                     no_types_found: 'No types found',
                     field_name: 'Name',
+                    field_name_empty: 'The field name cannot be empty',
                     field_type: 'Type',
                     field_actions: {
                         title: 'Field Attributes',

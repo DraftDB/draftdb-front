@@ -146,6 +146,7 @@ export const fr: LanguageTranslation = {
                     index_select_fields: 'Sélectionner des champs',
                     no_types_found: 'Aucun type trouvé',
                     field_name: 'Nom',
+                    field_name_empty: 'Le nom du champ ne peut pas être vide',
                     field_type: 'Type',
                     field_actions: {
                         title: 'Attributs du Champ',
