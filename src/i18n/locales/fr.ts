@@ -917,6 +917,16 @@ export const fr: LanguageTranslation = {
                 unknown:
                     "Une erreur inattendue s'est produite. Rien n'a été modifié.",
             },
+            relation_delete: {
+                title: 'Impossible de supprimer la relation',
+                unauthenticated:
+                    "Vous devez être connecté pour modifier le schéma. Rien n'a été modifié.",
+                forbidden:
+                    "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
+                network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unknown:
+                    "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
             projet: {
                 title: 'Impossible de créer le projet',
                 unauthenticated:

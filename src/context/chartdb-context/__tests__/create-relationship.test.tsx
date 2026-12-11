@@ -14,6 +14,7 @@ import type { PostRelationResponse } from '@/lib/api/relations-api';
 const mocks = vi.hoisted(() => ({
     isApiConfiguredMock: vi.fn(() => true),
     postRelation: vi.fn(),
+    deleteRelation: vi.fn(),
     patchTable: vi.fn(),
     toast: vi.fn(),
 }));
@@ -33,6 +34,7 @@ vi.mock('@/lib/api/tables-api', async (importOriginal) => ({
 vi.mock('@/lib/api/relations-api', async (importOriginal) => ({
     ...(await importOriginal<typeof RelationsApi>()),
     postRelation: mocks.postRelation,
+    deleteRelation: mocks.deleteRelation,
 }));
 vi.mock('@/components/toast/use-toast', () => ({ toast: mocks.toast }));
 // i18next n'est pas initialisé dans les tests : `t` renvoie la clé.
@@ -637,13 +639,17 @@ describe('createRelationship (mode API, CU 2.4)', () => {
             expect(result.current.relationships).toEqual([relationship]);
         });
 
-        it('retirer une relation reste local', async () => {
+        it('retirer une relation passe par sa propre route (DELETE), pas par POST', async () => {
             const { result } = setup();
             await act(async () => {
                 await result.current.createRelationship(ORDERS_TO_USERS);
             });
             const id = result.current.relationships[0].id;
             mocks.postRelation.mockClear();
+            mocks.deleteRelation.mockResolvedValue({
+                id_relation: id,
+                numero_sequence: 6,
+            });
 
             await act(async () => {
                 await result.current.removeRelationship(id);
@@ -651,6 +657,7 @@ describe('createRelationship (mode API, CU 2.4)', () => {
 
             expect(result.current.relationships).toHaveLength(0);
             expect(mocks.postRelation).not.toHaveBeenCalled();
+            expect(mocks.deleteRelation).toHaveBeenCalledWith(DIAGRAM_ID, id);
         });
     });
 });

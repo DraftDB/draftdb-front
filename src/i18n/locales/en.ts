@@ -892,6 +892,15 @@ export const en = {
                 network: 'The server is unreachable. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
             },
+            relation_delete: {
+                title: 'Could not delete the relationship',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
             projet: {
                 title: 'Unable to create the project',
                 unauthenticated:

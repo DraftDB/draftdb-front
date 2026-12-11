@@ -891,6 +891,16 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
 
             if (relationshipsToRemove.length > 0) {
                 removeRelationships(relationshipsToRemove);
+                if (isApiConfigured()) {
+                    // Mode API : l'arête ne disparaît qu'avec la relation, une
+                    // fois la suppression acceptée par le serveur (les arêtes
+                    // suivent la liste des relations). Refusée, elle reste.
+                    changesToApply = changesToApply.filter(
+                        (change) =>
+                            change.type !== 'remove' ||
+                            !relationshipsToRemove.includes(change.id)
+                    );
+                }
             }
 
             if (dependenciesToRemove.length > 0) {

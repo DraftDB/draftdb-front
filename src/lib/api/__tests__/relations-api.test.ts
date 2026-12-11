@@ -12,8 +12,11 @@ import { ApiError } from '../http-client';
 import { DatabaseType } from '@/lib/domain/database-type';
 import {
     areFieldTypesLinkable,
+    deleteRelation,
     describeRelationApiError,
+    describeRelationDeleteApiError,
     getRelationApiErrorKind,
+    isRelationNotFound,
     limitRelationName,
     orientRelationshipForServer,
     postRelation,
@@ -464,5 +467,94 @@ describe('areFieldTypesLinkable (CU 2.4)', () => {
         expect(
             areFieldTypesLinkable(integer, integer, DatabaseType.POSTGRESQL)
         ).toBe(true);
+    });
+});
+
+describe('deleteRelation', () => {
+    const fetchMock = vi.fn();
+
+    beforeEach(() => {
+        mockEnv.API_URL = 'http://api.test';
+        mockEnv.USER_ID = 'user-1';
+        localStorage.clear();
+        fetchMock.mockReset();
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('envoie un DELETE sur /api/projets/{id}/relations/{id_relation}, sans corps', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse({ id_relation: 'rel1', numero_sequence: 7 })
+        );
+
+        const response = await deleteRelation('diag-1', 'rel1');
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe('http://api.test/api/projets/diag-1/relations/rel1');
+        expect(init.method).toBe('DELETE');
+        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.body).toBeUndefined();
+        expect(response).toEqual({ id_relation: 'rel1', numero_sequence: 7 });
+    });
+
+    it("encode les identifiants du projet et de la relation dans l'URL", async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse({ id_relation: 'r/1', numero_sequence: 1 })
+        );
+
+        await deleteRelation('a/b c', 'r/1');
+
+        expect(fetchMock.mock.calls[0][0]).toBe(
+            'http://api.test/api/projets/a%2Fb%20c/relations/r%2F1'
+        );
+    });
+
+    it('rejette avec une ApiError portant le statut du serveur', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse(
+                { detail: 'Relation introuvable dans ce projet.' },
+                404
+            )
+        );
+
+        const error = await rejection(deleteRelation('diag-1', 'rel1'));
+
+        expect(error).toBeInstanceOf(ApiError);
+        expect(error.status).toBe(404);
+        expect(isRelationNotFound(error)).toBe(true);
+    });
+});
+
+describe('describeRelationDeleteApiError', () => {
+    const apiError = (status: number) =>
+        new ApiError({ status, message: `HTTP ${status}` });
+
+    it.each([
+        [0, 'network'],
+        [401, 'unauthenticated'],
+        [403, 'forbidden'],
+        [422, 'unknown'],
+        [500, 'unknown'],
+    ] as const)('statut %s : cas « %s »', (status, kind) => {
+        expect(describeRelationDeleteApiError(apiError(status))).toEqual({
+            kind,
+            titleKey: 'api_errors.relation_delete.title',
+            descriptionKey: `api_errors.relation_delete.${kind}`,
+        });
+    });
+
+    it("une erreur qui n'est pas une ApiError est « unknown »", () => {
+        expect(describeRelationDeleteApiError(new Error('x')).kind).toBe(
+            'unknown'
+        );
+    });
+
+    it("isRelationNotFound n'accepte que le 404", () => {
+        expect(isRelationNotFound(apiError(404))).toBe(true);
+        expect(isRelationNotFound(apiError(403))).toBe(false);
+        expect(isRelationNotFound(new Error('404'))).toBe(false);
     });
 });

@@ -124,6 +124,67 @@ export const postRelation = (
         { method: 'POST', body: toRelationBody(relationship), signal }
     );
 
+/** Réponse de DELETE /api/projets/{id}/relations/{id_relation}. */
+export interface DeleteRelationResponse {
+    id_relation: string;
+    numero_sequence: number;
+}
+
+/**
+ * DELETE /api/projets/{id}/relations/{id_relation} (suite du CU 2.4) : retire
+ * la relation du schéma du projet. Un seul appel, sans confirmation.
+ */
+export const deleteRelation = (
+    projetId: string,
+    relationId: string,
+    signal?: AbortSignal
+): Promise<DeleteRelationResponse> =>
+    apiRequest<DeleteRelationResponse>(
+        `/api/projets/${encodeURIComponent(projetId)}/relations/${encodeURIComponent(relationId)}`,
+        { method: 'DELETE', signal }
+    );
+
+/**
+ * 404 à la suppression : la relation n'est plus dans le schéma du serveur
+ * (déjà supprimée, ou masquée par la suppression de sa table). L'éditeur la
+ * retire alors aussi, sans message d'erreur.
+ */
+export const isRelationNotFound = (error: unknown): boolean =>
+    error instanceof ApiError && error.status === 404;
+
+export type RelationDeleteApiErrorKind =
+    | 'network'
+    | 'unauthenticated'
+    | 'forbidden'
+    | 'unknown';
+
+export interface RelationDeleteApiErrorDescription {
+    kind: RelationDeleteApiErrorKind;
+    titleKey: 'api_errors.relation_delete.title';
+    descriptionKey: `api_errors.relation_delete.${RelationDeleteApiErrorKind}`;
+}
+
+/** Cas d'erreur de la suppression, d'après le seul statut HTTP. */
+export const describeRelationDeleteApiError = (
+    error: unknown
+): RelationDeleteApiErrorDescription => {
+    let kind: RelationDeleteApiErrorKind = 'unknown';
+    if (error instanceof ApiError) {
+        if (error.status === 0) {
+            kind = 'network';
+        } else if (error.status === 401) {
+            kind = 'unauthenticated';
+        } else if (error.status === 403) {
+            kind = 'forbidden';
+        }
+    }
+    return {
+        kind,
+        titleKey: 'api_errors.relation_delete.title',
+        descriptionKey: `api_errors.relation_delete.${kind}`,
+    };
+};
+
 export type RelationApiErrorKind =
     | 'network'
     | 'unauthenticated'
