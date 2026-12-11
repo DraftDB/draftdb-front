@@ -40,7 +40,7 @@ import type {
     DiffKind,
 } from '@/lib/domain/diagram-diff';
 import { describeVersion, formatVersionDate } from '@/lib/domain/version-label';
-import { ReadonlyDiagram } from './readonly-diagram.tsx';
+import { ReadonlyDiagram } from './readonly-diagram';
 
 export interface CompareVersionsDialogProps {
     /** Même forme que les autres boîtes : l'état d'ouverture vient du DialogProvider. */
@@ -288,7 +288,7 @@ export const CompareVersionsDialog: React.FC<CompareVersionsDialogProps> = ({
                                             {sideText(side)}
                                         </span>
                                     </h3>
-                                    <div className="h-[300px]">
+                                    <div className="relative h-[300px] w-full">
                                         <ReadonlyDiagram
                                             diagram={side.diagram}
                                             errorText={t(

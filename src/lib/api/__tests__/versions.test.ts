@@ -4,11 +4,14 @@ import {
     createNamedVersion,
     parseCreatedVersion,
     resolveApiBase,
+    resolveUserId,
     sanitizeServerMessage,
 } from '../versions';
 import type { CreateVersionOptions } from '../versions';
 
 const PROJECT_ID = '00000000-0000-0000-0000-0000000000a1';
+const USER_ID = '00000000-0000-0000-0000-000000000001';
+const OTHER_USER_ID = '00000000-0000-0000-0000-000000000002';
 const PAYLOAD = { nom: 'Version 1', description: 'Première version' };
 const CREATED = {
     id_version: 'v-1',
@@ -37,6 +40,8 @@ function options(
 ): CreateVersionOptions {
     return {
         baseUrl: '/',
+        envUserId: USER_ID,
+        storage: null,
         currentOrigin: 'http://localhost:5173',
         fetchImpl,
         ...extra,
@@ -76,7 +81,7 @@ describe('createNamedVersion : succès', () => {
         expect(init.cache).toBe('no-store');
         expect(init.referrerPolicy).toBe('no-referrer');
         const headers = init.headers as Record<string, string>;
-        expect(headers['X-User-Id']).toBeUndefined();
+        expect(headers['X-User-Id']).toBe(USER_ID);
         expect(headers['Content-Type']).toBe('application/json');
         expect(JSON.parse(init.body as string)).toEqual(PAYLOAD);
 
@@ -136,7 +141,7 @@ describe("createNamedVersion : rien n'est envoyé si la préparation échoue", (
         }
     });
 
-    it("refuse une adresse d'API sur une autre origine (rien ne part vers un autre site)", async () => {
+    it("refuse une adresse d'API sur une autre origine (l'identité ne fuit pas)", async () => {
         for (const baseUrl of [
             'https://evil.example',
             '//evil.example',
@@ -159,6 +164,22 @@ describe("createNamedVersion : rien n'est envoyé si la préparation échoue", (
             expect(fetchImpl).toHaveBeenCalledTimes(0);
         }
     });
+
+    it("n'envoie rien sans identité valide", async () => {
+        const fetchImpl = vi.fn(async () => json(CREATED));
+        const error = await failure(
+            createNamedVersion(
+                PROJECT_ID,
+                PAYLOAD,
+                options(fetchImpl as unknown as typeof fetch, {
+                    envUserId: 'pas-un-uuid',
+                    storage: { getItem: () => 'x\r\nX-Admin: 1' },
+                })
+            )
+        );
+        expect(error.kind).toBe('unauthorized');
+        expect(fetchImpl).toHaveBeenCalledTimes(0);
+    });
 });
 
 describe('resolveApiBase', () => {
@@ -179,6 +200,29 @@ describe('resolveApiBase', () => {
     });
 });
 
+describe('resolveUserId', () => {
+    it('donne la priorité à la valeur du navigateur sur VITE_USER_ID', () => {
+        expect(resolveUserId(USER_ID, { getItem: () => OTHER_USER_ID })).toBe(
+            OTHER_USER_ID
+        );
+    });
+
+    it('retombe sur VITE_USER_ID si la valeur du navigateur est invalide', () => {
+        expect(
+            resolveUserId(USER_ID, { getItem: () => "n'importe quoi" })
+        ).toBe(USER_ID);
+    });
+
+    it('supporte un stockage qui lève une exception', () => {
+        const storage = {
+            getItem: () => {
+                throw new Error('SecurityError');
+            },
+        };
+        expect(resolveUserId(USER_ID, storage)).toBe(USER_ID);
+    });
+});
+
 describe('createNamedVersion : erreurs du serveur', () => {
     async function statusCase(response: Response, extra = {}) {
         const fetchImpl = vi.fn(async () => response);
@@ -193,12 +237,18 @@ describe('createNamedVersion : erreurs du serveur', () => {
         return error;
     }
 
-    it('401 et 403 : pas de traitement à part (ni identification ni rôles pour le moment)', async () => {
-        for (const status of [401, 403]) {
-            const error = await statusCase(json({ detail: 'refusé' }, status));
-            expect(error.kind).toBe('invalid');
-            expect(error.outcomeUncertain).toBe(false);
-        }
+    it('401 : identification refusée', async () => {
+        const error = await statusCase(
+            json({ detail: 'Utilisateur inconnu' }, 401)
+        );
+        expect(error.kind).toBe('unauthorized');
+        expect(error.outcomeUncertain).toBe(false);
+    });
+
+    it('403 : seul le responsable crée une version (RG-18)', async () => {
+        const error = await statusCase(json({ detail: 'interdit' }, 403));
+        expect(error.kind).toBe('forbidden');
+        expect(error.detail).toBeNull();
     });
 
     it('422 : reprend le message du serveur, nettoyé', async () => {

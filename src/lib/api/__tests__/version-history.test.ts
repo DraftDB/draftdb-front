@@ -13,6 +13,7 @@ import type { VersionRequestOptions } from '../version-http';
 const PROJECT_ID = '00000000-0000-0000-0000-0000000000a1';
 const VERSION_ID = '00000000-0000-0000-0000-0000000000b2';
 const OTHER_VERSION_ID = '00000000-0000-0000-0000-0000000000b3';
+const USER_ID = '00000000-0000-0000-0000-000000000001';
 
 const NAMED = {
     id_version: VERSION_ID,
@@ -53,6 +54,8 @@ function options(
 ): VersionRequestOptions {
     return {
         baseUrl: '/',
+        envUserId: USER_ID,
+        storage: null,
         currentOrigin: 'http://localhost:5173',
         fetchImpl,
         ...extra,
@@ -92,7 +95,7 @@ describe('listVersions', () => {
         expect(init.cache).toBe('no-store');
         expect(init.referrerPolicy).toBe('no-referrer');
         const headers = init.headers as Record<string, string>;
-        expect(headers['X-User-Id']).toBeUndefined();
+        expect(headers['X-User-Id']).toBe(USER_ID);
         expect(headers['Content-Type']).toBeUndefined();
 
         expect(versions.length).toBe(2);
@@ -149,10 +152,10 @@ describe('listVersions', () => {
         expect(fetchImpl).toHaveBeenCalledTimes(0);
     });
 
-    it('401, 403, 404 : 404 = indisponible, les autres = refus générique, sans résultat incertain', async () => {
+    it('401, 403, 404 : erreurs distinctes, sans résultat incertain', async () => {
         const expected: Array<[number, string]> = [
-            [401, 'invalid'],
-            [403, 'invalid'],
+            [401, 'unauthorized'],
+            [403, 'forbidden'],
             [404, 'unavailable'],
         ];
         for (const [status, kind] of expected) {
@@ -456,8 +459,8 @@ describe('fetchCurrentDiagram (CU 3.3)', () => {
 
     it('traduit 401, 403 et 404 comme les autres lectures', async () => {
         for (const [status, kind] of [
-            [401, 'invalid'],
-            [403, 'invalid'],
+            [401, 'unauthorized'],
+            [403, 'forbidden'],
             [404, 'unavailable'],
         ] as const) {
             const fetchImpl = vi.fn(async () => json({ detail: 'x' }, status));

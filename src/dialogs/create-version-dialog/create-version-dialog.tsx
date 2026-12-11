@@ -84,6 +84,10 @@ export const CreateVersionDialog: React.FC<CreateVersionDialogProps> = ({
     const apiErrorText = useCallback(
         (error: VersionApiError): string => {
             switch (error.kind) {
+                case 'unauthorized':
+                    return t('create_version_dialog.errors.unauthorized');
+                case 'forbidden':
+                    return t('create_version_dialog.errors.forbidden');
                 case 'unavailable':
                     return t('create_version_dialog.errors.unavailable');
                 case 'invalid':
