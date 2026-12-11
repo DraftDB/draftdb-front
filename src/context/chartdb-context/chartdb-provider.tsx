@@ -40,6 +40,7 @@ import {
 } from '@/lib/domain/table-name';
 import { isApiConfigured } from '@/lib/api/http-client';
 import {
+    defaultRelationName,
     deleteRelation,
     describeRelationApiError,
     describeRelationDeleteApiError,
@@ -1661,23 +1662,35 @@ export const ChartDBProvider: React.FC<
             }) => {
                 const apiMode = isApiConfigured();
                 const sourceTable = getTable(sourceTableId);
-                const sourceTableName = sourceTable?.name ?? '';
-
-                const sourceField = sourceTable?.fields.find(
-                    (field: { id: string }) => field.id === sourceFieldId
-                );
-
-                const sourceFieldName = sourceField?.name ?? '';
-
                 const targetTable = getTable(targetTableId);
-                const targetTableSchema = targetTable?.schema;
 
-                const defaultName = `${sourceTableName}_${sourceFieldName}_fk`;
+                // Nom par défaut : les deux bouts de la relation, clé étrangère
+                // d'abord (même format en mode local et en mode API).
+                const defaultName = defaultRelationName(
+                    {
+                        sourceTableId,
+                        sourceFieldId,
+                        targetTableId,
+                        targetFieldId,
+                        sourceCardinality: 'one',
+                        targetCardinality: 'one',
+                    },
+                    (tableId, fieldId) => {
+                        const table = getTable(tableId);
+                        if (fieldId === undefined) {
+                            return table?.name ?? '';
+                        }
+                        return (
+                            table?.fields.find(
+                                (field: { id: string }) => field.id === fieldId
+                            )?.name ?? ''
+                        );
+                    }
+                );
                 const relationship: DBRelationship = {
                     id: generateId(),
-                    // Le back refuse un nom de plus de 63 octets ou déjà pris
-                    // dans le projet (RG-10) : une 2e relation qui part de la
-                    // même colonne aurait sinon le même nom par défaut.
+                    // Le back refuse un nom déjà pris dans le projet (RG-10) :
+                    // une 2e relation entre les mêmes colonnes reçoit _2.
                     name: apiMode
                         ? uniqueRelationName(
                               defaultName,
@@ -1688,7 +1701,7 @@ export const ChartDBProvider: React.FC<
                         : defaultName,
                     sourceSchema: sourceTable?.schema,
                     sourceTableId,
-                    targetSchema: targetTableSchema,
+                    targetSchema: targetTable?.schema,
                     targetTableId,
                     sourceFieldId,
                     targetFieldId,

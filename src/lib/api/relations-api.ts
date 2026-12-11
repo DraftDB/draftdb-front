@@ -238,8 +238,7 @@ export const describeRelationApiError = (
 };
 
 /**
- * Nom d'une relation qui tient dans la limite du back (63 octets, RG-10) : le
- * nom par défaut de ChartDB, `<table>_<colonne>_fk`, peut la dépasser. Les
+ * Nom d'une relation qui tient dans la limite du back (63 octets, RG-10). Les
  * espaces de bord laissés par la coupe sont retirés. Un nom déjà valide est
  * renvoyé tel quel.
  */
@@ -260,12 +259,66 @@ export const limitRelationName = (
     return result.trim();
 };
 
+/** Empreinte courte (FNV-1a 32 bits, 8 caractères hexadécimaux) d'un texte. */
+const shortHash = (text: string): string => {
+    let hash = 0x811c9dc5;
+    for (const byte of new TextEncoder().encode(text)) {
+        hash ^= byte;
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return hash.toString(16).padStart(8, '0');
+};
+
+/**
+ * Nom par défaut d'une relation :
+ * `<table FK>_<colonne FK>_<table référencée>_<colonne référencée>_fk`, par
+ * exemple `commandes_client_id_clients_id_fk`. Les deux bouts y figurent : deux
+ * relations qui partent de la même colonne vers deux tables ont deux noms
+ * différents (le back ne contrôle que le nom, RG-10). Le sens est celui du
+ * serveur (orientRelationshipForServer) : la clé étrangère d'abord.
+ *
+ * Au-delà de 63 octets, le début est coupé et une empreinte du nom complet est
+ * ajoutée avant `_fk` : deux noms longs qui commencent pareil restent distincts.
+ */
+export const defaultRelationName = (
+    relationship: Pick<
+        DBRelationship,
+        | 'sourceTableId'
+        | 'sourceFieldId'
+        | 'targetTableId'
+        | 'targetFieldId'
+        | 'sourceCardinality'
+        | 'targetCardinality'
+    >,
+    getName: (tableId: string, fieldId?: string) => string
+): string => {
+    const oriented = orientRelationshipForServer(
+        relationship as DBRelationship
+    );
+    const base = [
+        getName(oriented.sourceTableId),
+        getName(oriented.sourceTableId, oriented.sourceFieldId),
+        getName(oriented.targetTableId),
+        getName(oriented.targetTableId, oriented.targetFieldId),
+    ].join('_');
+    const full = `${base}_fk`;
+    if (new TextEncoder().encode(full).length <= MAX_NAME_LENGTH) {
+        return full;
+    }
+    const suffix = `_${shortHash(full)}_fk`;
+    const cut = limitRelationName(
+        base,
+        MAX_NAME_LENGTH - suffix.length
+    ).replace(/_+$/, '');
+    return `${cut}${suffix}`;
+};
+
 /**
  * Nom de relation libre dans le projet (RG-10 : unique sans tenir compte de la
- * casse) et dans la limite de 63 octets. Le nom par défaut,
- * `<table>_<colonne>_fk`, est le même pour deux relations qui partent de la
- * même colonne : la deuxième reçoit `_2`, la suivante `_3`, etc. La base est
- * coupée si besoin pour laisser la place au suffixe.
+ * casse) et dans la limite de 63 octets. Deux relations entre les mêmes
+ * colonnes ont le même nom par défaut (defaultRelationName) : la deuxième
+ * reçoit `_2`, la suivante `_3`, etc. La base est coupée si besoin pour laisser
+ * la place au suffixe.
  */
 export const uniqueRelationName = (
     name: string,

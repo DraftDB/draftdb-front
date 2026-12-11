@@ -221,7 +221,9 @@ describe('createRelationship (mode API, CU 2.4)', () => {
         expect(projetId).toBe(DIAGRAM_ID);
         expect(sent).toMatchObject({
             ...ORDERS_TO_USERS,
-            name: 'orders_user_id_fk',
+            // one → one : la clé étrangère est du côté cible (users.id), en
+            // premier dans le nom, puis la colonne référencée.
+            name: 'users_id_orders_user_id_fk',
             sourceCardinality: 'one',
             targetCardinality: 'one',
             sourceSchema: 'public',
@@ -283,7 +285,7 @@ describe('createRelationship (mode API, CU 2.4)', () => {
         expect(addUndoAction).not.toHaveBeenCalled();
     });
 
-    it('un nom par défaut trop long est coupé à 63 octets', async () => {
+    it('un nom par défaut trop long est coupé à 63 octets, avec une empreinte avant _fk', async () => {
         const longName = 'T'.repeat(70);
         const { result } = setup([makeTable(), makeOrders({ name: longName })]);
 
@@ -295,7 +297,8 @@ describe('createRelationship (mode API, CU 2.4)', () => {
             string,
             DBRelationship,
         ];
-        expect(sent.name).toBe(`${'T'.repeat(63)}`);
+        expect(new TextEncoder().encode(sent.name).length).toBe(63);
+        expect(sent.name).toMatch(/^users_id_T+_[0-9a-f]{8}_fk$/);
         expect(result.current.relationships[0].name).toBe(sent.name);
     });
 
@@ -339,8 +342,31 @@ describe('createRelationship (mode API, CU 2.4)', () => {
         const names = mocks.postRelation.mock.calls.map(
             ([, sent]) => (sent as DBRelationship).name
         );
-        expect(names).toEqual(['users_id_fk', 'users_id_fk_2']);
+        // Les deux bouts sont dans le nom : plus de doublon refusé (RG-10).
+        expect(names).toEqual([
+            'orders_user_id_users_id_fk',
+            'posts_author_id_users_id_fk',
+        ]);
         expect(result.current.relationships.map((r) => r.name)).toEqual(names);
+    });
+
+    it('une 2e relation entre les mêmes colonnes reçoit _2', async () => {
+        const { result } = setup();
+
+        await act(async () => {
+            await result.current.createRelationship(ORDERS_TO_USERS);
+        });
+        await act(async () => {
+            await result.current.createRelationship(ORDERS_TO_USERS);
+        });
+
+        const names = mocks.postRelation.mock.calls.map(
+            ([, sent]) => (sent as DBRelationship).name
+        );
+        expect(names).toEqual([
+            'users_id_orders_user_id_fk',
+            'users_id_orders_user_id_fk_2',
+        ]);
     });
 
     it('compte les octets pour couper un nom accentué', async () => {
@@ -739,7 +765,19 @@ describe('createRelationship (mode local)', () => {
         );
     });
 
-    it('ne coupe pas le nom par défaut, comme dans ChartDB d’origine', async () => {
+    it('donne le même nom par défaut qu’en mode API', async () => {
+        const { result } = setup();
+
+        await act(async () => {
+            await result.current.createRelationship(ORDERS_TO_USERS);
+        });
+
+        expect(result.current.relationships[0].name).toBe(
+            'users_id_orders_user_id_fk'
+        );
+    });
+
+    it('coupe aussi un nom trop long à 63 octets, avec une empreinte', async () => {
         const longName = 'T'.repeat(70);
         const { result } = setup([makeTable(), makeOrders({ name: longName })]);
 
@@ -747,8 +785,8 @@ describe('createRelationship (mode local)', () => {
             await result.current.createRelationship(ORDERS_TO_USERS);
         });
 
-        expect(result.current.relationships[0].name).toBe(
-            `${longName}_user_id_fk`
+        expect(result.current.relationships[0].name).toMatch(
+            /^users_id_T+_[0-9a-f]{8}_fk$/
         );
     });
 

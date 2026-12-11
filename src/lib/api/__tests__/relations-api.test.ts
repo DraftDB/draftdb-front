@@ -12,6 +12,7 @@ import { ApiError } from '../http-client';
 import { DatabaseType } from '@/lib/domain/database-type';
 import {
     areFieldTypesLinkable,
+    defaultRelationName,
     deleteRelation,
     describeRelationApiError,
     describeRelationDeleteApiError,
@@ -594,5 +595,84 @@ describe('uniqueRelationName (RG-10)', () => {
 
     it('limitRelationName accepte une limite plus courte', () => {
         expect(limitRelationName('abcdef', 3)).toBe('abc');
+    });
+});
+
+describe('defaultRelationName', () => {
+    const names: Record<string, string> = {
+        commandes: 'commandes',
+        'commandes.c_client': 'client_id',
+        clients: 'clients',
+        'clients.cl_id': 'id',
+    };
+    const getName = (tableId: string, fieldId?: string) =>
+        names[fieldId ? `${tableId}.${fieldId}` : tableId] ?? '';
+
+    it('many → one : <table FK>_<colonne FK>_<table référencée>_<colonne référencée>_fk', () => {
+        expect(
+            defaultRelationName(
+                {
+                    sourceTableId: 'commandes',
+                    sourceFieldId: 'c_client',
+                    targetTableId: 'clients',
+                    targetFieldId: 'cl_id',
+                    sourceCardinality: 'many',
+                    targetCardinality: 'one',
+                },
+                getName
+            )
+        ).toBe('commandes_client_id_clients_id_fk');
+    });
+
+    it('one → one (défaut de l’éditeur) : la clé étrangère, côté cible, vient en premier', () => {
+        expect(
+            defaultRelationName(
+                {
+                    sourceTableId: 'clients',
+                    sourceFieldId: 'cl_id',
+                    targetTableId: 'commandes',
+                    targetFieldId: 'c_client',
+                    sourceCardinality: 'one',
+                    targetCardinality: 'one',
+                },
+                getName
+            )
+        ).toBe('commandes_client_id_clients_id_fk');
+    });
+
+    const longRelation = (targetTable: string) =>
+        defaultRelationName(
+            {
+                sourceTableId: 'src',
+                sourceFieldId: 'f',
+                targetTableId: targetTable,
+                targetFieldId: 'g',
+                sourceCardinality: 'many',
+                targetCardinality: 'one',
+            },
+            (tableId, fieldId) => (fieldId ? fieldId : tableId)
+        );
+
+    it('au-delà de 63 octets : coupé, avec une empreinte avant _fk', () => {
+        const name = longRelation(`${'t'.repeat(80)}_a`);
+        expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(63);
+        expect(name).toMatch(/^src_f_t+_[0-9a-f]{8}_fk$/);
+    });
+
+    it('deux noms longs qui commencent pareil restent distincts', () => {
+        const a = longRelation(`${'t'.repeat(80)}_a`);
+        const b = longRelation(`${'t'.repeat(80)}_b`);
+        expect(a).not.toBe(b);
+        expect(a.slice(0, 40)).toBe(b.slice(0, 40));
+    });
+
+    it('compte les octets d’un nom accentué', () => {
+        const name = longRelation('é'.repeat(40));
+        expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(63);
+        expect(name.endsWith('_fk')).toBe(true);
+    });
+
+    it('un nom court reste tel quel, sans empreinte', () => {
+        expect(longRelation('t')).toBe('src_f_t_g_fk');
     });
 });
