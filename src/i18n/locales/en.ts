@@ -807,6 +807,19 @@ export const en = {
             },
         },
 
+        projet_details: {
+            button: 'Project details',
+            title: 'Project details',
+            name: 'Name',
+            description: 'Description',
+            no_description: 'No description',
+            database_type: 'Database',
+            created_at: 'Created',
+            updated_at: 'Last modified',
+            tables: 'Tables',
+            relationships: 'Relationships',
+            identifier: 'Identifier',
+        },
         api_errors: {
             table: {
                 title: 'Unable to add the table',
