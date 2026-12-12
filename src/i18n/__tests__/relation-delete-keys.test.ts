@@ -14,6 +14,7 @@ const REQUIRED_KEYS = [
     'unauthenticated',
     'forbidden',
     'network',
+    'unavailable',
     'unknown',
 ];
 

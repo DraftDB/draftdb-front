@@ -924,6 +924,8 @@ export const fr: LanguageTranslation = {
                 forbidden:
                     "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
                 network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unavailable:
+                    "Le serveur ne permet pas encore de supprimer une relation. Rien n'a été modifié.",
                 unknown:
                     "Une erreur inattendue s'est produite. Rien n'a été modifié.",
             },

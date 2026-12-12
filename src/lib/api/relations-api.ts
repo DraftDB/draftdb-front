@@ -144,18 +144,50 @@ export const deleteRelation = (
         { method: 'DELETE', signal }
     );
 
+/** Motif renvoyé par FastAPI (Starlette) quand aucune route ne répond à l'URL. */
+const FASTAPI_ROUTE_NOT_FOUND = 'Not Found';
+
 /**
- * 404 à la suppression : la relation n'est plus dans le schéma du serveur
- * (déjà supprimée, ou masquée par la suppression de sa table). L'éditeur la
- * retire alors aussi, sans message d'erreur.
+ * La route de suppression n'existe pas sur ce serveur : rien n'a été supprimé.
+ *  - 405 : l'URL existe, mais pas pour DELETE ;
+ *  - 404 sans motif métier : réponse par défaut de FastAPI (`{"detail": "Not
+ *    Found"}`, back qui n'a pas encore la route) ou d'un proxy (corps non
+ *    JSON, sans `detail`).
+ */
+export const isRelationRouteMissing = (error: unknown): boolean => {
+    if (!(error instanceof ApiError)) {
+        return false;
+    }
+    if (error.status === 405) {
+        return true;
+    }
+    if (error.status !== 404) {
+        return false;
+    }
+    const motif = getServerMessage(error);
+    return motif === undefined || motif === FASTAPI_ROUTE_NOT_FOUND;
+};
+
+/**
+ * 404 avec un motif du back (relation introuvable dans ce projet) : la
+ * relation n'est plus dans le schéma du serveur (déjà supprimée, ou masquée
+ * par la suppression de sa table). L'éditeur la retire alors aussi, sans
+ * message d'erreur.
+ *
+ * Un 404 « route absente » (isRelationRouteMissing) n'en est pas un : sans
+ * cette distinction, un back qui n'a pas encore la route DELETE faisait
+ * retirer la relation en local seulement, et elle revenait au rechargement.
  */
 export const isRelationNotFound = (error: unknown): boolean =>
-    error instanceof ApiError && error.status === 404;
+    error instanceof ApiError &&
+    error.status === 404 &&
+    !isRelationRouteMissing(error);
 
 export type RelationDeleteApiErrorKind =
     | 'network'
     | 'unauthenticated'
     | 'forbidden'
+    | 'unavailable'
     | 'unknown';
 
 export interface RelationDeleteApiErrorDescription {
@@ -176,6 +208,8 @@ export const describeRelationDeleteApiError = (
             kind = 'unauthenticated';
         } else if (error.status === 403) {
             kind = 'forbidden';
+        } else if (isRelationRouteMissing(error)) {
+            kind = 'unavailable';
         }
     }
     return {

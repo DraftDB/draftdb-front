@@ -252,8 +252,14 @@ describe('removeRelationship (mode API)', () => {
         }
     );
 
-    it('404 : la relation est déjà absente du serveur, elle est retirée sans message', async () => {
-        mocks.deleteRelation.mockRejectedValue(apiError(404));
+    it('404 avec un motif du back : la relation est déjà absente du serveur, elle est retirée sans message', async () => {
+        mocks.deleteRelation.mockRejectedValue(
+            new ApiError({
+                status: 404,
+                message: 'Relation introuvable dans ce projet.',
+                details: { detail: 'Relation introuvable dans ce projet.' },
+            })
+        );
         const hook = setup();
 
         await act(() => hook.result.current.removeRelationship('rel'));
@@ -261,6 +267,42 @@ describe('removeRelationship (mode API)', () => {
         expect(relationIds(hook)).toEqual([]);
         expect(mocks.toast).not.toHaveBeenCalled();
     });
+
+    it.each([
+        [
+            '404 par défaut de FastAPI (back sans la route)',
+            new ApiError({
+                status: 404,
+                message: 'Not Found',
+                details: { detail: 'Not Found' },
+            }),
+        ],
+        ['404 sans corps JSON (proxy)', apiError(404)],
+        [
+            '405 (route sans DELETE)',
+            new ApiError({
+                status: 405,
+                message: 'Method Not Allowed',
+                details: { detail: 'Method Not Allowed' },
+            }),
+        ],
+    ])(
+        '%s : la relation reste, en local comme sur le serveur, avec un message',
+        async (_cas, error) => {
+            mocks.deleteRelation.mockRejectedValue(error);
+            const hook = setup();
+
+            await act(() => hook.result.current.removeRelationship('rel'));
+
+            expect(relationIds(hook)).toEqual(['rel']);
+            expect(storage.deleteRelationship).not.toHaveBeenCalled();
+            expect(mocks.toast).toHaveBeenCalledWith({
+                variant: 'destructive',
+                title: 'api_errors.relation_delete.title',
+                description: 'api_errors.relation_delete.unavailable',
+            });
+        }
+    );
 
     it('deux demandes pour la même relation (panneau puis canevas) : un seul DELETE', async () => {
         const reponse = deferred<{

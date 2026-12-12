@@ -18,6 +18,7 @@ import {
     describeRelationDeleteApiError,
     getRelationApiErrorKind,
     isRelationNotFound,
+    isRelationRouteMissing,
     limitRelationName,
     orientRelationshipForServer,
     postRelation,
@@ -554,10 +555,43 @@ describe('describeRelationDeleteApiError', () => {
         );
     });
 
-    it("isRelationNotFound n'accepte que le 404", () => {
-        expect(isRelationNotFound(apiError(404))).toBe(true);
+    // Erreur telle que buildError la construit à partir du corps reçu.
+    const withDetail = (status: number, detail: string) =>
+        new ApiError({ status, message: detail, details: { detail } });
+
+    it("isRelationNotFound n'accepte que le 404 avec un motif du back", () => {
+        expect(
+            isRelationNotFound(
+                withDetail(404, 'Relation introuvable dans ce projet.')
+            )
+        ).toBe(true);
         expect(isRelationNotFound(apiError(403))).toBe(false);
         expect(isRelationNotFound(new Error('404'))).toBe(false);
+    });
+
+    it.each([
+        [
+            '404 par défaut de FastAPI (route absente)',
+            withDetail(404, 'Not Found'),
+        ],
+        ['404 sans corps JSON (proxy)', apiError(404)],
+        ['405 (route sans DELETE)', withDetail(405, 'Method Not Allowed')],
+    ])('%s : route absente, pas une relation déjà supprimée', (_cas, error) => {
+        expect(isRelationRouteMissing(error)).toBe(true);
+        expect(isRelationNotFound(error)).toBe(false);
+        expect(describeRelationDeleteApiError(error).kind).toBe('unavailable');
+    });
+
+    it("un 404 avec un motif du back n'est pas une route absente", () => {
+        const error = withDetail(404, 'Relation introuvable dans ce projet.');
+        expect(isRelationRouteMissing(error)).toBe(false);
+        expect(describeRelationDeleteApiError(error).kind).toBe('unknown');
+    });
+
+    it('les autres statuts ne sont pas une route absente', () => {
+        expect(isRelationRouteMissing(apiError(403))).toBe(false);
+        expect(isRelationRouteMissing(apiError(500))).toBe(false);
+        expect(isRelationRouteMissing(new Error('404'))).toBe(false);
     });
 });
 

@@ -899,6 +899,8 @@ export const en = {
                 forbidden:
                     'Only a designer of the project can change the schema. Nothing was changed.',
                 network: 'The server is unreachable. Nothing was changed.',
+                unavailable:
+                    'The server cannot delete relationships yet. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
             },
             projet: {
