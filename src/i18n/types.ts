@@ -13,7 +13,8 @@ type OptionalTranslationKeys =
     | 'import_dump_dialog'
     | 'projet_conflict_dialog'
     | 'coherence_panel'
-    | 'create_version_dialog';
+    | 'create_version_dialog'
+    | 'projet_details';
 
 export type LanguageTranslation = Omit<typeof en, 'translation'> & {
     translation: Omit<EnTranslation, OptionalTranslationKeys> &

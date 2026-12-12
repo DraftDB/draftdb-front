@@ -9,6 +9,7 @@ import {
     toLocalDiagram,
 } from '@/lib/api/projets-api';
 import { isSameDiagramContent } from '@/lib/api/projet-diff';
+import { setProjetDescription } from '@/lib/api/projet-description';
 import type { ProjetConflictChoice } from '@/dialogs/projet-conflict-dialog/projet-conflict-dialog';
 
 export type OpenProjetResult =
@@ -76,6 +77,9 @@ export const openProjet = async (
     }
 
     setNumeroSequence(id, response.numero_sequence);
+    // Gardée même si l'utilisateur ouvre sa copie locale : la description
+    // n'est que dans le serveur, pas dans le Diagram de ChartDB.
+    setProjetDescription(id, response.description);
     const server = toLocalDiagram(response);
 
     if (local && !isSameDiagramContent(local, server)) {

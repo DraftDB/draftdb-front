@@ -823,6 +823,19 @@ export const fr: LanguageTranslation = {
             },
         },
 
+        projet_details: {
+            button: 'Détails du projet',
+            title: 'Détails du projet',
+            name: 'Nom',
+            description: 'Description',
+            no_description: 'Aucune description',
+            database_type: 'Base de données',
+            created_at: 'Créé le',
+            updated_at: 'Dernière modification',
+            tables: 'Tables',
+            relationships: 'Relations',
+            identifier: 'Identifiant',
+        },
         api_errors: {
             table: {
                 title: "Impossible d'ajouter la table",

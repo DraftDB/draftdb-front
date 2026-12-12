@@ -14,6 +14,8 @@ import {
     TooltipTrigger,
 } from '@/components/tooltip/tooltip';
 import { useDialog } from '@/hooks/use-dialog';
+import { useProjetDescription } from '@/hooks/use-projet-description';
+import { ProjetDetails } from './projet-details';
 
 export interface DiagramNameProps {}
 
@@ -26,6 +28,7 @@ export const DiagramName: React.FC<DiagramNameProps> = () => {
         React.useState(diagramName);
     const inputRef = React.useRef<HTMLInputElement>(null);
     const { openOpenDiagramDialog } = useDialog();
+    const description = useProjetDescription(currentDiagram.id);
 
     useEffect(() => {
         setEditedDiagramName(diagramName);
@@ -142,6 +145,16 @@ export const DiagramName: React.FC<DiagramNameProps> = () => {
                                     className="!size-3.5 text-slate-600 dark:text-slate-400"
                                 />
                             </Button>
+                            {description ? (
+                                <span
+                                    className="ml-2 hidden max-w-[220px] truncate text-xs text-muted-foreground lg:inline"
+                                    title={description}
+                                    data-testid="projet-description-excerpt"
+                                >
+                                    {description}
+                                </span>
+                            ) : null}
+                            <ProjetDetails description={description} />
                         </>
                     )}
                 </div>

@@ -5,6 +5,7 @@ import type { Diagram } from '@/lib/domain/diagram';
 import { ApiError } from '@/lib/api/http-client';
 import type { ProjetOuvertResponse } from '@/lib/api/projets-api';
 import { getNumeroSequence } from '@/lib/api/projets-api';
+import { getProjetDescription } from '@/lib/api/projet-description';
 import type { OpenProjetDeps } from '../open-projet';
 import { openProjet } from '../open-projet';
 
@@ -107,6 +108,46 @@ describe('openProjet', () => {
         expect(written.tables?.[0].id).toBe('t1');
         expect(written.createdAt).toBeInstanceOf(Date);
         expect(getNumeroSequence(ID)).toBe(5);
+    });
+
+    it('garde la description du projet reçue du serveur', async () => {
+        const deps = makeDeps({
+            fetchProjet: vi.fn().mockResolvedValue({
+                ...makeResponse(),
+                description: 'Ventes en ligne',
+            }),
+        });
+
+        await openProjet(ID, deps);
+
+        expect(getProjetDescription(ID)).toBe('Ventes en ligne');
+    });
+
+    it('efface une ancienne description si le serveur n’en renvoie plus', async () => {
+        localStorage.setItem(
+            `draftdb_projet_description:${ID}`,
+            'Ancienne description'
+        );
+
+        await openProjet(ID, makeDeps());
+
+        expect(getProjetDescription(ID)).toBeUndefined();
+    });
+
+    it('garde la description même si la copie locale est conservée', async () => {
+        const deps = makeDeps({
+            fetchProjet: vi.fn().mockResolvedValue({
+                ...makeResponse(),
+                description: 'Ventes en ligne',
+            }),
+            getLocalDiagram: vi.fn().mockResolvedValue(localDifferent()),
+            confirmOverwrite: vi.fn().mockResolvedValue('local'),
+        });
+
+        const result = await openProjet(ID, deps);
+
+        expect(result).toEqual({ kind: 'opened', source: 'local' });
+        expect(getProjetDescription(ID)).toBe('Ventes en ligne');
     });
 
     it('copie locale identique : mise à jour silencieuse', async () => {
