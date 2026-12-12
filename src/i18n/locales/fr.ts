@@ -146,6 +146,7 @@ export const fr: LanguageTranslation = {
                     index_select_fields: 'Sélectionner des champs',
                     no_types_found: 'Aucun type trouvé',
                     field_name: 'Nom',
+                    field_name_empty: 'Le nom du champ ne peut pas être vide',
                     field_type: 'Type',
                     field_actions: {
                         title: 'Attributs du Champ',
@@ -913,6 +914,18 @@ export const fr: LanguageTranslation = {
                 validation:
                     "La relation a été refusée par le serveur. Rien n'a été modifié.",
                 network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unknown:
+                    "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
+            relation_delete: {
+                title: 'Impossible de supprimer la relation',
+                unauthenticated:
+                    "Vous devez être connecté pour modifier le schéma. Rien n'a été modifié.",
+                forbidden:
+                    "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
+                network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unavailable:
+                    "Le serveur ne permet pas encore de supprimer une relation. Rien n'a été modifié.",
                 unknown:
                     "Une erreur inattendue s'est produite. Rien n'a été modifié.",
             },

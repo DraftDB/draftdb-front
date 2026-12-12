@@ -124,6 +124,101 @@ export const postRelation = (
         { method: 'POST', body: toRelationBody(relationship), signal }
     );
 
+/** Réponse de DELETE /api/projets/{id}/relations/{id_relation}. */
+export interface DeleteRelationResponse {
+    id_relation: string;
+    numero_sequence: number;
+}
+
+/**
+ * DELETE /api/projets/{id}/relations/{id_relation} (suite du CU 2.4) : retire
+ * la relation du schéma du projet. Un seul appel, sans confirmation.
+ */
+export const deleteRelation = (
+    projetId: string,
+    relationId: string,
+    signal?: AbortSignal
+): Promise<DeleteRelationResponse> =>
+    apiRequest<DeleteRelationResponse>(
+        `/api/projets/${encodeURIComponent(projetId)}/relations/${encodeURIComponent(relationId)}`,
+        { method: 'DELETE', signal }
+    );
+
+/** Motif renvoyé par FastAPI (Starlette) quand aucune route ne répond à l'URL. */
+const FASTAPI_ROUTE_NOT_FOUND = 'Not Found';
+
+/**
+ * La route de suppression n'existe pas sur ce serveur : rien n'a été supprimé.
+ *  - 405 : l'URL existe, mais pas pour DELETE ;
+ *  - 404 sans motif métier : réponse par défaut de FastAPI (`{"detail": "Not
+ *    Found"}`, back qui n'a pas encore la route) ou d'un proxy (corps non
+ *    JSON, sans `detail`).
+ */
+export const isRelationRouteMissing = (error: unknown): boolean => {
+    if (!(error instanceof ApiError)) {
+        return false;
+    }
+    if (error.status === 405) {
+        return true;
+    }
+    if (error.status !== 404) {
+        return false;
+    }
+    const motif = getServerMessage(error);
+    return motif === undefined || motif === FASTAPI_ROUTE_NOT_FOUND;
+};
+
+/**
+ * 404 avec un motif du back (relation introuvable dans ce projet) : la
+ * relation n'est plus dans le schéma du serveur (déjà supprimée, ou masquée
+ * par la suppression de sa table). L'éditeur la retire alors aussi, sans
+ * message d'erreur.
+ *
+ * Un 404 « route absente » (isRelationRouteMissing) n'en est pas un : sans
+ * cette distinction, un back qui n'a pas encore la route DELETE faisait
+ * retirer la relation en local seulement, et elle revenait au rechargement.
+ */
+export const isRelationNotFound = (error: unknown): boolean =>
+    error instanceof ApiError &&
+    error.status === 404 &&
+    !isRelationRouteMissing(error);
+
+export type RelationDeleteApiErrorKind =
+    | 'network'
+    | 'unauthenticated'
+    | 'forbidden'
+    | 'unavailable'
+    | 'unknown';
+
+export interface RelationDeleteApiErrorDescription {
+    kind: RelationDeleteApiErrorKind;
+    titleKey: 'api_errors.relation_delete.title';
+    descriptionKey: `api_errors.relation_delete.${RelationDeleteApiErrorKind}`;
+}
+
+/** Cas d'erreur de la suppression, d'après le seul statut HTTP. */
+export const describeRelationDeleteApiError = (
+    error: unknown
+): RelationDeleteApiErrorDescription => {
+    let kind: RelationDeleteApiErrorKind = 'unknown';
+    if (error instanceof ApiError) {
+        if (error.status === 0) {
+            kind = 'network';
+        } else if (error.status === 401) {
+            kind = 'unauthenticated';
+        } else if (error.status === 403) {
+            kind = 'forbidden';
+        } else if (isRelationRouteMissing(error)) {
+            kind = 'unavailable';
+        }
+    }
+    return {
+        kind,
+        titleKey: 'api_errors.relation_delete.title',
+        descriptionKey: `api_errors.relation_delete.${kind}`,
+    };
+};
+
 export type RelationApiErrorKind =
     | 'network'
     | 'unauthenticated'
@@ -177,21 +272,97 @@ export const describeRelationApiError = (
 };
 
 /**
- * Nom d'une relation qui tient dans la limite du back (63 octets, RG-10) : le
- * nom par défaut de ChartDB, `<table>_<colonne>_fk`, peut la dépasser. Les
+ * Nom d'une relation qui tient dans la limite du back (63 octets, RG-10). Les
  * espaces de bord laissés par la coupe sont retirés. Un nom déjà valide est
  * renvoyé tel quel.
  */
-export const limitRelationName = (name: string): string => {
+export const limitRelationName = (
+    name: string,
+    maxBytes: number = MAX_NAME_LENGTH
+): string => {
     const encoder = new TextEncoder();
     let bytes = 0;
     let result = '';
     for (const character of name) {
         bytes += encoder.encode(character).length;
-        if (bytes > MAX_NAME_LENGTH) {
+        if (bytes > maxBytes) {
             break;
         }
         result += character;
     }
     return result.trim();
+};
+
+/** Empreinte courte (FNV-1a 32 bits, 8 caractères hexadécimaux) d'un texte. */
+const shortHash = (text: string): string => {
+    let hash = 0x811c9dc5;
+    for (const byte of new TextEncoder().encode(text)) {
+        hash ^= byte;
+        hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return hash.toString(16).padStart(8, '0');
+};
+
+/**
+ * Nom par défaut d'une relation :
+ * `<table FK>_<colonne FK>_<table référencée>_<colonne référencée>_fk`, par
+ * exemple `commandes_client_id_clients_id_fk`. Les deux bouts y figurent : deux
+ * relations qui partent de la même colonne vers deux tables ont deux noms
+ * différents (le back ne contrôle que le nom, RG-10). Le sens est celui du
+ * serveur (orientRelationshipForServer) : la clé étrangère d'abord.
+ *
+ * Au-delà de 63 octets, le début est coupé et une empreinte du nom complet est
+ * ajoutée avant `_fk` : deux noms longs qui commencent pareil restent distincts.
+ */
+export const defaultRelationName = (
+    relationship: Pick<
+        DBRelationship,
+        | 'sourceTableId'
+        | 'sourceFieldId'
+        | 'targetTableId'
+        | 'targetFieldId'
+        | 'sourceCardinality'
+        | 'targetCardinality'
+    >,
+    getName: (tableId: string, fieldId?: string) => string
+): string => {
+    const oriented = orientRelationshipForServer(
+        relationship as DBRelationship
+    );
+    const base = [
+        getName(oriented.sourceTableId),
+        getName(oriented.sourceTableId, oriented.sourceFieldId),
+        getName(oriented.targetTableId),
+        getName(oriented.targetTableId, oriented.targetFieldId),
+    ].join('_');
+    const full = `${base}_fk`;
+    if (new TextEncoder().encode(full).length <= MAX_NAME_LENGTH) {
+        return full;
+    }
+    const suffix = `_${shortHash(full)}_fk`;
+    const cut = limitRelationName(
+        base,
+        MAX_NAME_LENGTH - suffix.length
+    ).replace(/_+$/, '');
+    return `${cut}${suffix}`;
+};
+
+/**
+ * Nom de relation libre dans le projet (RG-10 : unique sans tenir compte de la
+ * casse) et dans la limite de 63 octets. Deux relations entre les mêmes
+ * colonnes ont le même nom par défaut (defaultRelationName) : la deuxième
+ * reçoit `_2`, la suivante `_3`, etc. La base est coupée si besoin pour laisser
+ * la place au suffixe.
+ */
+export const uniqueRelationName = (
+    name: string,
+    existingNames: string[]
+): string => {
+    const taken = new Set(existingNames.map((n) => n.toLowerCase()));
+    let candidate = limitRelationName(name);
+    for (let index = 2; taken.has(candidate.toLowerCase()); index++) {
+        const suffix = `_${index}`;
+        candidate = `${limitRelationName(name, MAX_NAME_LENGTH - suffix.length)}${suffix}`;
+    }
+    return candidate;
 };

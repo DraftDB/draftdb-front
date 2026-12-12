@@ -149,6 +149,7 @@ export const ne: LanguageTranslation = {
                     index_select_fields: 'क्षेत्रहरू चयन गर्नुहोस्',
                     no_types_found: 'कुनै प्रकारहरू फेला परेनन्',
                     field_name: 'नाम',
+                    field_name_empty: 'फिल्डको नाम खाली हुन सक्दैन',
                     field_type: 'प्रकार',
                     field_actions: {
                         title: 'क्षेत्र विशेषताहरू',

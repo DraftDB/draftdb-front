@@ -91,7 +91,14 @@ export const useDiagramLoader = () => {
             const result = await openProjet(id, {
                 fetchProjet: (projetId, signal) =>
                     ouvrirProjet(projetId, { signal }),
-                getLocalDiagram: (projetId) => getDiagram(projetId),
+                // Tables et relations comprises : sans elles, la copie locale
+                // d'un projet non vide paraît toujours différente du serveur
+                // et le dialogue de conflit s'ouvre à chaque rechargement.
+                getLocalDiagram: (projetId) =>
+                    getDiagram(projetId, {
+                        includeTables: true,
+                        includeRelationships: true,
+                    }),
                 replaceDiagram: (diagram) => replaceDiagram({ diagram }),
                 confirmOverwrite: (name) => {
                     hideLoader();

@@ -148,6 +148,7 @@ export const id_ID: LanguageTranslation = {
                     index_select_fields: 'Pilih kolom',
                     no_types_found: 'Tidak ada tipe yang ditemukan',
                     field_name: 'Nama',
+                    field_name_empty: 'Nama kolom tidak boleh kosong',
                     field_type: 'Tipe',
                     field_actions: {
                         title: 'Atribut Kolom',

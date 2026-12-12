@@ -87,10 +87,8 @@ export const attendreCopieLocale = async (page: Page, nb: number) => {
 const DIALOGUE_CONFLIT = 'Votre copie locale diffère du serveur';
 
 /**
- * Recharge la page. DÉFAUT CONNU du front : tant que `getDiagram(id)` est appelé sans
- * `includeTables` (use-diagram-loader.tsx), tout projet qui contient une table déclenche à tort le
- * dialogue de conflit. On choisit alors la version du serveur ; quand le défaut sera corrigé, le
- * dialogue n'apparaîtra plus et cette fonction n'aura plus rien à faire.
+ * Recharge la page. Le dialogue de conflit ne s'ouvre que si la copie locale diffère vraiment du
+ * serveur (le projet a changé ailleurs) : on choisit alors la version du serveur. Sinon, rien à faire.
  */
 export const rouvrirProjet = async (page: Page) => {
     await page.reload();

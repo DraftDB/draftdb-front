@@ -151,6 +151,7 @@ export const ja: LanguageTranslation = {
                     index_select_fields: 'フィールドを選択',
                     no_types_found: 'タイプが見つかりません',
                     field_name: '名前',
+                    field_name_empty: 'フィールド名を空にすることはできません',
                     field_type: 'タイプ',
                     field_actions: {
                         title: 'フィールド属性',

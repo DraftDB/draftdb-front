@@ -149,6 +149,7 @@ export const hi: LanguageTranslation = {
                     index_select_fields: 'फ़ील्ड्स चुनें',
                     no_types_found: 'कोई प्रकार नहीं मिला',
                     field_name: 'नाम',
+                    field_name_empty: 'फ़ील्ड का नाम खाली नहीं हो सकता',
                     field_type: 'प्रकार',
                     field_actions: {
                         title: 'फ़ील्ड विशेषताएँ',
