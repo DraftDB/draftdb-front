@@ -148,6 +148,7 @@ export const ko_KR: LanguageTranslation = {
                     index_select_fields: '필드 선택',
                     no_types_found: '타입을 찾을 수 없습니다.',
                     field_name: '이름',
+                    field_name_empty: '필드 이름은 비워 둘 수 없습니다',
                     field_type: '타입',
                     field_actions: {
                         title: '필드 속성',

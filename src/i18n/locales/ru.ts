@@ -146,6 +146,7 @@ export const ru: LanguageTranslation = {
                     index_select_fields: 'Выберите поля',
                     no_types_found: 'Типы не найдены',
                     field_name: 'Имя',
+                    field_name_empty: 'Имя поля не может быть пустым',
                     field_type: 'Тип',
                     field_actions: {
                         title: 'Атрибуты поля',

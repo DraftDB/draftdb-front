@@ -52,16 +52,11 @@ test.describe('Tables d’un projet', () => {
         ).toBeVisible();
     });
 
-    // DÉFAUT CONNU : `getDiagram` est appelé sans `includeTables` dans use-diagram-loader.tsx, donc la
-    // copie locale est comparée sans ses tables. Ce test décrit le comportement attendu ; il est marqué
-    // « échec attendu ». Dès que le défaut est corrigé, Playwright signale qu'il passe : retirer test.fail.
+    // Non-régression : la copie locale est comparée au serveur avec ses tables et ses relations
+    // (use-diagram-loader.tsx). Un projet non modifié ne doit pas ouvrir le dialogue de conflit.
     test('rouvrir un projet non modifié ne propose pas de choix de version', async ({
         page,
     }) => {
-        test.fail(
-            true,
-            'Faux conflit « copie locale diffère du serveur » dès qu’un projet a une table'
-        );
         await creerProjet(page);
         await ajouterTable(page, 'commandes');
         await attendreCopieLocale(page, 1);

@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { useChartDB } from './use-chartdb';
 import { useRemoveField } from './use-remove-field';
 import { useDebounce } from './use-debounce-v2';
+import { useTranslation } from 'react-i18next';
+import { toast } from '@/components/toast/use-toast';
 import type { DatabaseType, DBField, DBTable } from '@/lib/domain';
 import type {
     SelectBoxOption,
@@ -77,6 +79,7 @@ export const useUpdateTableField = (
     field: DBField,
     customUpdateField?: (attrs: Partial<DBField>) => void
 ) => {
+    const { t } = useTranslation();
     const {
         databaseType,
         customTypes,
@@ -315,6 +318,11 @@ export const useUpdateTableField = (
     const debouncedNameUpdate = useDebounce(
         useCallback(
             async (value: string) => {
+                // Nom vide : accepté pendant la saisie, jamais envoyé. Il n'est
+                // vérifié qu'à la fin de la saisie (handleNameCommit).
+                if (value.trim() === '') {
+                    return;
+                }
                 if (value.trim() !== field.name) {
                     await updateField(table.id, field.id, { name: value });
                     await resyncAfterUpdate({ name: value });
@@ -420,6 +428,24 @@ export const useUpdateTableField = (
         [debouncedNameUpdate]
     );
 
+    /**
+     * Fin de la saisie du nom (perte du focus ou Entrée). Un nom resté vide est
+     * refusé : le champ reprend le nom enregistré et un message l'indique.
+     */
+    const handleNameCommit = useCallback(() => {
+        if (typedNameRef.current.trim() !== '') {
+            return;
+        }
+        const savedName = latestFieldRef.current.name;
+        lastFieldNameRef.current = savedName;
+        typedNameRef.current = savedName;
+        setLocalFieldName(savedName);
+        toast({
+            variant: 'destructive',
+            title: t('side_panel.tables_section.table.field_name_empty'),
+        });
+    }, [t]);
+
     // Utility function to generate field suffix for display
     const generateFieldSuffix = useCallback(
         (typeId?: string) => {
@@ -448,6 +474,7 @@ export const useUpdateTableField = (
         handlePrimaryKeyToggle,
         handleNullableToggle,
         handleNameChange,
+        handleNameCommit,
         generateFieldSuffix,
         primaryKeyCount,
         fieldName: localFieldName,

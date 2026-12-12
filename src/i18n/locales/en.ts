@@ -145,6 +145,7 @@ export const en = {
                     index_select_fields: 'Select fields',
                     no_types_found: 'No types found',
                     field_name: 'Name',
+                    field_name_empty: 'The field name cannot be empty',
                     field_type: 'Type',
                     field_actions: {
                         title: 'Field Attributes',
@@ -902,6 +903,17 @@ export const en = {
                 validation:
                     'The relationship was refused by the server. Nothing was changed.',
                 network: 'The server is unreachable. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
+            relation_delete: {
+                title: 'Could not delete the relationship',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unavailable:
+                    'The server cannot delete relationships yet. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
             },
             projet: {

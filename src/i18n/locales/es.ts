@@ -147,6 +147,8 @@ export const es: LanguageTranslation = {
                     add_check: 'Agregar verificación',
                     index_select_fields: 'Seleccionar campos',
                     field_name: 'Nombre',
+                    field_name_empty:
+                        'El nombre del campo no puede estar vacío',
                     field_type: 'Tipo',
                     no_types_found: 'No se encontraron tipos',
                     field_actions: {

@@ -148,6 +148,7 @@ export const ar: LanguageTranslation = {
                     index_select_fields: 'حدد الحقول',
                     no_types_found: 'لا يوجد أنواع',
                     field_name: 'الإسم',
+                    field_name_empty: 'لا يمكن أن يكون اسم الحقل فارغًا',
                     field_type: 'النوع',
                     field_actions: {
                         title: 'خصائص الحقل',

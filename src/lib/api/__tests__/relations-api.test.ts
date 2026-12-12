@@ -12,12 +12,18 @@ import { ApiError } from '../http-client';
 import { DatabaseType } from '@/lib/domain/database-type';
 import {
     areFieldTypesLinkable,
+    defaultRelationName,
+    deleteRelation,
     describeRelationApiError,
+    describeRelationDeleteApiError,
     getRelationApiErrorKind,
+    isRelationNotFound,
+    isRelationRouteMissing,
     limitRelationName,
     orientRelationshipForServer,
     postRelation,
     toRelationBody,
+    uniqueRelationName,
 } from '../relations-api';
 
 const makeRelationship = (
@@ -464,5 +470,243 @@ describe('areFieldTypesLinkable (CU 2.4)', () => {
         expect(
             areFieldTypesLinkable(integer, integer, DatabaseType.POSTGRESQL)
         ).toBe(true);
+    });
+});
+
+describe('deleteRelation', () => {
+    const fetchMock = vi.fn();
+
+    beforeEach(() => {
+        mockEnv.API_URL = 'http://api.test';
+        mockEnv.USER_ID = 'user-1';
+        localStorage.clear();
+        fetchMock.mockReset();
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('envoie un DELETE sur /api/projets/{id}/relations/{id_relation}, sans corps', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse({ id_relation: 'rel1', numero_sequence: 7 })
+        );
+
+        const response = await deleteRelation('diag-1', 'rel1');
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe('http://api.test/api/projets/diag-1/relations/rel1');
+        expect(init.method).toBe('DELETE');
+        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.body).toBeUndefined();
+        expect(response).toEqual({ id_relation: 'rel1', numero_sequence: 7 });
+    });
+
+    it("encode les identifiants du projet et de la relation dans l'URL", async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse({ id_relation: 'r/1', numero_sequence: 1 })
+        );
+
+        await deleteRelation('a/b c', 'r/1');
+
+        expect(fetchMock.mock.calls[0][0]).toBe(
+            'http://api.test/api/projets/a%2Fb%20c/relations/r%2F1'
+        );
+    });
+
+    it('rejette avec une ApiError portant le statut du serveur', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse(
+                { detail: 'Relation introuvable dans ce projet.' },
+                404
+            )
+        );
+
+        const error = await rejection(deleteRelation('diag-1', 'rel1'));
+
+        expect(error).toBeInstanceOf(ApiError);
+        expect(error.status).toBe(404);
+        expect(isRelationNotFound(error)).toBe(true);
+    });
+});
+
+describe('describeRelationDeleteApiError', () => {
+    const apiError = (status: number) =>
+        new ApiError({ status, message: `HTTP ${status}` });
+
+    it.each([
+        [0, 'network'],
+        [401, 'unauthenticated'],
+        [403, 'forbidden'],
+        [422, 'unknown'],
+        [500, 'unknown'],
+    ] as const)('statut %s : cas « %s »', (status, kind) => {
+        expect(describeRelationDeleteApiError(apiError(status))).toEqual({
+            kind,
+            titleKey: 'api_errors.relation_delete.title',
+            descriptionKey: `api_errors.relation_delete.${kind}`,
+        });
+    });
+
+    it("une erreur qui n'est pas une ApiError est « unknown »", () => {
+        expect(describeRelationDeleteApiError(new Error('x')).kind).toBe(
+            'unknown'
+        );
+    });
+
+    // Erreur telle que buildError la construit à partir du corps reçu.
+    const withDetail = (status: number, detail: string) =>
+        new ApiError({ status, message: detail, details: { detail } });
+
+    it("isRelationNotFound n'accepte que le 404 avec un motif du back", () => {
+        expect(
+            isRelationNotFound(
+                withDetail(404, 'Relation introuvable dans ce projet.')
+            )
+        ).toBe(true);
+        expect(isRelationNotFound(apiError(403))).toBe(false);
+        expect(isRelationNotFound(new Error('404'))).toBe(false);
+    });
+
+    it.each([
+        [
+            '404 par défaut de FastAPI (route absente)',
+            withDetail(404, 'Not Found'),
+        ],
+        ['404 sans corps JSON (proxy)', apiError(404)],
+        ['405 (route sans DELETE)', withDetail(405, 'Method Not Allowed')],
+    ])('%s : route absente, pas une relation déjà supprimée', (_cas, error) => {
+        expect(isRelationRouteMissing(error)).toBe(true);
+        expect(isRelationNotFound(error)).toBe(false);
+        expect(describeRelationDeleteApiError(error).kind).toBe('unavailable');
+    });
+
+    it("un 404 avec un motif du back n'est pas une route absente", () => {
+        const error = withDetail(404, 'Relation introuvable dans ce projet.');
+        expect(isRelationRouteMissing(error)).toBe(false);
+        expect(describeRelationDeleteApiError(error).kind).toBe('unknown');
+    });
+
+    it('les autres statuts ne sont pas une route absente', () => {
+        expect(isRelationRouteMissing(apiError(403))).toBe(false);
+        expect(isRelationRouteMissing(apiError(500))).toBe(false);
+        expect(isRelationRouteMissing(new Error('404'))).toBe(false);
+    });
+});
+
+describe('uniqueRelationName (RG-10)', () => {
+    it('garde un nom libre tel quel', () => {
+        expect(uniqueRelationName('users_id_fk', ['orders_id_fk'])).toBe(
+            'users_id_fk'
+        );
+    });
+
+    it('ajoute _2 à un nom déjà pris, puis _3', () => {
+        expect(uniqueRelationName('users_id_fk', ['users_id_fk'])).toBe(
+            'users_id_fk_2'
+        );
+        expect(
+            uniqueRelationName('users_id_fk', ['users_id_fk', 'users_id_fk_2'])
+        ).toBe('users_id_fk_3');
+    });
+
+    it('compare sans tenir compte de la casse, comme le serveur', () => {
+        expect(uniqueRelationName('users_id_fk', ['USERS_ID_FK'])).toBe(
+            'users_id_fk_2'
+        );
+    });
+
+    it('coupe la base pour que le nom suffixé tienne en 63 octets', () => {
+        const base = 'T'.repeat(70);
+        const first = uniqueRelationName(base, []);
+        expect(first).toBe('T'.repeat(63));
+
+        const second = uniqueRelationName(base, [first]);
+        expect(second).toBe(`${'T'.repeat(61)}_2`);
+        expect(new TextEncoder().encode(second).length).toBe(63);
+    });
+
+    it('limitRelationName accepte une limite plus courte', () => {
+        expect(limitRelationName('abcdef', 3)).toBe('abc');
+    });
+});
+
+describe('defaultRelationName', () => {
+    const names: Record<string, string> = {
+        commandes: 'commandes',
+        'commandes.c_client': 'client_id',
+        clients: 'clients',
+        'clients.cl_id': 'id',
+    };
+    const getName = (tableId: string, fieldId?: string) =>
+        names[fieldId ? `${tableId}.${fieldId}` : tableId] ?? '';
+
+    it('many → one : <table FK>_<colonne FK>_<table référencée>_<colonne référencée>_fk', () => {
+        expect(
+            defaultRelationName(
+                {
+                    sourceTableId: 'commandes',
+                    sourceFieldId: 'c_client',
+                    targetTableId: 'clients',
+                    targetFieldId: 'cl_id',
+                    sourceCardinality: 'many',
+                    targetCardinality: 'one',
+                },
+                getName
+            )
+        ).toBe('commandes_client_id_clients_id_fk');
+    });
+
+    it('one → one (défaut de l’éditeur) : la clé étrangère, côté cible, vient en premier', () => {
+        expect(
+            defaultRelationName(
+                {
+                    sourceTableId: 'clients',
+                    sourceFieldId: 'cl_id',
+                    targetTableId: 'commandes',
+                    targetFieldId: 'c_client',
+                    sourceCardinality: 'one',
+                    targetCardinality: 'one',
+                },
+                getName
+            )
+        ).toBe('commandes_client_id_clients_id_fk');
+    });
+
+    const longRelation = (targetTable: string) =>
+        defaultRelationName(
+            {
+                sourceTableId: 'src',
+                sourceFieldId: 'f',
+                targetTableId: targetTable,
+                targetFieldId: 'g',
+                sourceCardinality: 'many',
+                targetCardinality: 'one',
+            },
+            (tableId, fieldId) => (fieldId ? fieldId : tableId)
+        );
+
+    it('au-delà de 63 octets : coupé, avec une empreinte avant _fk', () => {
+        const name = longRelation(`${'t'.repeat(80)}_a`);
+        expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(63);
+        expect(name).toMatch(/^src_f_t+_[0-9a-f]{8}_fk$/);
+    });
+
+    it('deux noms longs qui commencent pareil restent distincts', () => {
+        const a = longRelation(`${'t'.repeat(80)}_a`);
+        const b = longRelation(`${'t'.repeat(80)}_b`);
+        expect(a).not.toBe(b);
+        expect(a.slice(0, 40)).toBe(b.slice(0, 40));
+    });
+
+    it('compte les octets d’un nom accentué', () => {
+        const name = longRelation('é'.repeat(40));
+        expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(63);
+        expect(name.endsWith('_fk')).toBe(true);
+    });
+
+    it('un nom court reste tel quel, sans empreinte', () => {
+        expect(longRelation('t')).toBe('src_f_t_g_fk');
     });
 });

@@ -145,6 +145,7 @@ export const zh_CN: LanguageTranslation = {
                     index_select_fields: '选择字段',
                     no_types_found: '未找到类型',
                     field_name: '名称',
+                    field_name_empty: '字段名称不能为空',
                     field_type: '类型',
                     field_actions: {
                         title: '字段属性',

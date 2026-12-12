@@ -150,6 +150,7 @@ export const gu: LanguageTranslation = {
                     index_select_fields: 'ફીલ્ડ્સ પસંદ કરો',
                     no_types_found: 'કોઈ પ્રકાર મળ્યા નથી',
                     field_name: 'નામ',
+                    field_name_empty: 'ફીલ્ડનું નામ ખાલી રાખી શકાતું નથી',
                     field_type: 'પ્રકાર',
                     field_actions: {
                         title: 'ફીલ્ડ લક્ષણો',

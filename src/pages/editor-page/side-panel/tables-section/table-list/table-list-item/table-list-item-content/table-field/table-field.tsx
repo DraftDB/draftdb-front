@@ -45,6 +45,7 @@ export const TableField: React.FC<TableFieldProps> = ({
         handlePrimaryKeyToggle,
         handleNullableToggle,
         handleNameChange,
+        handleNameCommit,
         generateFieldSuffix,
         fieldName,
         nullable,
@@ -92,6 +93,12 @@ export const TableField: React.FC<TableFieldProps> = ({
                                 onChange={(e) =>
                                     handleNameChange(e.target.value)
                                 }
+                                onBlur={handleNameCommit}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.currentTarget.blur();
+                                    }
+                                }}
                                 readOnly={readonly}
                             />
                         </TooltipTrigger>

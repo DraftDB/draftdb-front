@@ -148,6 +148,7 @@ export const vi: LanguageTranslation = {
                     index_select_fields: 'Chọn trường',
                     no_types_found: 'Không tìm thấy',
                     field_name: 'Tên trường',
+                    field_name_empty: 'Tên trường không được để trống',
                     field_type: 'Loại trường',
                     field_actions: {
                         title: 'Thuộc tính trường',

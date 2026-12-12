@@ -149,6 +149,7 @@ export const de: LanguageTranslation = {
                     index_select_fields: 'Felder auswählen',
                     no_types_found: 'Keine Datentypen gefunden',
                     field_name: 'Name',
+                    field_name_empty: 'Der Feldname darf nicht leer sein',
                     field_type: 'Datentyp',
                     field_actions: {
                         title: 'Feldattribute',

@@ -33,6 +33,7 @@ export const TableEditModeField: React.FC<TableEditModeFieldProps> = React.memo(
             handlePrimaryKeyToggle,
             handleNullableToggle,
             handleNameChange,
+            handleNameCommit,
             generateFieldSuffix,
             fieldName,
             nullable,
@@ -86,6 +87,12 @@ export const TableEditModeField: React.FC<TableEditModeFieldProps> = React.memo(
                                     onChange={(e) =>
                                         handleNameChange(e.target.value)
                                     }
+                                    onBlur={handleNameCommit}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') {
+                                            e.currentTarget.blur();
+                                        }
+                                    }}
                                     autoFocus={focused}
                                 />
                             </TooltipTrigger>

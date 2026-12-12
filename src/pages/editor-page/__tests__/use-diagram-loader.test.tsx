@@ -159,6 +159,23 @@ describe('useDiagramLoader', () => {
         expect(mocks.toast).not.toHaveBeenCalled();
     });
 
+    it('lit la copie locale avec ses tables et ses relations, pour la comparer au serveur', async () => {
+        fetchMock.mockResolvedValue(json(serverBody));
+
+        renderAt(`/diagrams/${ID}`);
+
+        await waitFor(() =>
+            expect(screen.getByTestId('diagram').textContent).toBe(ID)
+        );
+        expect(mocks.getDiagram).toHaveBeenCalledWith(
+            ID,
+            expect.objectContaining({
+                includeTables: true,
+                includeRelationships: true,
+            })
+        );
+    });
+
     it.each([
         [401, 'title_unauthenticated'],
         [403, 'title_forbidden'],

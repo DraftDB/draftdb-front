@@ -145,6 +145,7 @@ export const zh_TW: LanguageTranslation = {
                     index_select_fields: '選擇欄位',
                     no_types_found: '未找到類型',
                     field_name: '名稱',
+                    field_name_empty: '欄位名稱不能為空',
                     field_type: '類型',
                     field_actions: {
                         title: '欄位屬性',

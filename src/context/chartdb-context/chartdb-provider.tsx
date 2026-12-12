@@ -40,9 +40,13 @@ import {
 } from '@/lib/domain/table-name';
 import { isApiConfigured } from '@/lib/api/http-client';
 import {
+    defaultRelationName,
+    deleteRelation,
     describeRelationApiError,
-    limitRelationName,
+    describeRelationDeleteApiError,
+    isRelationNotFound,
     postRelation,
+    uniqueRelationName,
     type PostRelationResponse,
 } from '@/lib/api/relations-api';
 import {
@@ -1658,27 +1662,46 @@ export const ChartDBProvider: React.FC<
             }) => {
                 const apiMode = isApiConfigured();
                 const sourceTable = getTable(sourceTableId);
-                const sourceTableName = sourceTable?.name ?? '';
-
-                const sourceField = sourceTable?.fields.find(
-                    (field: { id: string }) => field.id === sourceFieldId
-                );
-
-                const sourceFieldName = sourceField?.name ?? '';
-
                 const targetTable = getTable(targetTableId);
-                const targetTableSchema = targetTable?.schema;
 
-                const defaultName = `${sourceTableName}_${sourceFieldName}_fk`;
+                // Nom par défaut : les deux bouts de la relation, clé étrangère
+                // d'abord (même format en mode local et en mode API).
+                const defaultName = defaultRelationName(
+                    {
+                        sourceTableId,
+                        sourceFieldId,
+                        targetTableId,
+                        targetFieldId,
+                        sourceCardinality: 'one',
+                        targetCardinality: 'one',
+                    },
+                    (tableId, fieldId) => {
+                        const table = getTable(tableId);
+                        if (fieldId === undefined) {
+                            return table?.name ?? '';
+                        }
+                        return (
+                            table?.fields.find(
+                                (field: { id: string }) => field.id === fieldId
+                            )?.name ?? ''
+                        );
+                    }
+                );
                 const relationship: DBRelationship = {
                     id: generateId(),
-                    // Le back refuse un nom de plus de 63 octets (RG-10).
+                    // Le back refuse un nom déjà pris dans le projet (RG-10) :
+                    // une 2e relation entre les mêmes colonnes reçoit _2.
                     name: apiMode
-                        ? limitRelationName(defaultName)
+                        ? uniqueRelationName(
+                              defaultName,
+                              relationships.map(
+                                  (relationship) => relationship.name
+                              )
+                          )
                         : defaultName,
                     sourceSchema: sourceTable?.schema,
                     sourceTableId,
-                    targetSchema: targetTableSchema,
+                    targetSchema: targetTable?.schema,
                     targetTableId,
                     sourceFieldId,
                     targetFieldId,
@@ -1709,7 +1732,7 @@ export const ChartDBProvider: React.FC<
                         return null;
                     }
 
-                    // Pas d'annulation : aucune route ne retire une relation.
+                    // Pas d'annulation, comme les autres écritures du mode API.
                     await addRelationship(relationship, {
                         updateHistory: false,
                     });
@@ -1725,6 +1748,7 @@ export const ChartDBProvider: React.FC<
             [
                 addRelationship,
                 getTable,
+                relationships,
                 diagramId,
                 enqueuePatch,
                 notifyRelationError,
@@ -1739,49 +1763,119 @@ export const ChartDBProvider: React.FC<
         [relationships]
     );
 
+    const removeRelationshipsLocally = useCallback(
+        async (ids: string[], options = { updateHistory: true }) => {
+            const prevRelationships = [
+                ...relationships.filter((relationship) =>
+                    ids.includes(relationship.id)
+                ),
+            ];
+
+            setRelationships((relationships) =>
+                relationships.filter(
+                    (relationship) => !ids.includes(relationship.id)
+                )
+            );
+
+            const updatedAt = new Date();
+            setDiagramUpdatedAt(updatedAt);
+            await Promise.all([
+                ...ids.map((id) => db.deleteRelationship({ diagramId, id })),
+                db.updateDiagram({
+                    id: diagramId,
+                    attributes: { updatedAt },
+                }),
+            ]);
+
+            if (prevRelationships.length > 0 && options.updateHistory) {
+                addUndoAction({
+                    action: 'removeRelationships',
+                    redoData: { relationshipsIds: ids },
+                    undoData: { relationships: prevRelationships },
+                });
+                resetRedoStack();
+            }
+        },
+        [
+            db,
+            diagramId,
+            setRelationships,
+            relationships,
+            addUndoAction,
+            resetRedoStack,
+        ]
+    );
+
+    const notifyRelationDeleteError = useCallback((error: unknown) => {
+        const description = describeRelationDeleteApiError(error);
+        toast({
+            variant: 'destructive',
+            title: i18n.t(description.titleKey),
+            description: i18n.t(description.descriptionKey),
+        });
+    }, []);
+
+    // Relations en cours de suppression côté serveur : le panneau latéral
+    // retire aussi l'arête du canevas, ce qui redemande la même suppression.
+    const deletingRelationshipsRef = useRef(new Set<string>());
+
     const removeRelationships: ChartDBContext['removeRelationships'] =
         useCallback(
             async (ids: string[], options = { updateHistory: true }) => {
-                const prevRelationships = [
-                    ...relationships.filter((relationship) =>
-                        ids.includes(relationship.id)
-                    ),
-                ];
+                if (!isApiConfigured()) {
+                    return removeRelationshipsLocally(ids, options);
+                }
 
-                setRelationships((relationships) =>
-                    relationships.filter(
-                        (relationship) => !ids.includes(relationship.id)
-                    )
+                // Mode API : la relation n'est retirée qu'après l'accord du
+                // serveur, sinon elle reviendrait au rechargement du projet.
+                const pending = ids.filter(
+                    (id) =>
+                        !deletingRelationshipsRef.current.has(id) &&
+                        relationships.some(
+                            (relationship) => relationship.id === id
+                        )
                 );
-
-                const updatedAt = new Date();
-                setDiagramUpdatedAt(updatedAt);
-                await Promise.all([
-                    ...ids.map((id) =>
-                        db.deleteRelationship({ diagramId, id })
-                    ),
-                    db.updateDiagram({
-                        id: diagramId,
-                        attributes: { updatedAt },
-                    }),
-                ]);
-
-                if (prevRelationships.length > 0 && options.updateHistory) {
-                    addUndoAction({
-                        action: 'removeRelationships',
-                        redoData: { relationshipsIds: ids },
-                        undoData: { relationships: prevRelationships },
-                    });
-                    resetRedoStack();
+                if (pending.length === 0) {
+                    return;
+                }
+                pending.forEach((id) =>
+                    deletingRelationshipsRef.current.add(id)
+                );
+                try {
+                    const removed: string[] = [];
+                    for (const id of pending) {
+                        try {
+                            await enqueuePatch(() =>
+                                deleteRelation(diagramId, id)
+                            );
+                            removed.push(id);
+                        } catch (error) {
+                            if (isRelationNotFound(error)) {
+                                // Déjà absente du schéma du serveur.
+                                removed.push(id);
+                                continue;
+                            }
+                            notifyRelationDeleteError(error);
+                        }
+                    }
+                    if (removed.length > 0) {
+                        // Pas d'annulation, comme pour l'ajout d'une relation.
+                        await removeRelationshipsLocally(removed, {
+                            updateHistory: false,
+                        });
+                    }
+                } finally {
+                    pending.forEach((id) =>
+                        deletingRelationshipsRef.current.delete(id)
+                    );
                 }
             },
             [
-                db,
-                diagramId,
-                setRelationships,
                 relationships,
-                addUndoAction,
-                resetRedoStack,
+                removeRelationshipsLocally,
+                enqueuePatch,
+                diagramId,
+                notifyRelationDeleteError,
             ]
         );
 
@@ -1864,7 +1958,8 @@ export const ChartDBProvider: React.FC<
                                 relationship.targetFieldId === fieldId)
                     );
                     if (dependentRelationships.length > 0) {
-                        await removeRelationships(
+                        // Déjà retirées par le serveur : retrait local seul.
+                        await removeRelationshipsLocally(
                             dependentRelationships.map((r) => r.id),
                             { updateHistory: false }
                         );
@@ -1895,7 +1990,7 @@ export const ChartDBProvider: React.FC<
                 notifyUpdateError,
                 notifyWarnings,
                 relationships,
-                removeRelationships,
+                removeRelationshipsLocally,
                 removeIndex,
                 removeField,
             ]

@@ -149,6 +149,7 @@ export const te: LanguageTranslation = {
                     index_select_fields: 'ఫీల్డ్స్ ఎంచుకోండి',
                     no_types_found: 'ప్రకృతులు కనుగొనబడలేదు',
                     field_name: 'పేరు',
+                    field_name_empty: 'ఫీల్డ్ పేరు ఖాళీగా ఉండకూడదు',
                     field_type: 'ప్రకృతి',
                     field_actions: {
                         title: 'ఫీల్డ్ గుణాలు',
