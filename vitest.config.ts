@@ -11,9 +11,8 @@ export default defineConfig({
         environment: 'happy-dom',
         // Depuis Node 25, le localStorage natif de Node masque celui de happy-dom
         // (il vaut undefined sans --localstorage-file) : on le désactive.
-        poolOptions: {
-            forks: { execArgv: ['--no-experimental-webstorage'] },
-        },
+        // Depuis Vitest 4, execArgv est une option de premier niveau (poolOptions a disparu).
+        execArgv: ['--no-experimental-webstorage'],
         env: {
             VITE_API_URL: '',
             VITE_USER_ID: '',
@@ -21,7 +20,11 @@ export default defineConfig({
         setupFiles: './src/test/setup.ts',
         coverage: {
             reporter: ['text', 'json', 'html'],
-            exclude: ['node_modules/', 'src/test/setup.ts'],
+            // Depuis Vitest 4, sans include, seuls les fichiers chargés par les tests figurent
+            // au rapport : on liste src/ pour garder aussi les fichiers jamais testés.
+            include: ['src/**/*.{ts,tsx}'],
+            // Les fichiers *.test.* sont exclus d'office ; on retire aussi les utilitaires de test.
+            exclude: ['src/test/', '**/__tests__/**'],
         },
     },
     resolve: {

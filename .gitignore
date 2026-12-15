@@ -31,3 +31,6 @@ stats/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Rapport de couverture Vitest (npm run test:coverage)
+/coverage/
