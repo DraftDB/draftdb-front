@@ -2,7 +2,7 @@
 
 Éditeur web de diagrammes de bases de données, front du projet **DraftDB**.
 
-Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 (licence AGPL-3.0). Il garde toutes les fonctionnalités de ChartDB et ajoute un **mode API** qui relie l'éditeur au back DraftDB (FastAPI) : les projets, les tables et leurs colonnes, les relations et les imports de dump sont enregistrés côté serveur, qui vérifie aussi la cohérence du schéma.
+Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 (licence AGPL-3.0). Il garde toutes les fonctionnalités de ChartDB et ajoute un **mode API** qui relie l'éditeur au back DraftDB (FastAPI) : les projets, les tables et leurs colonnes, les relations, les versions et les imports de dump sont enregistrés côté serveur. L'éditeur sait aussi demander au serveur une vérification de la cohérence du schéma, mais le back ne propose pas encore cette route.
 
 <p align="center">
   <img width="700px" src="./public/chartdb.png" alt="Aperçu de l'éditeur">
@@ -18,6 +18,7 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 - [Mode API DraftDB](#mode-api-draftdb)
 - [Scripts npm](#scripts-npm)
 - [Docker](#docker)
+- [Intégration continue et livraison](#intégration-continue-et-livraison)
 - [Structure du projet](#structure-du-projet)
 - [Dépannage](#dépannage)
 - [Limites connues](#limites-connues)
@@ -39,14 +40,18 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 
 | Fonctionnalité | Accès dans l'interface | Appel au back |
 | --- | --- | --- |
-| **Créer un projet** (CU 1.1) | « Nouveau diagramme » | `POST /api/projets` |
+| **Créer un projet** (CU 1.1) | « Nouveau » (barre latérale), « Nouveau... » (menu Actions) | `POST /api/projets` |
 | **Ouvrir un projet** (CU 1.6) | URL `/diagrams/<id_projet>`, « Ouvrir », dernier projet ouvert | `GET /api/projets/{id}` |
 | **Ajouter une table ou une vue** (CU 2.1) | Barre latérale, clic droit sur le canevas | `POST /api/projets/{id}/tables` |
-| **Modifier une table et ses colonnes** (CU 2.2) | Nom de la table, ajout, renommage, type, nullabilité, clé primaire et suppression d'une colonne | `PATCH /api/projets/{id}/tables/{id_table}` (un changement par requête ; route pas encore livrée par le back) |
+| **Modifier une table et ses colonnes** (CU 2.2) | Nom de la table, ajout, renommage, type, nullabilité, clé primaire et suppression d'une colonne | `PATCH /api/projets/{id}/tables/{id_table}` (un changement par requête) |
 | **Supprimer une table** (CU 2.3) | Menu de la table, liste latérale, touche Suppr | `DELETE /api/projets/{id}/tables/{id_table}` |
-| **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas | `POST /api/projets/{id}/relations` (route pas encore livrée par le back) |
+| **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas | `POST /api/projets/{id}/relations` |
+| **Supprimer une relation** (suite du CU 2.4) | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné | `DELETE /api/projets/{id}/relations/{id_relation}` |
 | **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule ; route pas encore livrée par le back) |
-| **Importer un dump SQL** (CU 1.5) | Menu Actions → Importer → « Dump SQL (serveur) » | `POST /api/projets/{id}/import` |
+| **Importer un dump SQL** (CU 1.5) | Menu Actions → « Importer Base de Données » → « Dump SQL (serveur) » | `POST /api/projets/{id}/import` |
+| **Créer une version nommée** (CU 3.1) | Menu Actions → « Créer une version nommée… » | `POST /api/projets/{id}/versions` (responsable du projet seulement) |
+| **Consulter une version antérieure** (CU 3.2) | Menu Actions → « Consulter une version antérieure… » | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}` |
+| **Comparer deux versions** (CU 3.3) | Menu Actions → « Comparer deux versions… » | Les deux lectures du CU 3.2 (et `GET /api/projets/{id}` pour l'état actuel) ; la comparaison est calculée dans le navigateur |
 
 Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mode-api-draftdb).
 
@@ -58,7 +63,7 @@ Le mode dépend de la variable `VITE_API_URL`, lue au moment du build (ou du lan
 | --- | --- | --- |
 | Condition | `VITE_API_URL` vide ou absente | `VITE_API_URL` renseignée (`/` suffit) |
 | Stockage | Navigateur uniquement (IndexedDB) | Back DraftDB, plus une copie dans le navigateur |
-| Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout, modification et suppression de table, création de relation, vérification de cohérence, import de dump passent par le serveur |
+| Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout, modification et suppression de table, création et suppression de relation, vérification de cohérence, import de dump et versions passent par le serveur |
 
 ## Installer les outils (une seule fois)
 
@@ -67,7 +72,7 @@ Selon ce que tu veux faire, tu n'as pas besoin de tout installer :
 | Pour… | Il faut | Version |
 | --- | --- | --- |
 | Lancer le front en **mode local** | Git, Node.js, npm | Node.js **24** (voir `.nvmrc`) |
-| Lancer le front en **mode API** | Le mode local, plus le back DraftDB : Docker, Python | Docker Desktop récent, Python **3.13** ou plus |
+| Lancer le front en **mode API** | Le mode local, plus le back DraftDB : Docker, uv, Python | Docker Desktop récent, uv, Python **3.13** ou plus (voir le README du back) |
 | Lancer les **tests E2E** | Le mode API, plus Firefox pour Playwright | Installé par `npx playwright install firefox` |
 
 > **Node.js 24 recommandé**, c'est la version de la CI et de l'image Docker. Les versions 25 et 26 fonctionnent aussi : leur `localStorage` global, qui masquait celui de l'environnement de test, est désactivé pour Vitest dans `vitest.config.ts`. Vérifier avec `node -v`.
@@ -94,12 +99,13 @@ Selon ce que tu veux faire, tu n'as pas besoin de tout installer :
    Sans `fnm` : `brew install node@24`. Cette version n'est pas ajoutée au `PATH` toute seule (Homebrew la garde à part) : ajouter `export PATH="/opt/homebrew/opt/node@24/bin:$PATH"` à `~/.zshrc`. `brew install node` installe la dernière version : elle fonctionne, mais diffère de celle de la CI.
 4. **Mode API seulement** :
    - **Docker Desktop** : `brew install --cask docker-desktop`, puis l'ouvrir une fois et attendre « Engine running ». Il doit rester lancé tant que le back sert la base de données.
-   - **Python 3.13 ou plus récent** : `brew install python@3.13`. Le `python3` fourni par macOS (outils Apple) est trop ancien : vérifier avec `python3 --version`, et créer l'environnement du back avec `python3.13 -m venv .venv` si besoin.
+   - **uv**, qui gère les dépendances du back : `brew install uv`, puis vérifier avec `uv --version`.
+   - **Python 3.13 ou plus récent** : le `python3` fourni par macOS (outils Apple) est trop ancien. uv peut installer la bonne version : `uv python install 3.13`. Les versions testées et les autres méthodes d'installation sont dans le README du back.
 
 ### Windows et Linux
 
 - **Node.js 24** : https://nodejs.org (Windows), ou `nvm` / `fnm` (Linux), puis `node -v`.
-- **Docker** et **Python 3.13+** pour le mode API : l'installation (WSL 2, Docker Desktop, case « Add python.exe to PATH »…) est détaillée dans le README du back, sections « Windows » et « Linux et macOS : installer les outils ».
+- **Docker**, **uv** et **Python 3.13+** pour le mode API : l'installation (WSL 2, Docker Desktop, uv, case « Add python.exe to PATH »…) est détaillée dans le README du back, sections « Windows » et « Linux et macOS : installer les outils ».
 
 Vérifier l'ensemble dans un **nouveau** terminal :
 
@@ -109,7 +115,7 @@ node -v                  # v24.x
 npm -v
 docker --version         # mode API seulement
 docker compose version   # mode API seulement
-python3 --version        # mode API seulement, 3.13 ou plus
+uv --version             # mode API seulement
 ```
 
 ## Démarrage rapide
@@ -132,10 +138,9 @@ L'application est disponible sur `http://localhost:5173`. Sans fichier d'environ
    ```bash
    cd ../draftdb-back
    cp .env.example .env
-   docker compose up -d                              # PostgreSQL 16 : schéma et données de test au premier démarrage
-   python3 -m venv .venv && source .venv/bin/activate
-   python -m pip install -r requirements-dev.txt
-   python -m uvicorn app.main:app --reload           # http://127.0.0.1:8000/api/docs
+   docker compose up -d     # PostgreSQL 16 : schéma et données de test au premier démarrage
+   uv sync --all-groups     # dépendances du back (pyproject.toml, uv.lock), outils de développement compris
+   uv run fastapi dev       # Swagger sur http://127.0.0.1:8000/api/docs
    ```
 
    Au tout premier démarrage de la base, `/api/health` répond `503` pendant quelques secondes. Le détail (Windows, dépannage) est dans le README du back.
@@ -173,7 +178,7 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 
 ### Créer un projet (CU 1.1)
 
-- « Nouveau diagramme » ouvre un formulaire à la place de l'assistant ChartDB : **nom** (obligatoire, 100 caractères max) et **description** (facultative, 500 caractères max). Le dialecte n'est pas demandé, le projet est de type générique.
+- « Nouveau » (barre latérale) ou « Nouveau... » (menu Actions) ouvre un formulaire à la place de l'assistant ChartDB : **nom** (obligatoire, 100 caractères max) et **description** (facultative, 500 caractères max). Le dialecte n'est pas demandé, le projet est de type générique.
 - Après la réponse du serveur, l'éditeur s'ouvre sur `/diagrams/<id_projet>` avec un schéma vide. **L'UUID du projet sert d'identifiant au diagramme.**
 - Si l'appel échoue (réseau, 401, 422…), rien n'est créé en local et un message d'erreur s'affiche.
 
@@ -185,6 +190,7 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 - En cas de 401, 403 ou 404, le projet n'est pas ouvert, même s'il existe une copie locale : un message s'affiche et l'application revient à l'accueil.
 - Si le serveur est injoignable, la copie locale s'ouvre quand il y en a une, avec un avertissement. Sinon, l'application revient à l'accueil.
 - Le dernier `numero_sequence` reçu est conservé dans `localStorage['draftdb_numero_sequence:<id_projet>']`.
+- La description du projet reçue du serveur est gardée dans `localStorage['draftdb_projet_description:<id_projet>']`, car le diagramme de ChartDB n'a pas de champ description. Son début s'affiche à côté du nom du projet (en entier au survol). Le bouton **« Détails du projet »** de la barre du haut ouvre un panneau : nom, description, type de base, dates de création et de dernière modification, nombre de tables et de relations, identifiant.
 
 ### Ajouter une table ou une vue (CU 2.1)
 
@@ -213,11 +219,14 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 - La relation part au serveur avec `POST /api/projets/{id}/relations`. Elle n'apparaît qu'après la réponse 201. Un double clic sur la même paire de colonnes n'envoie qu'une requête.
 - **Sens de la relation.** Le serveur attend la colonne qui porte la clé étrangère en source et la colonne référencée (clé primaire ou unique) en cible. ChartDB place la clé étrangère selon les cardinalités : l'éditeur retourne la relation avant l'envoi quand elle est côté cible (one → one, le défaut, et one → many). Dans la boîte « Créer une Relation », il faut donc mettre la **clé primaire en « Table Principale / Champ Principal »** et la colonne qui porte la clé étrangère en « Table Référencée / Champ Référencé ». Dans l'autre sens, le serveur refuse : « la colonne cible doit être clé primaire ou unique ».
 - **Contrôles faits par le serveur seul.** En mode API, l'éditeur ne vérifie pas la compatibilité des types : des types incompatibles sont acceptés par le serveur avec l'avertissement `TYPE_INCOMPATIBLE`. En mode local, la règle de ChartDB d'origine s'applique (types compatibles seulement).
-- Le nom par défaut, `<table>_<colonne>_fk`, est coupé à 63 octets (limite du back).
+- Le nom par défaut reprend les deux bouts de la relation, clé étrangère d'abord : `<table FK>_<colonne FK>_<table référencée>_<colonne référencée>_fk` (par exemple `commandes_client_id_clients_id_fk`). Au-delà de 63 octets (limite du back), il est coupé et reçoit une empreinte de 8 caractères avant `_fk`. En mode API, le back refusant un nom déjà pris dans le projet, une deuxième relation entre les mêmes colonnes reçoit `_2`, la suivante `_3`, etc.
 - Un refus (422) affiche le motif exact du serveur et la boîte reste ouverte. Les avertissements (`TYPE_INCOMPATIBLE`, `RELATION_EN_DOUBLE`, `RELATION_REFLEXIVE`) s'affichent sans empêcher la création.
-- La création ne peut pas être annulée avec Ctrl+Z. La modification et la suppression d'une relation n'ont pas encore de route : elles restent dans le navigateur (voir [Limites connues](#limites-connues)).
+- **Suppression** : « Supprimer » dans l'onglet Refs ou sur le lien du canevas, ou touche Suppr sur un lien sélectionné, envoie `DELETE /api/projets/{id}/relations/{id_relation}`. Un seul appel, sans confirmation. La relation n'est retirée du canevas qu'après l'accord du serveur. Si le serveur répond qu'elle n'existe plus dans le projet (404 avec un motif), elle est retirée sans message. En cas d'erreur (réseau, 401, 403, route absente du serveur), un message indique que rien n'a été modifié et la relation reste affichée.
+- La création et la suppression ne peuvent pas être annulées avec Ctrl+Z. La modification d'une relation (cardinalités, inversion des tables…) n'a pas de route : elle reste dans le navigateur (voir [Limites connues](#limites-connues)).
 
 ### Vérifier la cohérence du schéma (CU 2.5)
+
+> **Route pas encore livrée par le back.** L'éditeur est prêt, mais le back ne répond pas encore à `GET /api/projets/{id}/coherence` : un clic sur le bouton affiche pour l'instant la notification « Impossible de vérifier la cohérence avec le serveur » (« Une erreur inattendue s'est produite. »). Ce qui suit décrit le comportement prévu côté front.
 
 - Onglet **« Vérifier »** de la barre latérale, bouton **« Vérifier avec le serveur »** : `GET /api/projets/{id}/coherence`. Cette route ne fait que lire ; un relecteur peut aussi la lancer. La vérification n'est jamais lancée en tâche de fond.
 - L'éditeur affiche les alertes du serveur telles quelles (code et message), les erreurs avant les avertissements, avec l'état vérifié (`numero_sequence`). Si les deux listes sont vides, il affiche « Aucun problème détecté ». L'éditeur ne contient aucune règle de cohérence.
@@ -227,14 +236,45 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 
 ### Importer un dump SQL (CU 1.5)
 
-- Menu **Actions → Importer → Dump SQL (serveur)**, visible seulement en mode API. Le dialogue accepte un fichier `.sql` et propose deux dialectes : PostgreSQL ou MySQL (détecté automatiquement quand c'est possible).
+- Menu **Actions → Importer Base de Données → Dump SQL (serveur)**, visible seulement en mode API. Le dialogue accepte un fichier `.sql` et propose deux dialectes : PostgreSQL ou MySQL (détecté automatiquement quand c'est possible).
 - **Le fichier est analysé dans le navigateur.** Le serveur ne reçoit jamais le fichier : il reçoit le schéma obtenu, le nom, la taille et le dialecte du fichier, et un rapport des instructions non reprises (numéro de ligne, type et raison, sans le texte des instructions). Les lignes propres au client `psql` (`\connect`, `\restrict`…) sont ignorées avant l'analyse.
 - Si le projet contient déjà des tables, le serveur répond 409 et l'interface demande de confirmer le remplacement. L'état précédent reste dans l'historique côté serveur.
 - Après l'import, le dialogue affiche le nombre d'éléments créés et le rapport des instructions non reprises (200 lignes au plus). Si le serveur a bien importé mais que l'affichage local échoue, un message demande de recharger la page, sans réimporter le fichier.
 
+### Versions : points communs (CU 3.1 à 3.3)
+
+- Les trois entrées du menu **Actions** (« Créer une version nommée… », « Consulter une version antérieure… », « Comparer deux versions… ») n'apparaissent qu'en mode API, pour un projet du serveur (id UUID).
+- Les requêtes de versions restent sur la même origine que la page, sans cookies ni redirections. L'identité (`localStorage['draftdb_user_id']`, sinon `VITE_USER_ID`) doit être un UUID : sinon rien n'est envoyé et la boîte affiche « Vous n'êtes pas identifié. ». Chaque requête est abandonnée après 15 secondes, sans relance automatique.
+- Les messages d'erreur sont affichés dans la boîte elle-même : 401, 403, 404 (version, projet ou route introuvable), 422 (avec le message du serveur), erreur du serveur, réseau, délai dépassé, réponse non valide.
+
+### Créer une version nommée (CU 3.1)
+
+- Menu **Actions → « Créer une version nommée… »**. Le formulaire demande un **nom** (obligatoire, 100 caractères max) et une **description** (obligatoire, 500 caractères max). Les espaces de bord sont retirés. Les caractères de contrôle, les marques de sens d'écriture et les espaces invisibles sont refusés.
+- La boîte rappelle que la version fige l'état **enregistré sur le serveur** : les modifications faites seulement dans le navigateur (positions, couleurs…) n'y figurent pas.
+- `POST /api/projets/{id}/versions` avec `{ nom, description }`. Un seul envoi à la fois : un double clic ne crée qu'une version. La boîte ne peut pas être fermée pendant l'envoi.
+- Seul le **responsable du projet** peut créer une version : le serveur répond 403 aux autres, et la boîte affiche « Seul le responsable du projet peut créer une version nommée. ». Un 422 (nom déjà pris dans le projet…) affiche le message du serveur.
+- En cas de succès, une notification « Version créée » donne le numéro et le nom de la version, et la boîte se ferme.
+- Si la réponse n'arrive pas ou n'est pas claire (réseau, délai, erreur du serveur, réponse non valide), la boîte ajoute : « Le résultat est incertain : consultez l'historique des versions avant de réessayer. »
+
+### Consulter une version antérieure (CU 3.2)
+
+- Menu **Actions → « Consulter une version antérieure… »**. La liste est relue à chaque ouverture avec `GET /api/projets/{id}/versions`, sans les diagrammes. Une version nommée s'affiche par son nom ; une version automatique par « Version automatique » et sa date. Sans version : « Ce projet n'a encore aucune version. ». En cas d'erreur, un bouton « Réessayer » relance la lecture.
+- Le bouton **« Consulter »** charge la version avec `GET /api/projets/{id}/versions/{id_version}` (le back inscrit cette consultation au journal du projet).
+- La version s'affiche **en lecture seule**, en plein écran à la place de l'éditeur : le canevas seul, avec le nom de la version et « Lecture seule » en haut. La croix « Fermer la version » ou la touche Échap ramène à l'éditeur.
+- Le diagramme figé reste **en mémoire** : il n'est jamais écrit dans le navigateur (ni IndexedDB, ni `localStorage`) et ne touche pas au schéma courant. Il passe par l'import JSON de ChartDB avant l'affichage ; s'il est illisible, la vue affiche « Cette version ne peut pas être affichée. ».
+
+### Comparer deux versions (CU 3.3)
+
+- Menu **Actions → « Comparer deux versions… »**. On choisit une « Première version » et une « Deuxième version » parmi les versions du projet ou **« État actuel »** (l'état du projet sur le serveur au moment de la demande, pas la copie locale). Un bouton échange les deux choix.
+- **Aucune route dédiée** : le front relit les deux côtés en même temps, avec `GET /api/projets/{id}/versions/{id_version}` pour une version et `GET /api/projets/{id}` pour l'état actuel. Si l'une des lectures échoue, l'autre est annulée et rien n'est affiché. Choisir deux fois la même version affiche « Choisissez deux versions différentes. » sans appel au serveur.
+- **La comparaison est calculée dans le navigateur.** La plus ancienne sert de base (ordre du `numero_sequence`, puis de la date ; l'état actuel est toujours le plus récent). Si les choix ont été remis dans l'ordre, un message le signale.
+- Tables, colonnes, index et relations sont associés par identifiant : un élément renommé est « modifié », pas supprimé puis ajouté. La position, la largeur et la couleur d'une table ne comptent pas.
+- Le résultat montre les deux schémas côte à côte, en lecture seule, avec les tables en couleur (vert : ajoutée, rouge : supprimée, orange : modifiée). L'onglet **« Différences »** résume les éléments ajoutés, supprimés et modifiés, puis liste chaque changement (attribut, valeur avant → après). L'onglet **« Description »** reprend la date et la description de chaque version.
+- Rien n'est conservé : ni les schémas, ni le résultat ne sont écrits. Un schéma illisible affiche « Ces versions ne peuvent pas être comparées : un des schémas est illisible. ».
+
 ### Erreurs
 
-Les erreurs du serveur s'affichent dans une notification : réseau injoignable, 401 (utilisateur inconnu), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide). Pour un 422, le message exact du back est affiché.
+Les erreurs du serveur s'affichent dans une notification (sauf pour les versions, dont les erreurs restent dans la boîte ouverte) : réseau injoignable, 401 (utilisateur inconnu), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide). Pour un 422, le message exact du back est affiché.
 
 ## Scripts npm
 
@@ -249,7 +289,7 @@ npm run test:coverage  # couverture de tests
 npm run test:e2e       # tests de bout en bout Playwright (Firefox) ; test:e2e:ui pour l'interface interactive
 ```
 
-Un hook Husky lance `npm run lint` avant chaque commit. La CI GitHub Actions (`.github/workflows/ci.yaml`) lance le lint, le build et les tests unitaires, puis les tests E2E contre le vrai back.
+Un hook Husky lance `npm run lint` avant chaque commit. La CI est décrite dans [Intégration continue et livraison](#intégration-continue-et-livraison).
 
 ### Tests E2E (Playwright)
 
@@ -260,7 +300,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-Les tests « full stack » (`full-stack.spec.ts`, `tables.spec.ts`, `import-dump.spec.ts`) créent des projets réels. Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+Les tests « full stack » (`full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`) créent des projets réels. Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -277,19 +317,38 @@ Sécurité de l'image :
 - nginx envoie les en-têtes `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` et `Strict-Transport-Security` (voir `default.conf.template`). La CSP n'autorise que les scripts de l'origine : tout nouveau domaine externe (polices, images, API) doit y être ajouté ;
 - `entrypoint.sh` refuse de démarrer si `HIDE_CHARTDB_CLOUD` contient un caractère qui permettrait de sortir de `/config.js` (`"`, `'`, `\`, `<`, `>`, `;`, `$`, `` ` ``, retour à la ligne).
 
-> **Attention :** l'image Docker actuelle démarre en **mode local**. Le `Dockerfile` ne transmet pas `VITE_API_URL` au build, et la configuration nginx (`default.conf.template`) ne redirige pas `/api` vers le back. Pour un déploiement en mode API, il faut construire le front avec `VITE_API_URL=/` et placer devant un reverse proxy qui transmet `/api/` au back.
+Le mode est choisi **au build**, par les arguments `VITE_API_URL`, `VITE_USER_ID` et `VITE_HIDE_CHARTDB_CLOUD` du `Dockerfile` (recopiés dans le `.env` du build). Sans argument, comme dans la commande ci-dessus, l'image démarre en **mode local**. Pour le mode API :
+
+```bash
+docker build --build-arg VITE_API_URL=/ -t draftdb-front .
+```
+
+> **Attention :** nginx ne transmet pas `/api` au back (`default.conf.template` n'a pas de `proxy_pass`), et la CSP n'autorise les appels que vers la même origine (`connect-src 'self'`). En mode API, il faut donc placer devant le conteneur un reverse proxy qui sert le front et transmet `/api/` au back, sur la même origine. L'image publiée par la CD (voir plus bas) est construite avec `VITE_API_URL=/` mais sans `VITE_USER_ID` : l'identité doit alors être définie dans le navigateur (`localStorage['draftdb_user_id']`), sinon le back répond 401.
+
+## Intégration continue et livraison
+
+Deux workflows GitHub Actions, dans `.github/workflows/` :
+
+| Workflow | Déclenchement | Ce qu'il fait |
+| --- | --- | --- |
+| `ci.yaml` | Pull request vers `develop` ou `main` | Job `build` : lint, Vitest (`npm run test:ci`), build. Job `docker` : construit l'image avec `VITE_API_URL=/`, sans la publier. Job `e2e` : tests Playwright (Firefox) contre le vrai back (`DraftDB/draftdb-back`, branche `develop`, ou `main` pour une PR vers `main`) et PostgreSQL 16, avec `E2E_BACK=1` |
+| `cd.yaml` | Push sur `main`, tag `v*`, ou lancement manuel | Job `test` : Vitest. Job `image` : construit l'image avec `VITE_API_URL=/` et la publie sur le registre de GitHub (`ghcr.io`), sous le nom du dépôt |
+
+Tags de l'image publiée : `sha-<commit>` à chaque fois ; `main` et `latest` pour un push sur `main` ; `1.2.3` et `1.2` pour un tag `v1.2.3`. Le job de déploiement est écrit mais commenté dans `cd.yaml` : aucune mise en production n'est faite pour l'instant.
+
+Le job `e2e` joint au run le rapport Playwright et le journal du back (artefact `playwright-report`, gardé 7 jours) ; en cas d'échec, le journal du back est aussi affiché dans les logs.
 
 ## Structure du projet
 
 ```
 src/
-├── lib/api/          # Mode API : client HTTP commun, projets, tables, relations, cohérence, import de dump
+├── lib/api/          # Mode API : client HTTP commun, projets (dont la description), tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts)
 ├── lib/coherence/    # Repérage des éléments signalés par la vérification de cohérence
-├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage)
+├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage, règles des versions, différences entre deux schémas)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)
-├── dialogs/          # Boîtes de dialogue (création de projet, nom de table, import de dump…)
-├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence)
+├── dialogs/          # Boîtes de dialogue (création de projet, nom de table, import de dump, création, consultation et comparaison de versions…)
+├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence, useCreateVersion, useVersionHistory, useCompareVersions)
 ├── pages/            # Pages routées, dont l'éditeur (editor-page)
 ├── components/       # Composants UI (shadcn/ui, Radix UI)
 └── i18n/locales/     # Traductions (en.ts est la référence, fr.ts est à jour)
@@ -322,9 +381,10 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 Cette première version n'expose qu'une partie des parcours prévus :
 
 - Il n'y a pas encore de liste des projets du serveur. La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour ouvrir un autre projet, il faut aller sur son URL `/diagrams/<id_projet>`.
-- En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (position et couleur des tables, index, modification ou suppression d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. À la prochaine ouverture, elles déclenchent la boîte « copie locale / serveur ».
-- L'identité est provisoire (`VITE_USER_ID` / en-tête `X-User-Id`), en attendant l'authentification.
-- L'image Docker ne gère pas encore le mode API (voir [Docker](#docker)).
+- En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, position et couleur des tables, index, modification d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index, modification d'une relation…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.
+- La vérification de cohérence (CU 2.5) attend une route que le back ne propose pas encore.
+- L'identité est provisoire (`VITE_USER_ID` ou `localStorage['draftdb_user_id']`, envoyée dans l'en-tête `X-User-Id`), en attendant l'authentification.
+- L'image Docker n'a pas de proxy vers le back : en mode API, il faut un reverse proxy devant elle (voir [Docker](#docker)).
 
 ## Contribuer
 
