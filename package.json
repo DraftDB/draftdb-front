@@ -13,7 +13,7 @@
         "test": "vitest",
         "test:ci": "vitest run --reporter=verbose --bail=1",
         "test:ui": "vitest --ui",
-        "test:coverage": "vitest --coverage",
+        "test:coverage": "vitest run --coverage",
         "test:e2e": "playwright test",
         "test:e2e:ui": "playwright test --ui"
     },
@@ -92,6 +92,7 @@
         "@typescript-eslint/eslint-plugin": "^8.18.0",
         "@typescript-eslint/parser": "^8.18.0",
         "@vitejs/plugin-react": "^5.1.2",
+        "@vitest/coverage-v8": "^3.2.7",
         "@vitest/ui": "^3.2.7",
         "autoprefixer": "^10.4.20",
         "eslint": "^9.16.0",
