@@ -2,7 +2,7 @@
 
 Merci de contribuer à DraftDB ! Ce dépôt est le front du projet, un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 (licence AGPL-3.0). Le back est dans [draftdb-back](https://github.com/DraftDB/draftdb-back).
 
-Avant de commencer, lire le [README](README.md) : il explique comment installer les outils (Node.js 24 exactement) et lancer le projet.
+Avant de commencer, lire le [README](README.md) : il explique comment installer les outils (Node.js 24 recommandé, la version de la CI) et lancer le projet.
 
 ## Proposer une modification
 
