@@ -16,13 +16,18 @@ import {
     deleteRelation,
     describeRelationApiError,
     describeRelationDeleteApiError,
+    describeRelationUpdateApiError,
     getRelationApiErrorKind,
+    isRelationBodyUnchanged,
     isRelationNotFound,
     isRelationRouteMissing,
     limitRelationName,
     orientRelationshipForServer,
     postRelation,
+    putRelation,
     toRelationBody,
+    toRelationUpdateBody,
+    toServerRelationBody,
     uniqueRelationName,
 } from '../relations-api';
 
@@ -708,5 +713,334 @@ describe('defaultRelationName', () => {
 
     it('un nom court reste tel quel, sans empreinte', () => {
         expect(longRelation('t')).toBe('src_f_t_g_fk');
+    });
+});
+
+// Relation dans le sens du serveur : la clé étrangère est en source.
+const manyToOne = (overrides: Partial<DBRelationship> = {}) =>
+    makeRelationship(overrides);
+const oneToOneServer = (overrides: Partial<DBRelationship> = {}) =>
+    makeRelationship({
+        sourceCardinality: 'one',
+        targetCardinality: 'one',
+        ...overrides,
+    });
+
+describe('toRelationUpdateBody (CU 2.4, suite)', () => {
+    it('renommage d’une 1:1 déjà dans le sens du serveur : elle n’est pas retournée', () => {
+        const previous = oneToOneServer();
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            name: 'nouveau',
+        });
+        expect(body).toEqual({
+            id: 'rel1',
+            name: 'nouveau',
+            sourceTableId: 'orders',
+            sourceFieldId: 'o_user',
+            targetTableId: 'users',
+            targetFieldId: 'u_id',
+            sourceCardinality: 'one',
+            targetCardinality: 'one',
+        });
+    });
+
+    it('renommage d’une N:1 : tables et colonnes inchangées', () => {
+        const previous = manyToOne();
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            name: 'x',
+        });
+        expect(body.sourceTableId).toBe('orders');
+        expect(body.targetTableId).toBe('users');
+        expect(body.sourceCardinality).toBe('many');
+    });
+
+    it('renommage d’une N:N : part telle quelle', () => {
+        const previous = makeRelationship({
+            sourceCardinality: 'many',
+            targetCardinality: 'many',
+        });
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            name: 'x',
+        });
+        expect(body.sourceTableId).toBe('orders');
+        expect(body.targetTableId).toBe('users');
+    });
+
+    it('N:1 → 1:1 : la clé étrangère reste sur la même table', () => {
+        const previous = manyToOne();
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            sourceCardinality: 'one',
+            targetCardinality: 'one',
+        });
+        expect(body.sourceTableId).toBe('orders');
+        expect(body.sourceCardinality).toBe('one');
+        expect(body.targetCardinality).toBe('one');
+    });
+
+    it('1:1 → N:1 : la clé étrangère reste sur la même table', () => {
+        const previous = oneToOneServer();
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            sourceCardinality: 'many',
+            targetCardinality: 'one',
+        });
+        expect(body.sourceTableId).toBe('orders');
+        expect(body.sourceCardinality).toBe('many');
+    });
+
+    it('N:N → N:1 : la clé étrangère apparaît sur la source du serveur', () => {
+        const previous = makeRelationship({
+            sourceCardinality: 'many',
+            targetCardinality: 'many',
+        });
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            targetCardinality: 'one',
+        });
+        expect(body.sourceTableId).toBe('orders');
+        expect(body.sourceCardinality).toBe('many');
+        expect(body.targetCardinality).toBe('one');
+    });
+
+    it('N:1 → N:N : la clé étrangère disparaît, tables inchangées', () => {
+        const previous = manyToOne();
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            targetCardinality: 'many',
+        });
+        expect(body.sourceTableId).toBe('orders');
+        expect(body.targetCardinality).toBe('many');
+    });
+
+    it('N:1 → 1:N sans échange de tables : la relation part retournée (le serveur refuse, 422)', () => {
+        const previous = manyToOne();
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            sourceCardinality: 'one',
+            targetCardinality: 'many',
+        });
+        expect(body.sourceTableId).toBe('users');
+        expect(body.targetTableId).toBe('orders');
+    });
+
+    it('« Échanger les tables » sur une 1:1 : les extrémités sont inversées (422 attendu)', () => {
+        const previous = oneToOneServer();
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            sourceTableId: 'users',
+            sourceFieldId: 'u_id',
+            targetTableId: 'orders',
+            targetFieldId: 'o_user',
+        });
+        expect(body.sourceTableId).toBe('users');
+        expect(body.targetTableId).toBe('orders');
+    });
+
+    it('1:N d’ChartDB (clé étrangère sur la cible) → 1:1 : le sens du serveur est conservé', () => {
+        const previous = makeRelationship({
+            sourceTableId: 'users',
+            sourceFieldId: 'u_id',
+            targetTableId: 'orders',
+            targetFieldId: 'o_user',
+            sourceCardinality: 'one',
+            targetCardinality: 'many',
+        });
+        const body = toRelationUpdateBody(previous, {
+            ...previous,
+            targetCardinality: 'one',
+        });
+        expect(body.sourceTableId).toBe('orders');
+        expect(body.targetTableId).toBe('users');
+    });
+
+    it('garde l’identifiant, ne garde que les champs du contrat, ne modifie rien', () => {
+        const previous = manyToOne();
+        const next = { ...previous, name: 'x' };
+        const copy = structuredClone(previous);
+        const body = toRelationUpdateBody(previous, next);
+        expect(Object.keys(body).sort()).toEqual(
+            [
+                'id',
+                'name',
+                'sourceCardinality',
+                'sourceFieldId',
+                'sourceTableId',
+                'targetCardinality',
+                'targetFieldId',
+                'targetTableId',
+            ].sort()
+        );
+        expect(previous).toEqual(copy);
+    });
+});
+
+describe('isRelationBodyUnchanged', () => {
+    it('mêmes valeurs : rien à envoyer', () => {
+        const previous = manyToOne();
+        expect(
+            isRelationBodyUnchanged(
+                previous,
+                toRelationUpdateBody(previous, { ...previous })
+            )
+        ).toBe(true);
+    });
+
+    it('une relation 1:N d’ChartDB est comparée dans le sens du serveur', () => {
+        const previous = makeRelationship({
+            sourceTableId: 'users',
+            sourceFieldId: 'u_id',
+            targetTableId: 'orders',
+            targetFieldId: 'o_user',
+            sourceCardinality: 'one',
+            targetCardinality: 'many',
+        });
+        expect(toServerRelationBody(previous).sourceTableId).toBe('orders');
+        expect(
+            isRelationBodyUnchanged(
+                previous,
+                toRelationUpdateBody(previous, { ...previous })
+            )
+        ).toBe(true);
+    });
+
+    it('un nouveau nom est un changement', () => {
+        const previous = manyToOne();
+        expect(
+            isRelationBodyUnchanged(
+                previous,
+                toRelationUpdateBody(previous, { ...previous, name: 'autre' })
+            )
+        ).toBe(false);
+    });
+
+    it('de nouvelles cardinalités sont un changement', () => {
+        const previous = manyToOne();
+        expect(
+            isRelationBodyUnchanged(
+                previous,
+                toRelationUpdateBody(previous, {
+                    ...previous,
+                    targetCardinality: 'many',
+                })
+            )
+        ).toBe(false);
+    });
+});
+
+describe('putRelation', () => {
+    const fetchMock = vi.fn();
+
+    beforeEach(() => {
+        mockEnv.API_URL = 'http://api.test';
+        mockEnv.USER_ID = 'user-1';
+        localStorage.clear();
+        fetchMock.mockReset();
+        vi.stubGlobal('fetch', fetchMock);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('envoie un PUT sur /api/projets/{id}/relations/{id_relation} avec X-User-Id et la relation entière', async () => {
+        const body = toRelationBody(manyToOne());
+        fetchMock.mockResolvedValue(
+            jsonResponse({
+                relation: body,
+                numero_sequence: 7,
+                avertissements: [],
+            })
+        );
+
+        const response = await putRelation('p1', 'rel1', body);
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe('http://api.test/api/projets/p1/relations/rel1');
+        expect(init.method).toBe('PUT');
+        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(JSON.parse(init.body)).toEqual(body);
+        expect(response.numero_sequence).toBe(7);
+        expect(response.avertissements).toEqual([]);
+    });
+
+    it('encode les identifiants dans l’URL', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse({
+                relation: {},
+                numero_sequence: 1,
+                avertissements: [],
+            })
+        );
+        await putRelation('p/1', 'r?1', toRelationBody(manyToOne()));
+        expect(fetchMock.mock.calls[0][0]).toBe(
+            'http://api.test/api/projets/p%2F1/relations/r%3F1'
+        );
+    });
+
+    it('rejette avec une ApiError portant le statut du serveur', async () => {
+        fetchMock.mockResolvedValue(
+            jsonResponse({ detail: 'Nom déjà utilisé.' }, 422)
+        );
+        const error = await rejection(
+            putRelation('p1', 'rel1', toRelationBody(manyToOne()))
+        );
+        expect(error.status).toBe(422);
+    });
+});
+
+describe('describeRelationUpdateApiError', () => {
+    const kindOf = (error: unknown) =>
+        describeRelationUpdateApiError(error).kind;
+    const err = (status: number, detail?: string) =>
+        new ApiError({
+            status,
+            message: `HTTP ${status}`,
+            details: detail === undefined ? undefined : { detail },
+        });
+
+    it.each([
+        [0, 'network'],
+        [401, 'unauthenticated'],
+        [403, 'forbidden'],
+        [422, 'validation'],
+        [500, 'unknown'],
+    ] as const)('statut %s → %s', (status, kind) => {
+        expect(kindOf(err(status))).toBe(kind);
+    });
+
+    it('404 avec motif du back : relation introuvable', () => {
+        expect(kindOf(err(404, 'Relation introuvable dans ce projet.'))).toBe(
+            'not_found'
+        );
+    });
+
+    it('404 « Not Found » de FastAPI et 405 : route absente', () => {
+        expect(kindOf(err(404, 'Not Found'))).toBe('unavailable');
+        expect(kindOf(err(405))).toBe('unavailable');
+    });
+
+    it('reprend le motif exact du serveur pour un 422 seulement', () => {
+        expect(
+            describeRelationUpdateApiError(err(422, 'Nom déjà utilisé.'))
+                .serverMessage
+        ).toBe('Nom déjà utilisé.');
+        expect(
+            describeRelationUpdateApiError(err(403, 'x')).serverMessage
+        ).toBeUndefined();
+    });
+
+    it('donne les clés de traduction du CU', () => {
+        expect(describeRelationUpdateApiError(err(403))).toMatchObject({
+            titleKey: 'api_errors.relation_update.title',
+            descriptionKey: 'api_errors.relation_update.forbidden',
+        });
+    });
+
+    it('une erreur qui n’est pas une ApiError est « unknown »', () => {
+        expect(kindOf(new Error('x'))).toBe('unknown');
     });
 });

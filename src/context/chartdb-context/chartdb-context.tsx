@@ -271,7 +271,7 @@ export interface ChartDBContext {
         id: string,
         relationship: Partial<DBRelationship>,
         options?: { updateHistory: boolean }
-    ) => Promise<void>;
+    ) => Promise<boolean | void>;
 
     // Dependency operations
     createDependency: (params: {

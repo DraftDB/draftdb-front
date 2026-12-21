@@ -83,10 +83,10 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
                     updateHistory: false,
                 });
             },
-            updateRelationship: ({
+            updateRelationship: async ({
                 redoData: { relationshipId, relationship },
             }) => {
-                return updateRelationship(relationshipId, relationship, {
+                await updateRelationship(relationshipId, relationship, {
                     updateHistory: false,
                 });
             },
@@ -249,10 +249,10 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
                     updateHistory: false,
                 });
             },
-            updateRelationship: ({
+            updateRelationship: async ({
                 undoData: { relationshipId, relationship },
             }) => {
-                return updateRelationship(relationshipId, relationship, {
+                await updateRelationship(relationshipId, relationship, {
                     updateHistory: false,
                 });
             },

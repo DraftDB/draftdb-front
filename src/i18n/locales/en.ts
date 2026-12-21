@@ -905,6 +905,22 @@ export const en = {
                 network: 'The server is unreachable. Nothing was changed.',
                 unknown: 'An unexpected error occurred. Nothing was changed.',
             },
+            relation_update: {
+                title: 'Could not modify the relationship',
+                warnings_title: 'Relationship modified with a warning',
+                unauthenticated:
+                    'You must be signed in to modify the schema. Nothing was changed.',
+                forbidden:
+                    'Only a designer of the project can change the schema. Nothing was changed.',
+                not_found:
+                    'The relationship no longer exists on the server. It was removed from the editor.',
+                validation:
+                    'The change was refused by the server. Nothing was changed.',
+                network: 'The server is unreachable. Nothing was changed.',
+                unavailable:
+                    'The server cannot modify relationships yet. Nothing was changed.',
+                unknown: 'An unexpected error occurred. Nothing was changed.',
+            },
             relation_delete: {
                 title: 'Could not delete the relationship',
                 unauthenticated:

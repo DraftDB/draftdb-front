@@ -12,6 +12,7 @@ import { useLocalConfig } from '@/hooks/use-local-config';
 import { useCanvas } from '@/hooks/use-canvas';
 import { EditRelationshipPopover } from './edit-relationship-popover';
 import { EllipsisIcon } from 'lucide-react';
+import { isApiConfigured } from '@/lib/api/http-client';
 
 export type RelationshipEdgeType = Edge<
     {
@@ -154,6 +155,27 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> =
                     newTargetCardinality: Cardinality
                 ) => {
                     if (!relationship) return;
+
+                    // Mode API (CU 2.4) : les cardinalités partent telles quelles,
+                    // sans échange de tables. Le serveur refuse un changement de
+                    // côté de la clé étrangère, la popover se ferme après sa réponse.
+                    if (isApiConfigured()) {
+                        if (
+                            newSourceCardinality ===
+                                relationship.sourceCardinality &&
+                            newTargetCardinality ===
+                                relationship.targetCardinality
+                        ) {
+                            closeRelationshipPopover();
+                            return;
+                        }
+                        await updateRelationship(id, {
+                            sourceCardinality: newSourceCardinality,
+                            targetCardinality: newTargetCardinality,
+                        });
+                        closeRelationshipPopover();
+                        return;
+                    }
 
                     // Ensure "many" is always on target side when cardinalities differ
                     // If trying to set many:one (N:1), swap tables and set one:many

@@ -275,6 +275,24 @@ describe('createRelationship (mode API, CU 2.4)', () => {
         expect(result.current.relationships[0].id).toBe(sent.id);
     });
 
+    it('garde la relation 1:1 dans le sens du serveur (clé étrangère en source), pour le PUT du CU 2.4', async () => {
+        const { result } = setup();
+
+        await act(async () => {
+            await result.current.createRelationship(ORDERS_TO_USERS);
+        });
+
+        const [, sent] = mocks.postRelation.mock.calls[0] as unknown as [
+            string,
+            DBRelationship,
+        ];
+        const stored = result.current.relationships[0];
+        // Le POST oriente la 1:1 (clé étrangère en source) : l'état local aussi.
+        expect(stored.sourceTableId).toBe(sent.targetTableId);
+        expect(stored.sourceFieldId).toBe(sent.targetFieldId);
+        expect(stored.targetTableId).toBe(sent.sourceTableId);
+    });
+
     it("n'ajoute pas d'action à l'historique : aucune route n'annule une relation", async () => {
         const { result } = setup();
 
@@ -486,7 +504,9 @@ describe('createRelationship (mode API, CU 2.4)', () => {
             });
 
             expect(result.current.relationships).toHaveLength(1);
-            expect(result.current.relationships[0].sourceFieldId).toBe(
+            // La 1:1 est gardée dans le sens du serveur : la colonne de la
+            // 2e paire est côté cible.
+            expect(result.current.relationships[0].targetFieldId).toBe(
                 'o_other'
             );
         });

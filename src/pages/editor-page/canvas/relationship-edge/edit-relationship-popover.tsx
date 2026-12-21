@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useClickAway } from 'react-use';
 import { useCanvas } from '@/hooks/use-canvas';
 import { useLayout } from '@/hooks/use-layout';
+import { isApiConfigured } from '@/lib/api/http-client';
 
 export interface EditRelationshipPopoverProps {
     anchorPosition: { x: number; y: number };
@@ -29,6 +30,13 @@ type RelationshipTypeOption = {
 const relationshipTypes: RelationshipTypeOption[] = [
     { label: '1:1', sourceCardinality: 'one', targetCardinality: 'one' },
     { label: '1:N', sourceCardinality: 'one', targetCardinality: 'many' },
+];
+
+// Mode API (CU 2.4) : N:1 et N:N en plus, le serveur contrôle les transitions.
+const apiRelationshipTypes: RelationshipTypeOption[] = [
+    ...relationshipTypes,
+    { label: 'N:1', sourceCardinality: 'many', targetCardinality: 'one' },
+    { label: 'N:N', sourceCardinality: 'many', targetCardinality: 'many' },
 ];
 
 export const EditRelationshipPopover: React.FC<
@@ -69,7 +77,10 @@ export const EditRelationshipPopover: React.FC<
             }}
         >
             <div className="flex items-center gap-1">
-                {relationshipTypes.map((type) => {
+                {(isApiConfigured()
+                    ? apiRelationshipTypes
+                    : relationshipTypes
+                ).map((type) => {
                     const isActive =
                         type.sourceCardinality === sourceCardinality &&
                         type.targetCardinality === targetCardinality;
