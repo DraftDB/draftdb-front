@@ -433,7 +433,7 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> =
                         >
                             <button
                                 onClick={handleIndicatorClick}
-                                className="relative flex size-6 items-center justify-center rounded-full border-2 border-marque bg-background shadow-lg transition-all hover:scale-110 hover:bg-marque-clair"
+                                className="relative flex size-6 items-center justify-center rounded-full border-2 border-marque bg-background shadow-lg transition-transform hover:scale-110 hover:bg-marque-clair"
                                 title="Edit relationship"
                                 style={{ zIndex: 10 }}
                             >

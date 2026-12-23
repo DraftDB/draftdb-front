@@ -29,7 +29,7 @@ export const ShowAllButton: React.FC<ShowAllButtonProps> = () => {
     return (
         <div
             className={cn(
-                'transition-all duration-300 ease-in-out',
+                'transition-[opacity,transform] duration-200 ease-out',
                 visible
                     ? 'translate-y-0 opacity-100'
                     : 'pointer-events-none translate-y-4 opacity-0'

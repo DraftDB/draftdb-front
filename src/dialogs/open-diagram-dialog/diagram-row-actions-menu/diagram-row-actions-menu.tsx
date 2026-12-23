@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -6,6 +6,8 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/dropdown-menu/dropdown-menu';
+import { ElementMenuMaintenir } from '@/components/maintenir/element-menu-maintenir';
+import { useAlert } from '@/context/alert-context/alert-context';
 import { Button } from '@/components/button/button';
 import { Ellipsis, Layers2, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
 import { useChartDB } from '@/hooks/use-chartdb';
@@ -30,15 +32,28 @@ export const DiagramRowActionsMenu: React.FC<DiagramRowActionsMenuProps> = ({
     const { diagramId } = useChartDB();
     const { deleteDiagram, addDiagram } = useStorage();
     const { t } = useTranslation();
+    const { showAlert } = useAlert();
+    const [open, setOpen] = useState(false);
 
     const onDelete = useCallback(async () => {
-        deleteDiagram(diagram.id);
+        setOpen(false);
+        await deleteDiagram(diagram.id);
         refetch();
 
         if (diagram.id === diagramId || numberOfDiagrams <= 1) {
             window.location.href = '/';
         }
     }, [deleteDiagram, diagram.id, diagramId, refetch, numberOfDiagrams]);
+
+    const onAskDelete = useCallback(() => {
+        showAlert({
+            title: t('delete_diagram_alert.title'),
+            description: t('delete_diagram_alert.description'),
+            actionLabel: t('delete_diagram_alert.delete'),
+            closeLabel: t('delete_diagram_alert.cancel'),
+            onAction: onDelete,
+        });
+    }, [showAlert, t, onDelete]);
 
     const onDuplicate = useCallback(async () => {
         const duplicatedDiagram = cloneDiagram(diagram);
@@ -56,7 +71,7 @@ export const DiagramRowActionsMenu: React.FC<DiagramRowActionsMenuProps> = ({
     }, [addDiagram, refetch, diagram]);
 
     return (
-        <DropdownMenu>
+        <DropdownMenu open={open} onOpenChange={setOpen}>
             <DropdownMenuTrigger asChild>
                 <Button
                     variant="ghost"
@@ -85,13 +100,14 @@ export const DiagramRowActionsMenu: React.FC<DiagramRowActionsMenuProps> = ({
                 </DropdownMenuItem>
 
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                    onClick={onDelete}
-                    className="flex justify-between gap-4 text-red-700"
+                <ElementMenuMaintenir
+                    onMaintenu={onDelete}
+                    onClicCourt={onAskDelete}
+                    className="flex justify-between gap-4 text-destructive focus:text-destructive dark:text-red-300 dark:focus:text-red-300"
                 >
                     {t('open_diagram_dialog.diagram_actions.delete')}
-                    <Trash2 className="size-3.5 text-red-700" />
-                </DropdownMenuItem>
+                    <Trash2 className="size-3.5" />
+                </ElementMenuMaintenir>
             </DropdownMenuContent>
         </DropdownMenu>
     );
