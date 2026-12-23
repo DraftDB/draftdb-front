@@ -32,6 +32,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import equal from 'fast-deep-equal';
+import { margesCadrage } from './cadrage';
 import type { TableNodeType } from './table-node/table-node';
 import {
     TABLE_RELATIONSHIP_SOURCE_HANDLE_ID_PREFIX,
@@ -274,9 +275,14 @@ const noteToNoteNode = (note: Note): NoteNodeType => {
 
 export interface CanvasProps {
     initialTables: DBTable[];
+    /** Faux dans les petits aperçus, où elle couvrirait les tables. */
+    miniMap?: boolean;
 }
 
-export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
+export const Canvas: React.FC<CanvasProps> = ({
+    initialTables,
+    miniMap = true,
+}) => {
     const { getEdge, getInternalNode, getNode } = useReactFlow();
     const updateNodeInternals = useUpdateNodeInternals();
     const [selectedTableIds, setSelectedTableIds] = useState<string[]>([]);
@@ -400,12 +406,12 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
             debounce(() => {
                 fitView({
                     duration: 200,
-                    padding: 0.1,
+                    padding: margesCadrage(readonly),
                     maxZoom: 0.8,
                 });
             }, 500)();
         }
-    }, [isInitialLoadingNodes, fitView]);
+    }, [isInitialLoadingNodes, fitView, readonly]);
 
     useEffect(() => {
         // Force React Flow to re-register handles for all table nodes
@@ -737,14 +743,22 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
                 setOverlapGraph(overlappingTablesInDiagram);
                 fitView({
                     duration: 500,
-                    padding: 0.1,
+                    padding: margesCadrage(readonly),
                     maxZoom: 0.8,
                 });
             }, 500)();
             prevFilter.current = filter;
             prevShowDBViews.current = showDBViews;
         }
-    }, [filter, fitView, tables, setOverlapGraph, databaseType, showDBViews]);
+    }, [
+        filter,
+        fitView,
+        tables,
+        setOverlapGraph,
+        databaseType,
+        showDBViews,
+        readonly,
+    ]);
 
     useEffect(() => {
         const checkParentAreas = debounce(() => {
@@ -1768,7 +1782,7 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
                         showZoom={false}
                         showFitView={false}
                         showInteractive={false}
-                        className="!shadow-none"
+                        className="!shadow-none max-sm:!mt-[76px]"
                     >
                         <div className="flex flex-col items-center gap-2 md:flex-row">
                             {!readonly ? (
@@ -1779,10 +1793,10 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
                                                 <Button
                                                     variant="secondary"
                                                     className={cn(
-                                                        'size-8 p-1 shadow-none',
+                                                        'verre size-9 p-1',
                                                         snapToGridEnabled ||
                                                             shiftPressed
-                                                            ? 'bg-pink-600 text-white hover:bg-pink-500 dark:hover:bg-pink-700 hover:text-white'
+                                                            ? 'bg-marque text-marque-texte hover:bg-marque-vif hover:text-marque-texte'
                                                             : ''
                                                     )}
                                                     onClick={() =>
@@ -1874,7 +1888,7 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
                         >
                             <Badge
                                 variant="default"
-                                className="bg-pink-600 text-white"
+                                className="bg-marque text-marque-texte"
                             >
                                 {t('loading_diagram')}
                             </Badge>
@@ -1891,7 +1905,7 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
                             className="!shadow-none"
                         >
                             <Button
-                                className="size-11 bg-pink-600 p-2 hover:bg-pink-500"
+                                className="size-11 bg-marque p-2 hover:bg-marque-vif"
                                 onClick={showSidePanel}
                             >
                                 <Pencil />
@@ -1927,23 +1941,30 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
                     >
                         <Toolbar readonly={readonly} />
                     </Controls>
-                    {showMiniMapOnCanvas && (
+                    {miniMap && showMiniMapOnCanvas && (
                         <MiniMap
                             style={{
                                 width: isDesktop ? 100 : 60,
                                 height: isDesktop ? 100 : 60,
                             }}
+                            className="overflow-hidden rounded-xl shadow-table"
+                            bgColor="hsl(var(--card))"
+                            maskColor="hsl(var(--papier) / 0.7)"
+                            nodeColor="hsl(var(--marque) / 0.45)"
+                            nodeBorderRadius={12}
                         />
                     )}
                     <Background
                         variant={BackgroundVariant.Dots}
                         gap={16}
-                        size={1}
+                        size={1.6}
+                        color="var(--points)"
+                        bgColor="hsl(var(--papier))"
                     />
                     {/* Empty state when all tables are hidden by filter */}
                     {allTablesHiddenByFilter && (
                         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-                            <div className="pointer-events-auto flex items-center gap-3 rounded-lg border bg-background/90 px-4 py-3 shadow-sm backdrop-blur-sm">
+                            <div className="verre pointer-events-auto flex items-center gap-3 rounded-2xl px-4 py-3">
                                 <EyeOff className="size-5 text-muted-foreground" />
                                 <span className="text-sm text-muted-foreground">
                                     {t('canvas.all_tables_hidden')}

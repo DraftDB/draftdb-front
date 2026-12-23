@@ -39,14 +39,22 @@ export const EditorDesktopLayout: React.FC<EditorDesktopLayoutProps> = ({
                             'min-w-[350px]': isSidePanelShowed,
                         })}
                     >
-                        <SidePanel />
+                        <div className="h-full overflow-hidden rounded-t-2xl bg-card">
+                            <SidePanel />
+                        </div>
                     </ResizablePanel>
                     <ResizableHandle
                         disabled={!isSidePanelShowed}
-                        className={!isSidePanelShowed ? 'hidden' : ''}
+                        className={cn('w-2 bg-transparent', {
+                            hidden: !isSidePanelShowed,
+                        })}
                     />
                     <ResizablePanel defaultSize={75}>
-                        <Canvas initialTables={initialDiagram?.tables ?? []} />
+                        <div className="h-full overflow-hidden rounded-tl-2xl border-l border-t">
+                            <Canvas
+                                initialTables={initialDiagram?.tables ?? []}
+                            />
+                        </div>
                     </ResizablePanel>
                 </ResizablePanelGroup>
             </SidebarProvider>

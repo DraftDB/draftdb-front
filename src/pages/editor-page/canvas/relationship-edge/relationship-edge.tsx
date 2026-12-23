@@ -32,6 +32,7 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> =
             source,
             target,
             selected,
+            animated,
             data,
         }) => {
             const { getInternalNode, getEdge } = useReactFlow();
@@ -372,17 +373,18 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> =
                 targetY,
             ]);
 
+            // Choisie, ou reliée à la table choisie.
+            const enAvant = selected || animated;
+
             return (
                 <>
                     <path
                         id={id}
                         d={edgePath}
-                        markerStart={`url(#${sourceMarker})`}
-                        markerEnd={`url(#${targetMarker})`}
                         fill="none"
                         className={cn([
-                            'react-flow__edge-path',
-                            `!stroke-2 ${selected ? '!stroke-pink-600' : '!stroke-slate-400'}`,
+                            'react-flow__edge-path trait',
+                            `!stroke-2 ${enAvant ? '!stroke-marque' : '!stroke-slate-400 dark:!stroke-slate-500'}`,
                             {
                                 '!stroke-green-500 !stroke-[3px]':
                                     isDiffNewRelationship,
@@ -392,6 +394,23 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> =
                         ])}
                         onClick={handleEdgeClick}
                         onContextMenu={handleContextMenu}
+                    />
+                    {enAvant &&
+                    !isDiffNewRelationship &&
+                    !isDiffRelationshipRemoved ? (
+                        <path d={edgePath} className="flux" aria-hidden />
+                    ) : null}
+                    {/* Les embouts passent au-dessus du flux : seul le trait
+                    s'anime. */}
+                    <path
+                        d={edgePath}
+                        fill="none"
+                        stroke="none"
+                        // La taille des embouts suit cette épaisseur.
+                        strokeWidth={2}
+                        pointerEvents="none"
+                        markerStart={`url(#${sourceMarker})`}
+                        markerEnd={`url(#${targetMarker})`}
                     />
                     <path
                         d={edgePath}
@@ -414,11 +433,11 @@ export const RelationshipEdge: React.FC<EdgeProps<RelationshipEdgeType>> =
                         >
                             <button
                                 onClick={handleIndicatorClick}
-                                className="relative flex size-6 items-center justify-center rounded-full border-2 border-pink-600 bg-background shadow-lg transition-all hover:scale-110 hover:bg-pink-50"
+                                className="relative flex size-6 items-center justify-center rounded-full border-2 border-marque bg-background shadow-lg transition-all hover:scale-110 hover:bg-marque-clair"
                                 title="Edit relationship"
                                 style={{ zIndex: 10 }}
                             >
-                                <EllipsisIcon className="size-4 text-pink-600" />
+                                <EllipsisIcon className="size-4 text-marque" />
                             </button>
                         </foreignObject>
                     )}

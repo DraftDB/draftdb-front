@@ -100,7 +100,7 @@ export const DiagramName: React.FC<DiagramNameProps> = () => {
                                 onChange={(e) =>
                                     setEditedDiagramName(e.target.value)
                                 }
-                                className="h-7 max-w-[300px] focus-visible:ring-0"
+                                className="h-7 max-w-[300px]"
                                 style={{
                                     width: `${
                                         editedDiagramName.length * 8 + 30

@@ -100,7 +100,7 @@ export const EditRelationshipPopover: React.FC<
                 <Button
                     variant="ghost"
                     size="sm"
-                    className="size-7 p-0 text-sky-600 hover:bg-sky-50 hover:text-sky-700"
+                    className="size-7 p-0 text-marque hover:bg-marque-clair hover:text-marque"
                     onClick={(e) => {
                         e.preventDefault();
                         e.stopPropagation();

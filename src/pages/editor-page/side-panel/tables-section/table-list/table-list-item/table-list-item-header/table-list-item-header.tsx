@@ -266,6 +266,11 @@ export const TableListItemHeader: React.FC<TableListItemHeaderProps> = ({
                     <GripVertical className="size-4 text-muted-foreground" />
                 </div>
             ) : null}
+            <span
+                aria-hidden="true"
+                className="ml-1 size-3 shrink-0 rounded-[4px]"
+                style={{ backgroundColor: table.color }}
+            />
             <div className="flex min-w-0 flex-1 px-1">
                 {editMode ? (
                     <Input
@@ -276,7 +281,7 @@ export const TableListItemHeader: React.FC<TableListItemHeaderProps> = ({
                         value={tableName}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => setTableName(e.target.value)}
-                        className="h-7 w-full focus-visible:ring-0"
+                        className="h-7 w-full"
                     />
                 ) : !readonly ? (
                     <Tooltip>

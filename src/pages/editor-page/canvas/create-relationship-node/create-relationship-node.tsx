@@ -235,7 +235,7 @@ export const CreateRelationshipNode: React.FC<
             onClick={(e) => e.stopPropagation()}
         >
             {/* Header - draggable */}
-            <div className="flex cursor-move items-center justify-between gap-2 rounded-t-[7px] border-b bg-sky-600 px-3 py-1 dark:border-slate-600 dark:bg-sky-800">
+            <div className="flex cursor-move items-center justify-between gap-2 rounded-t-[7px] border-b bg-marque px-3 py-1 dark:border-slate-600">
                 <div className="text-xs font-semibold text-white">
                     Create Relationship
                 </div>
@@ -316,7 +316,7 @@ export const CreateRelationshipNode: React.FC<
                     type="button"
                     onClick={handleCreate}
                     variant="default"
-                    className="h-7 bg-sky-600 px-3 text-xs text-white hover:bg-sky-700 dark:bg-sky-800 dark:text-white dark:hover:bg-sky-900"
+                    className="h-7 bg-marque px-3 text-xs text-marque-texte hover:bg-marque-vif dark:text-marque-texte"
                 >
                     Create
                 </Button>

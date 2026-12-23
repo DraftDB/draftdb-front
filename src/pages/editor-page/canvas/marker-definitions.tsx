@@ -41,15 +41,17 @@ export const MarkerDefinitions: React.FC = () => {
                                 refX={side === 'left' ? '15' : '1'}
                                 refY="8"
                             >
-                                <circle
-                                    cx="8"
-                                    cy="8"
-                                    r="5"
+                                <rect
+                                    x="3"
+                                    y="3"
+                                    width="10"
+                                    height="10"
+                                    rx="3"
                                     className={cn([
                                         selected
-                                            ? 'fill-pink-600'
-                                            : 'fill-muted-foreground',
-                                        'stroke-background',
+                                            ? 'fill-marque'
+                                            : 'fill-slate-500 dark:fill-slate-400',
+                                        'stroke-papier',
                                         'stroke-[0.5]',
                                     ])}
                                 />
@@ -60,7 +62,7 @@ export const MarkerDefinitions: React.FC = () => {
                                     fontWeight="600"
                                     textAnchor="middle"
                                     dominantBaseline="middle"
-                                    className="fill-muted"
+                                    className="fill-marque-texte"
                                 >
                                     {text}
                                 </text>

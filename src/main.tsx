@@ -3,6 +3,8 @@ import './polyfills';
 
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource-variable/hanken-grotesk';
+import '@fontsource-variable/red-hat-mono';
 import './index.css';
 import './globals.css';
 import { App } from './app';
