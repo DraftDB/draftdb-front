@@ -23,6 +23,7 @@ import { Button } from '@/components/button/button';
 import { keyboardShortcutsForOS } from '@/context/keyboard-shortcuts-context/keyboard-shortcuts';
 import { KeyboardShortcutAction } from '@/context/keyboard-shortcuts-context/keyboard-shortcuts';
 import { useCanvas } from '@/hooks/use-canvas';
+import { margesCadrage } from '../cadrage';
 import { cn } from '@/lib/utils';
 import { useDiagramFilter } from '@/context/diagram-filter-context/use-diagram-filter';
 import { useAlert } from '@/context/alert-context/alert-context';
@@ -72,10 +73,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
     const showAll = useCallback(() => {
         fitView({
             duration: 500,
-            padding: 0.1,
+            padding: margesCadrage(readonly),
             maxZoom: 0.8,
         });
-    }, [fitView]);
+    }, [fitView, readonly]);
 
     const showReorderConfirmation = useCallback(() => {
         showAlert({
@@ -173,12 +174,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                         </TooltipTrigger>
                         <TooltipContent>{t('toolbar.zoom_in')}</TooltipContent>
                     </Tooltip>
-                    <Separator
-                        orientation="vertical"
-                        className="mx-0.5 h-5 sm:mx-1"
-                    />
                     {!readonly ? (
                         <>
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5 sm:mx-1"
+                            />
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <span>
@@ -197,52 +198,52 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                                 orientation="vertical"
                                 className="mx-0.5 h-5 sm:mx-1"
                             />
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span>
+                                        <ToolbarButton
+                                            onClick={undo}
+                                            disabled={!hasUndo}
+                                        >
+                                            <Undo />
+                                        </ToolbarButton>
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {t('toolbar.undo')}
+                                    <span className="ml-2 text-muted-foreground">
+                                        {
+                                            keyboardShortcutsForOS[
+                                                KeyboardShortcutAction.UNDO
+                                            ].keyCombinationLabel
+                                        }
+                                    </span>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span>
+                                        <ToolbarButton
+                                            onClick={redo}
+                                            disabled={!hasRedo}
+                                        >
+                                            <Redo />
+                                        </ToolbarButton>
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {t('toolbar.redo')}
+                                    <span className="ml-2 text-muted-foreground">
+                                        {
+                                            keyboardShortcutsForOS[
+                                                KeyboardShortcutAction.REDO
+                                            ].keyCombinationLabel
+                                        }
+                                    </span>
+                                </TooltipContent>
+                            </Tooltip>
                         </>
                     ) : null}
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span>
-                                <ToolbarButton
-                                    onClick={undo}
-                                    disabled={!hasUndo}
-                                >
-                                    <Undo />
-                                </ToolbarButton>
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {t('toolbar.undo')}
-                            <span className="ml-2 text-muted-foreground">
-                                {
-                                    keyboardShortcutsForOS[
-                                        KeyboardShortcutAction.UNDO
-                                    ].keyCombinationLabel
-                                }
-                            </span>
-                        </TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span>
-                                <ToolbarButton
-                                    onClick={redo}
-                                    disabled={!hasRedo}
-                                >
-                                    <Redo />
-                                </ToolbarButton>
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {t('toolbar.redo')}
-                            <span className="ml-2 text-muted-foreground">
-                                {
-                                    keyboardShortcutsForOS[
-                                        KeyboardShortcutAction.REDO
-                                    ].keyCombinationLabel
-                                }
-                            </span>
-                        </TooltipContent>
-                    </Tooltip>
                 </CardContent>
             </Card>
         </div>

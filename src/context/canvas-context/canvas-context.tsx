@@ -1,3 +1,4 @@
+import type { FitViewOptions } from '@xyflow/react';
 import { createContext } from 'react';
 import { emptyFn } from '@/lib/utils';
 import type { Graph } from '@/lib/graph';
@@ -25,7 +26,7 @@ export interface CanvasContext {
     reorderTables: (options?: { updateHistory?: boolean }) => void;
     fitView: (options?: {
         duration?: number;
-        padding?: number;
+        padding?: FitViewOptions['padding'];
         maxZoom?: number;
     }) => void;
     setOverlapGraph: (graph: Graph<string>) => void;

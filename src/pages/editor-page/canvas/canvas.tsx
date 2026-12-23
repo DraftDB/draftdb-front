@@ -32,6 +32,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import equal from 'fast-deep-equal';
+import { margesCadrage } from './cadrage';
 import type { TableNodeType } from './table-node/table-node';
 import {
     TABLE_RELATIONSHIP_SOURCE_HANDLE_ID_PREFIX,
@@ -274,9 +275,14 @@ const noteToNoteNode = (note: Note): NoteNodeType => {
 
 export interface CanvasProps {
     initialTables: DBTable[];
+    /** Faux dans les petits aperçus, où elle couvrirait les tables. */
+    miniMap?: boolean;
 }
 
-export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
+export const Canvas: React.FC<CanvasProps> = ({
+    initialTables,
+    miniMap = true,
+}) => {
     const { getEdge, getInternalNode, getNode } = useReactFlow();
     const updateNodeInternals = useUpdateNodeInternals();
     const [selectedTableIds, setSelectedTableIds] = useState<string[]>([]);
@@ -400,12 +406,12 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
             debounce(() => {
                 fitView({
                     duration: 200,
-                    padding: 0.1,
+                    padding: margesCadrage(readonly),
                     maxZoom: 0.8,
                 });
             }, 500)();
         }
-    }, [isInitialLoadingNodes, fitView]);
+    }, [isInitialLoadingNodes, fitView, readonly]);
 
     useEffect(() => {
         // Force React Flow to re-register handles for all table nodes
@@ -737,14 +743,22 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
                 setOverlapGraph(overlappingTablesInDiagram);
                 fitView({
                     duration: 500,
-                    padding: 0.1,
+                    padding: margesCadrage(readonly),
                     maxZoom: 0.8,
                 });
             }, 500)();
             prevFilter.current = filter;
             prevShowDBViews.current = showDBViews;
         }
-    }, [filter, fitView, tables, setOverlapGraph, databaseType, showDBViews]);
+    }, [
+        filter,
+        fitView,
+        tables,
+        setOverlapGraph,
+        databaseType,
+        showDBViews,
+        readonly,
+    ]);
 
     useEffect(() => {
         const checkParentAreas = debounce(() => {
@@ -1927,7 +1941,7 @@ export const Canvas: React.FC<CanvasProps> = ({ initialTables }) => {
                     >
                         <Toolbar readonly={readonly} />
                     </Controls>
-                    {showMiniMapOnCanvas && (
+                    {miniMap && showMiniMapOnCanvas && (
                         <MiniMap
                             style={{
                                 width: isDesktop ? 100 : 60,
