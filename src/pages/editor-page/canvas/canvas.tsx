@@ -26,13 +26,14 @@ import {
     MiniMap,
     Controls,
     useReactFlow,
+    useStore,
     useKeyPress,
     SelectionMode,
     useUpdateNodeInternals,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import equal from 'fast-deep-equal';
-import { margesCadrage } from './cadrage';
+import { LARGEUR_MINI_MAP, margesCadrage } from './cadrage';
 import type { TableNodeType } from './table-node/table-node';
 import {
     TABLE_RELATIONSHIP_SOURCE_HANDLE_ID_PREFIX,
@@ -318,6 +319,8 @@ export const Canvas: React.FC<CanvasProps> = ({
     const { effectiveTheme } = useTheme();
     const { scrollAction, showDBViews, showMiniMapOnCanvas } = useLocalConfig();
     const { isMd: isDesktop } = useBreakpoint('md');
+    // Sur ordinateur, elle partage le bas du canevas avec la barre d'outils.
+    const miniMapTient = useStore(({ width }) => width >= LARGEUR_MINI_MAP);
     const [highlightOverlappingTables, setHighlightOverlappingTables] =
         useState(false);
     const {
@@ -1941,19 +1944,21 @@ export const Canvas: React.FC<CanvasProps> = ({
                     >
                         <Toolbar readonly={readonly} />
                     </Controls>
-                    {miniMap && showMiniMapOnCanvas && (
-                        <MiniMap
-                            style={{
-                                width: isDesktop ? 100 : 60,
-                                height: isDesktop ? 100 : 60,
-                            }}
-                            className="overflow-hidden rounded-xl shadow-table"
-                            bgColor="hsl(var(--card))"
-                            maskColor="hsl(var(--papier) / 0.7)"
-                            nodeColor="hsl(var(--marque) / 0.45)"
-                            nodeBorderRadius={12}
-                        />
-                    )}
+                    {miniMap &&
+                        showMiniMapOnCanvas &&
+                        (!isDesktop || miniMapTient) && (
+                            <MiniMap
+                                style={{
+                                    width: isDesktop ? 100 : 60,
+                                    height: isDesktop ? 100 : 60,
+                                }}
+                                className="overflow-hidden rounded-xl shadow-table"
+                                bgColor="hsl(var(--card))"
+                                maskColor="hsl(var(--papier) / 0.7)"
+                                nodeColor="hsl(var(--marque) / 0.45)"
+                                nodeBorderRadius={12}
+                            />
+                        )}
                     <Background
                         variant={BackgroundVariant.Dots}
                         gap={16}

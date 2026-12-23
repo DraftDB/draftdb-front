@@ -12,7 +12,7 @@ import {
 import { Separator } from '@/components/separator/separator';
 import { ToolbarButton } from './toolbar-button';
 import { useHistory } from '@/hooks/use-history';
-import { useOnViewportChange, useReactFlow } from '@xyflow/react';
+import { useOnViewportChange, useStore, useReactFlow } from '@xyflow/react';
 import {
     Tooltip,
     TooltipTrigger,
@@ -23,7 +23,7 @@ import { Button } from '@/components/button/button';
 import { keyboardShortcutsForOS } from '@/context/keyboard-shortcuts-context/keyboard-shortcuts';
 import { KeyboardShortcutAction } from '@/context/keyboard-shortcuts-context/keyboard-shortcuts';
 import { useCanvas } from '@/hooks/use-canvas';
-import { margesCadrage } from '../cadrage';
+import { LARGEUR_BARRE, margesCadrage } from '../cadrage';
 import { cn } from '@/lib/utils';
 import { useDiagramFilter } from '@/context/diagram-filter-context/use-diagram-filter';
 import { useAlert } from '@/context/alert-context/alert-context';
@@ -42,6 +42,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
     const { setShowFilter, reorderTables } = useCanvas();
     const { hasActiveFilter } = useDiagramFilter();
     const { showAlert } = useAlert();
+    const serree = useStore(({ width }) => width < LARGEUR_BARRE);
 
     const toggleFilter = useCallback(() => {
         setShowFilter((prev) => !prev);
@@ -90,7 +91,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
 
     return (
         <div className="px-1">
-            <Card className="verre h-[52px] rounded-[18px] border-0 p-0">
+            <Card
+                className={cn('verre h-[52px] rounded-[18px] border-0 p-0', {
+                    '[&_[role=none]]:hidden [&_button]:px-1.5 [&_button]:w-8':
+                        serree,
+                })}
+            >
                 <CardContent className="flex h-full flex-row items-center p-1.5 sm:gap-0.5">
                     <Tooltip>
                         <TooltipTrigger asChild>
@@ -160,7 +166,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                     <Button
                         variant="ghost"
                         onClick={resetZoom}
-                        className="w-12 p-1 tabular-nums sm:w-[60px] sm:p-2"
+                        className={cn(
+                            'w-12 p-1 tabular-nums',
+                            serree ? '!w-12' : 'sm:w-[60px] sm:p-2'
+                        )}
                     >
                         {zoom}
                     </Button>

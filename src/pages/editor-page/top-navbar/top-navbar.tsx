@@ -11,16 +11,19 @@ export interface TopNavbarProps {}
 export const TopNavbar: React.FC<TopNavbarProps> = () => {
     return (
         <nav className="flex flex-col justify-between bg-papier px-3 md:h-14 md:flex-row md:items-center md:px-4">
-            <div className="flex flex-1 flex-col justify-between gap-x-1 md:flex-row md:justify-normal">
+            <div className="flex shrink-0 flex-col justify-between gap-x-1 md:flex-row md:justify-normal xl:flex-1">
                 <div className="mr-3 flex items-center justify-between pt-2 md:py-2">
                     <Logo />
                 </div>
                 <Menu />
             </div>
-            <DiagramName />
-            <div className="hidden flex-1 items-center justify-end gap-2 sm:flex">
+            <div className="flex min-w-0 flex-1 justify-center xl:flex-initial">
+                <DiagramName />
+            </div>
+            <div className="hidden shrink-0 items-center justify-end gap-2 sm:flex xl:flex-1">
                 <LastSaved />
-                <LienGithub />
+                {/* Déjà dans la barre latérale : on gagne la place ici. */}
+                <LienGithub className="hidden lg:inline-flex" />
                 <LanguageNav />
             </div>
         </nav>
