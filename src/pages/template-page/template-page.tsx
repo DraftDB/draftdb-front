@@ -28,6 +28,8 @@ import {
 import { Canvas } from '../editor-page/canvas/canvas';
 import { ReactFlowProvider } from '@xyflow/react';
 import { ChartDBProvider } from '@/context/chartdb-context/chartdb-provider';
+import { CanvasProvider } from '@/context/canvas-context/canvas-provider';
+import { DiffProvider } from '@/context/diff-context/diff-provider';
 import { Helmet } from 'react-helmet-async';
 import { APP_URL, HOST_URL } from '@/lib/env';
 import { Link } from '@/components/link/link';
@@ -256,11 +258,14 @@ const TemplatePageComponent: React.FC = () => {
                                         diagram={template.diagram}
                                         readonly
                                     >
-                                        <Canvas
-                                            initialTables={
-                                                template.diagram.tables ?? []
-                                            }
-                                        />
+                                        <CanvasProvider>
+                                            <Canvas
+                                                initialTables={
+                                                    template.diagram.tables ??
+                                                    []
+                                                }
+                                            />
+                                        </CanvasProvider>
                                     </ChartDBProvider>
                                 </div>
                             </div>
@@ -276,7 +281,9 @@ export const TemplatePage: React.FC = () => (
     <LocalConfigProvider>
         <ThemeProvider>
             <ReactFlowProvider>
-                <TemplatePageComponent />
+                <DiffProvider>
+                    <TemplatePageComponent />
+                </DiffProvider>
             </ReactFlowProvider>
         </ThemeProvider>
     </LocalConfigProvider>
