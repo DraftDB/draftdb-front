@@ -132,7 +132,7 @@ export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
                                             setQuery('');
                                         }
                                     }}
-                                    className="flex cursor-pointer items-center justify-center gap-1 italic"
+                                    className="flex cursor-pointer items-center justify-center gap-1"
                                 >
                                     <p>Create: </p>
                                     <p className="block max-w-48 truncate font-semibold text-primary">

@@ -238,7 +238,7 @@ function TreeNode<Type extends string, Context extends Record<Type, unknown>>({
                     'flex items-center gap-1.5 px-2 py-1 rounded-lg cursor-pointer group h-6',
                     'transition-colors duration-200',
                     isSelected
-                        ? 'bg-sky-500 border border-sky-600 border dark:bg-sky-600 dark:border-sky-700'
+                        ? 'bg-marque border border-marque/25 border'
                         : 'hover:bg-gray-200/50 border border-transparent dark:hover:bg-gray-700/50',
                     node.className
                 )}
