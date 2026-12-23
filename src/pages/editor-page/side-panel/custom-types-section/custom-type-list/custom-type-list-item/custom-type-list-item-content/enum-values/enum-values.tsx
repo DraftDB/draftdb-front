@@ -83,7 +83,7 @@ export const CustomTypeEnumValues: React.FC<EnumValuesProps> = ({
                         onChange={(e) => setNewValue(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder="Add enum value..."
-                        className="h-8 flex-1 text-xs focus-visible:ring-0"
+                        className="h-8 flex-1 text-xs"
                     />
                     <Button
                         variant="outline"

@@ -240,7 +240,7 @@ export const CreateDiagramDialog: React.FC<CreateDiagramDialogProps> = ({
             }}
         >
             <DialogContent
-                className="flex max-h-dvh w-full flex-col md:max-w-[900px]"
+                className="flex max-h-dvh flex-col md:max-w-[900px]"
                 showClose={hasExistingDiagram}
                 onInteractOutside={(e) => e.preventDefault()}
                 onEscapeKeyDown={(e) => e.preventDefault()}

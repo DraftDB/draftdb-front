@@ -1,7 +1,6 @@
+import { Logo } from '@/components/logo/logo';
+import { LienGithub } from '@/components/logo/lien-github';
 import React, { useCallback, useEffect } from 'react';
-import ChartDBLogo from '@/assets/logo-light.png';
-import ChartDBDarkLogo from '@/assets/logo-dark.png';
-import { useTheme } from '@/hooks/use-theme';
 import { LocalConfigProvider } from '@/context/local-config-context/local-config-provider';
 import { ThemeProvider } from '@/context/theme-context/theme-provider';
 import { Button } from '@/components/button/button';
@@ -26,7 +25,6 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/tooltip/tooltip';
-import { Badge } from '@/components/badge/badge';
 import { Canvas } from '../editor-page/canvas/canvas';
 import { ReactFlowProvider } from '@xyflow/react';
 import { ChartDBProvider } from '@/context/chartdb-context/chartdb-provider';
@@ -51,8 +49,6 @@ const TemplatePageComponent: React.FC = () => {
         }
     }, [template, navigate]);
 
-    const { effectiveTheme } = useTheme();
-
     const cloneTemplate = useCallback(async () => {
         if (APP_URL) {
             window.location.href = `${APP_URL}/templates/clone/${templateSlug}`;
@@ -73,7 +69,7 @@ const TemplatePageComponent: React.FC = () => {
                             />
                         ) : null}
                         <title>
-                            {`Database schema diagram for - ${template.name} | ChartDB`}
+                            {`Database schema diagram for - ${template.name} | DraftDB`}
                         </title>
                         <meta
                             name="description"
@@ -81,7 +77,7 @@ const TemplatePageComponent: React.FC = () => {
                         />
                         <meta
                             property="og:title"
-                            content={`Database schema diagram for - ${template.name} | ChartDB`}
+                            content={`Database schema diagram for - ${template.name} | DraftDB`}
                         />
                         <meta
                             property="og:url"
@@ -96,10 +92,10 @@ const TemplatePageComponent: React.FC = () => {
                             content={`${HOST_URL}${template.image}`}
                         />
                         <meta property="og:type" content="website" />
-                        <meta property="og:site_name" content="ChartDB" />
+                        <meta property="og:site_name" content="DraftDB" />
                         <meta
                             name="twitter:title"
-                            content={`Database schema for - ${template.name} | ChartDB`}
+                            content={`Database schema for - ${template.name} | DraftDB`}
                         />
                         <meta
                             name="twitter:description"
@@ -113,46 +109,25 @@ const TemplatePageComponent: React.FC = () => {
                             name="twitter:card"
                             content="summary_large_image"
                         />
-                        <meta name="twitter:site" content="@ChartDB_io" />
-                        <meta name="twitter:creator" content="@ChartDB_io" />
                     </>
                 ) : (
-                    <title>Database Schema Diagram | ChartDB</title>
+                    <title>Database Schema Diagram | DraftDB</title>
                 )}
             </Helmet>
 
-            <section className="flex h-screen w-screen flex-col bg-background">
-                <nav className="flex h-12 shrink-0 flex-row items-center justify-between border-b px-4">
+            <section className="flex h-svh w-screen flex-col bg-papier">
+                <nav className="flex h-14 shrink-0 flex-row items-center justify-between px-4">
                     <div className="flex flex-1 justify-start gap-x-3">
                         <div className="flex items-center font-primary">
-                            <a
-                                href="https://chartdb.io"
-                                className="cursor-pointer"
-                                rel="noreferrer"
-                            >
-                                <img
-                                    src={
-                                        effectiveTheme === 'light'
-                                            ? ChartDBLogo
-                                            : ChartDBDarkLogo
-                                    }
-                                    alt="chartDB"
-                                    className="h-4 max-w-fit"
-                                />
-                            </a>
+                            <Logo />
                         </div>
                     </div>
                     <div className="flex flex-1 justify-end">
-                        <iframe
-                            src={`https://ghbtns.com/github-btn.html?user=chartdb&repo=chartdb&type=star&size=large&text=false`}
-                            width="40"
-                            height="30"
-                            title="GitHub"
-                        ></iframe>
+                        <LienGithub />
                     </div>
                 </nav>
                 {!template ? (
-                    <Spinner size={'large'} className="mt-20 text-pink-600" />
+                    <Spinner size={'large'} className="mt-20 text-marque" />
                 ) : (
                     <div className="flex flex-1 flex-col p-3 pb-5 text-center md:px-28 md:text-left">
                         <Breadcrumb className="mb-2">
@@ -174,7 +149,7 @@ const TemplatePageComponent: React.FC = () => {
                         </Breadcrumb>
                         <div className="flex flex-col items-center gap-4 md:flex-row md:items-start md:justify-between md:gap-0">
                             <div className="flex flex-col pr-0 md:pr-20">
-                                <h1 className="flex flex-col font-primary text-2xl font-bold">
+                                <h1 className="flex flex-col text-3xl font-semibold tracking-tight">
                                     {template?.name}
                                     <span className="text-sm font-normal text-muted-foreground">
                                         Database schema diagram
@@ -257,7 +232,7 @@ const TemplatePageComponent: React.FC = () => {
 
                                             <Link
                                                 className="break-all text-sm text-muted-foreground"
-                                                href={`${template.url}?ref=chartdb`}
+                                                href={`${template.url}?ref=draftdb`}
                                                 target="_blank"
                                             >
                                                 {template.url}
@@ -270,19 +245,12 @@ const TemplatePageComponent: React.FC = () => {
                                     <h4 className="mb-1 text-base font-semibold md:text-left">
                                         Tags
                                     </h4>
-                                    <div className="flex flex-wrap justify-center gap-1 md:justify-start">
-                                        {template.tags.map((tag) => (
-                                            <Badge
-                                                variant="outline"
-                                                key={`${template.slug}_${tag}`}
-                                            >
-                                                {tag}
-                                            </Badge>
-                                        ))}
-                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        {template.tags.join(', ')}
+                                    </p>
                                 </div>
                             </div>
-                            <div className="flex min-h-96 overflow-hidden rounded border md:flex-1 md:rounded-lg">
+                            <div className="flex min-h-96 overflow-hidden rounded-2xl border md:flex-1">
                                 <div className="size-full">
                                     <ChartDBProvider
                                         diagram={template.diagram}

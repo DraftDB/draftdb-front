@@ -88,7 +88,7 @@ export const ImportDiagramDialog: React.FC<ImportDiagramDialogProps> = ({
                 }
             }}
         >
-            <DialogContent className="flex max-h-screen flex-col" showClose>
+            <DialogContent className="flex max-h-dvh flex-col" showClose>
                 <DialogHeader>
                     <DialogTitle>
                         {t('import_diagram_dialog.title')}

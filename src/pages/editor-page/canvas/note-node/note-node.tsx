@@ -139,7 +139,7 @@ export const NoteNode: React.FC<NoteNodeProps> = ({
             className={cn(
                 'flex h-full flex-col overflow-hidden rounded-[6px] border',
                 selected
-                    ? 'border-pink-600'
+                    ? 'border-marque'
                     : 'border-slate-500 dark:border-slate-600'
             )}
             style={{
@@ -160,8 +160,8 @@ export const NoteNode: React.FC<NoteNodeProps> = ({
                     minWidth={200}
                     minHeight={150}
                     isVisible={selected}
-                    lineClassName="!border-pink-500"
-                    handleClassName="!h-3 !w-3 !bg-pink-500 !rounded-full"
+                    lineClassName="!border-marque"
+                    handleClassName="!h-3 !w-3 !bg-marque !rounded-full"
                 />
             ) : null}
 
@@ -192,7 +192,7 @@ export const NoteNode: React.FC<NoteNodeProps> = ({
                         {note.content ? (
                             <NoteMarkdown content={note.content} />
                         ) : (
-                            <div className="italic text-gray-500 dark:text-gray-400">
+                            <div className="text-gray-500 dark:text-gray-400">
                                 Double-click to write (Markdown format)
                             </div>
                         )}

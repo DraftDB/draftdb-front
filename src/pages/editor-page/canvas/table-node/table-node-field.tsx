@@ -346,10 +346,10 @@ export const TableNodeField: React.FC<TableNodeFieldProps> = React.memo(
         return (
             <div
                 className={cn(
-                    'group relative flex h-8 items-center justify-between gap-1 border-t px-3 text-sm last:rounded-b-[6px] hover:bg-slate-100 dark:hover:bg-slate-800',
+                    'group relative flex h-8 items-center justify-between gap-1 border-t px-3 text-sm last:rounded-b-xl hover:bg-accent',
                     'transition-all duration-200 ease-in-out',
                     {
-                        'bg-pink-100 dark:bg-pink-900':
+                        'bg-marque-clair':
                             highlighted && !isCustomTypeHighlighted,
                         'bg-yellow-100 dark:bg-yellow-900':
                             isCustomTypeHighlighted,
@@ -371,13 +371,13 @@ export const TableNodeField: React.FC<TableNodeFieldProps> = React.memo(
                     <>
                         <Handle
                             id={`${RIGHT_HANDLE_ID_PREFIX}${field.id}`}
-                            className={`!h-4 !w-4 !border-2 !bg-pink-600 ${!focused || readonly || isTargetFromView ? '!invisible' : ''}`}
+                            className={`!h-4 !w-4 !border-2 !bg-marque ${!focused || readonly || isTargetFromView ? '!invisible' : ''}`}
                             position={Position.Right}
                             type="source"
                         />
                         <Handle
                             id={`${LEFT_HANDLE_ID_PREFIX}${field.id}`}
-                            className={`!h-4 !w-4 !border-2 !bg-pink-600 ${!focused || readonly || isTargetFromView ? '!invisible' : ''}`}
+                            className={`!h-4 !w-4 !border-2 !bg-marque ${!focused || readonly || isTargetFromView ? '!invisible' : ''}`}
                             position={Position.Left}
                             type="source"
                         />
@@ -433,7 +433,7 @@ export const TableNodeField: React.FC<TableNodeFieldProps> = React.memo(
                                 !isSummaryOnly &&
                                 !isDiffFieldRemoved &&
                                 !isDiffNewField,
-                            'text-blue-600 dark:text-blue-400':
+                            'text-marque':
                                 isForeignKey &&
                                 !isDiffFieldRemoved &&
                                 !isDiffNewField &&
@@ -511,7 +511,7 @@ export const TableNodeField: React.FC<TableNodeFieldProps> = React.memo(
                                 !isDiffFieldRemoved &&
                                 !isDiffNewField &&
                                 !isDiffFieldChanged
-                                ? 'text-blue-600 dark:text-blue-400'
+                                ? 'text-marque'
                                 : ''
                         )}
                     >
@@ -615,13 +615,13 @@ export const TableNodeField: React.FC<TableNodeFieldProps> = React.memo(
                     <div className="ml-2 hidden shrink-0 flex-row group-hover:flex">
                         <Button
                             variant="ghost"
-                            className="size-6 p-0 hover:bg-primary-foreground"
+                            className="size-6 p-0 hover:bg-card"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 openEditTableOnField();
                             }}
                         >
-                            <Pencil className="!size-3.5 text-pink-600" />
+                            <Pencil className="!size-3.5 text-marque" />
                         </Button>
                     </div>
                 )}

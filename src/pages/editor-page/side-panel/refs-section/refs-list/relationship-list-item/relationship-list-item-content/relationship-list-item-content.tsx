@@ -200,7 +200,7 @@ export const RelationshipListItemContent: React.FC<
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="size-7 p-0 text-sky-600 hover:bg-sky-50 hover:text-sky-700"
+                                        className="size-7 p-0 text-marque hover:bg-marque-clair hover:text-marque"
                                         onClick={handleSwitchTables}
                                     >
                                         <ArrowLeftRight className="!size-3.5" />

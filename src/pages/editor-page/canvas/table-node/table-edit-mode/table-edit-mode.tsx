@@ -211,7 +211,7 @@ export const TableEditMode: React.FC<TableEditModeProps> = React.memo(
             <div
                 ref={containerRef}
                 className={cn(
-                    'flex z-50 border-slate-500 dark:border-slate-700 flex-col border-2 bg-slate-50 dark:bg-slate-950 rounded-lg shadow-lg absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-auto transition-all duration-100 ease-out',
+                    'flex z-50 border-marque flex-col border-2 bg-card rounded-[14px] shadow-flottant absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-auto transition-all duration-100 ease-out',
                     {
                         'opacity-100 scale-100': isVisible,
                         'opacity-0 scale-95': !isVisible,
@@ -226,10 +226,9 @@ export const TableEditMode: React.FC<TableEditModeProps> = React.memo(
                 onClick={(e) => e.stopPropagation()}
             >
                 <div
-                    className="h-2 cursor-move rounded-t-[6px]"
-                    style={{ backgroundColor: color }}
-                ></div>
-                <div className="group flex h-9 cursor-move items-center justify-between gap-2 bg-slate-200 px-2 dark:bg-slate-900">
+                    className="entete-table group flex h-11 cursor-move items-center justify-between gap-2 rounded-t-xl px-2"
+                    style={{ '--teinte': color } as React.CSSProperties}
+                >
                     <div className="flex min-w-0 flex-1 items-center gap-2">
                         {supportsSchemas && !isCreatingNewSchema && (
                             <SelectBox
@@ -241,7 +240,7 @@ export const TableEditMode: React.FC<TableEditModeProps> = React.memo(
                                 placeholder={
                                     defaultSchemaName || 'Select schema'
                                 }
-                                className="h-6 min-h-6 w-20 shrink-0 rounded-sm border-slate-600 bg-background py-0 pl-2 pr-0.5 text-sm"
+                                className="h-6 min-h-6 w-20 shrink-0 rounded-md border-input bg-card py-0 pl-2 pr-0.5 text-sm text-foreground"
                                 popoverClassName="w-[200px]"
                                 commandOnMouseDown={(e) => e.stopPropagation()}
                                 commandOnClick={(e) => e.stopPropagation()}
@@ -268,7 +267,7 @@ export const TableEditMode: React.FC<TableEditModeProps> = React.memo(
                                     setNewSchemaName(e.target.value)
                                 }
                                 placeholder={`Enter schema name${defaultSchemaName ? ` (e.g. ${defaultSchemaName})` : ''}`}
-                                className="h-6 w-28 shrink-0 rounded-sm border-slate-600 bg-background text-sm"
+                                className="h-6 w-28 shrink-0 rounded-md border-input bg-card text-sm text-foreground"
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                         handleCreateNewSchema();
@@ -282,7 +281,7 @@ export const TableEditMode: React.FC<TableEditModeProps> = React.memo(
                         )}
                         <Input
                             ref={inputRef}
-                            className="h-6 flex-1 rounded-sm border-slate-600 bg-background text-sm"
+                            className="h-6 flex-1 rounded-md border-input bg-card text-sm text-foreground"
                             placeholder="Table name"
                             value={tableName}
                             onChange={(e) =>
@@ -294,7 +293,7 @@ export const TableEditMode: React.FC<TableEditModeProps> = React.memo(
                         <Button
                             variant="ghost"
                             size="sm"
-                            className="size-6 p-0 text-slate-500 hover:bg-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                            className="size-6 p-0 text-current hover:bg-card/60 hover:text-current"
                             onClick={openTableInEditor}
                         >
                             <CircleDotDashed className="size-4" />

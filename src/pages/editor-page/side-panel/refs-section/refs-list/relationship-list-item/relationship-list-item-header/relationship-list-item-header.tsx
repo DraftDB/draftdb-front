@@ -136,7 +136,7 @@ export const RelationshipListItemHeader: React.FC<
                         value={relationshipName}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => setRelationshipName(e.target.value)}
-                        className="h-7 w-full focus-visible:ring-0"
+                        className="h-7 w-full"
                     />
                 ) : (
                     <div className="truncate">{relationship.name}</div>

@@ -165,7 +165,7 @@ export const RefsSection: React.FC<RefsSectionProps> = () => {
 
     return (
         <section className="flex flex-1 flex-col overflow-hidden px-2">
-            <div className="flex items-center justify-between gap-4 py-1">
+            <div className="flex items-center justify-between gap-2 pb-2 pt-3">
                 <div>
                     <Tooltip>
                         <TooltipTrigger asChild>
@@ -189,7 +189,7 @@ export const RefsSection: React.FC<RefsSectionProps> = () => {
                         ref={filterInputRef}
                         type="text"
                         placeholder={t('side_panel.refs_section.filter')}
-                        className="h-8 w-full focus-visible:ring-0"
+                        className="h-8 w-full"
                         value={filterText}
                         onChange={(e) => setFilterText(e.target.value)}
                     />

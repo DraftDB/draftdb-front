@@ -89,8 +89,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
 
     return (
         <div className="px-1">
-            <Card className="h-[44px] bg-secondary p-0 shadow-none">
-                <CardContent className="flex h-full flex-row items-center p-1">
+            <Card className="verre h-[52px] rounded-[18px] border-0 p-0">
+                <CardContent className="flex h-full flex-row items-center p-1.5 sm:gap-0.5">
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span>
@@ -99,7 +99,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                                     className={cn(
                                         'transition-all duration-200',
                                         {
-                                            'bg-pink-500 text-white hover:bg-pink-600 hover:text-white':
+                                            'bg-marque text-marque-texte hover:bg-marque-vif hover:text-marque-texte':
                                                 hasActiveFilter,
                                         }
                                     )}
@@ -119,7 +119,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                             </span>
                         </TooltipContent>
                     </Tooltip>
-                    <Separator orientation="vertical" />
+                    <Separator
+                        orientation="vertical"
+                        className="mx-0.5 h-5 sm:mx-1"
+                    />
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span>
@@ -139,7 +142,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                             </span>
                         </TooltipContent>
                     </Tooltip>
-                    <Separator orientation="vertical" />
+                    <Separator
+                        orientation="vertical"
+                        className="mx-0.5 h-5 sm:mx-1"
+                    />
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span>
@@ -153,7 +159,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                     <Button
                         variant="ghost"
                         onClick={resetZoom}
-                        className="w-[60px] p-2 hover:bg-primary-foreground"
+                        className="w-12 p-1 tabular-nums sm:w-[60px] sm:p-2"
                     >
                         {zoom}
                     </Button>
@@ -167,7 +173,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                         </TooltipTrigger>
                         <TooltipContent>{t('toolbar.zoom_in')}</TooltipContent>
                     </Tooltip>
-                    <Separator orientation="vertical" />
+                    <Separator
+                        orientation="vertical"
+                        className="mx-0.5 h-5 sm:mx-1"
+                    />
                     {!readonly ? (
                         <>
                             <Tooltip>
@@ -184,7 +193,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                                     {t('toolbar.reorder_diagram')}
                                 </TooltipContent>
                             </Tooltip>
-                            <Separator orientation="vertical" />
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5 sm:mx-1"
+                            />
                         </>
                     ) : null}
                     <Tooltip>

@@ -1,22 +1,20 @@
 import React from 'react';
+import { Logo } from '@/components/logo/logo';
+import { buttonVariants } from '@/components/button/button-variants';
 
 export const NotFoundPage: React.FC = () => {
     return (
-        <section className="bg-white">
-            <div className="mx-auto max-w-screen-xl px-4 py-8 lg:px-6 lg:py-16">
-                <div className="mx-auto max-w-screen-sm text-center">
-                    <h1 className="mb-4 text-7xl font-extrabold tracking-tight text-primary lg:text-9xl">
-                        404
-                    </h1>
-                    <p className="mb-4 text-3xl font-bold tracking-tight text-gray-900 md:text-4xl">
-                        Something's missing.
-                    </p>
-                    <p className="mb-4 text-lg font-light text-gray-500">
-                        Sorry, we can't find that page. You'll find lots to
-                        explore on the home page.
-                    </p>
-                </div>
-            </div>
+        <section className="flex min-h-svh flex-col items-center justify-center gap-4 bg-papier px-4 text-center text-foreground">
+            <Logo className="mb-4" />
+            <h1 className="text-4xl font-semibold tracking-tight">
+                Page not found
+            </h1>
+            <p className="text-lg text-muted-foreground">
+                This address does not exist, or no longer does.
+            </p>
+            <a href="/" className={buttonVariants()}>
+                Open the editor
+            </a>
         </section>
     );
 };

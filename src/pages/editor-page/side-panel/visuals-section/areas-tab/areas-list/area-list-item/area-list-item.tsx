@@ -149,13 +149,9 @@ export const AreaListItem = React.forwardRef<HTMLDivElement, AreaListItemProps>(
 
         return (
             <div
-                className="w-full rounded-md border border-border hover:bg-accent/5"
+                className="w-full rounded-xl hover:bg-accent"
                 ref={combinedRef}
-                style={{
-                    ...style,
-                    borderLeftWidth: '6px',
-                    borderLeftColor: area.color,
-                }}
+                style={style}
                 {...attributes}
             >
                 <div className="group flex h-11 items-center justify-between gap-1 overflow-hidden p-2">
@@ -178,7 +174,7 @@ export const AreaListItem = React.forwardRef<HTMLDivElement, AreaListItemProps>(
                                 value={areaName}
                                 onClick={(e) => e.stopPropagation()}
                                 onChange={(e) => setAreaName(e.target.value)}
-                                className="h-7 w-full focus-visible:ring-0"
+                                className="h-7 w-full"
                             />
                         ) : !readonly ? (
                             <Tooltip>

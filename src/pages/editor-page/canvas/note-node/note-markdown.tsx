@@ -77,7 +77,7 @@ export const NoteMarkdown: React.FC<NoteMarkdownProps> = ({ content }) => (
             },
             a: (props) => (
                 <a
-                    className="font-medium text-blue-600 underline decoration-blue-600/50 hover:decoration-blue-600 dark:text-blue-400 dark:decoration-blue-400/50 dark:hover:decoration-blue-400"
+                    className="font-medium text-marque underline decoration-marque hover:decoration-marque"
                     {...props}
                 />
             ),
