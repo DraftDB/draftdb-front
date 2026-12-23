@@ -8,6 +8,7 @@
  */
 @layer base {
     :root {
+        color-scheme: light;
         --papier: 168 17% 94%;
         --marque: 169 81% 22%;
         --marque-vif: 169 81% 17%;
@@ -53,6 +54,7 @@
     }
 
     .dark {
+        color-scheme: dark;
         --papier: 166 39% 6%;
         --marque: 160 49% 70%;
         --marque-vif: 160 55% 79%;
@@ -113,6 +115,12 @@
     pre,
     kbd {
         font-feature-settings: 'zero';
+    }
+    /* Pas d'attente de double appui sur téléphone. */
+    button,
+    a,
+    [role='menuitem'] {
+        touch-action: manipulation;
     }
     h1,
     h2,
@@ -230,17 +238,17 @@
 }
 .glisse[data-sens='avant'] {
     transition:
-        bottom 0.2s cubic-bezier(0.3, 0, 0.2, 1),
-        right 0.2s cubic-bezier(0.3, 0, 0.2, 1),
-        top 0.42s cubic-bezier(0.3, 1.2, 0.5, 1),
-        left 0.42s cubic-bezier(0.3, 1.2, 0.5, 1);
+        bottom 0.16s cubic-bezier(0.23, 1, 0.32, 1),
+        right 0.16s cubic-bezier(0.23, 1, 0.32, 1),
+        top 0.28s cubic-bezier(0.3, 1.2, 0.5, 1),
+        left 0.28s cubic-bezier(0.3, 1.2, 0.5, 1);
 }
 .glisse[data-sens='apres'] {
     transition:
-        top 0.2s cubic-bezier(0.3, 0, 0.2, 1),
-        left 0.2s cubic-bezier(0.3, 0, 0.2, 1),
-        bottom 0.42s cubic-bezier(0.3, 1.2, 0.5, 1),
-        right 0.42s cubic-bezier(0.3, 1.2, 0.5, 1);
+        top 0.16s cubic-bezier(0.23, 1, 0.32, 1),
+        left 0.16s cubic-bezier(0.23, 1, 0.32, 1),
+        bottom 0.28s cubic-bezier(0.3, 1.2, 0.5, 1),
+        right 0.28s cubic-bezier(0.3, 1.2, 0.5, 1);
 }
 
 /* Un champ refusé secoue la tête ; le message d'erreur dit pourquoi. */
@@ -281,6 +289,17 @@ textarea[aria-invalid='true'] {
     opacity: 1;
 }
 
+/* Appui maintenu : la jauge se remplit lentement, se vide d'un coup. */
+.jauge {
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.jauge[data-en-cours='true'] {
+    clip-path: inset(0);
+    transition: clip-path 1s linear;
+}
+
 .logo-draftdb .etage {
     transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
@@ -300,5 +319,9 @@ textarea[aria-invalid='true'] {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+    /* La jauge informe du temps restant : elle garde sa vraie durée. */
+    .jauge[data-en-cours='true'] {
+        transition-duration: 1s !important;
     }
 }

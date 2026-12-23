@@ -15,7 +15,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { ExportImageProvider } from '@/context/export-image-context/export-image-provider';
 import { DialogProvider } from '@/context/dialog-context/dialog-provider';
 import { KeyboardShortcutsProvider } from '@/context/keyboard-shortcuts-context/keyboard-shortcuts-provider';
-import { Spinner } from '@/components/spinner/spinner';
+import { EditorSkeleton } from './editor-skeleton';
 import { Helmet } from 'react-helmet-async';
 import { AlertProvider } from '@/context/alert-context/alert-provider';
 import { CanvasProvider } from '@/context/canvas-context/canvas-provider';
@@ -54,11 +54,7 @@ const EditorPageComponent: React.FC = () => {
                     fallback={
                         <>
                             <TopNavbarMock />
-                            <div className="flex flex-1 items-center justify-center">
-                                <Spinner
-                                    size={isDesktop ? 'large' : 'medium'}
-                                />
-                            </div>
+                            <EditorSkeleton />
                         </>
                     }
                 >
