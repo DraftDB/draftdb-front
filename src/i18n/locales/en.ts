@@ -607,8 +607,7 @@ export const en = {
             description: 'Choose a login and a password.',
             login_label: 'Login',
             password_label: 'Password',
-            password_hint:
-                'At least {{min}} characters. A forgotten password cannot be recovered.',
+            password_hint: 'At least {{min}} characters.',
             confirmation_label: 'Confirm password',
             submit: 'Create account',
             submitting: 'Creating…',

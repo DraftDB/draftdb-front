@@ -618,8 +618,7 @@ export const fr: LanguageTranslation = {
             description: 'Choisissez un login et un mot de passe.',
             login_label: 'Login',
             password_label: 'Mot de passe',
-            password_hint:
-                '{{min}} caractères minimum. Un mot de passe oublié ne peut pas être récupéré.',
+            password_hint: '{{min}} caractères minimum.',
             confirmation_label: 'Confirmer le mot de passe',
             submit: 'Créer le compte',
             submitting: 'Création…',
