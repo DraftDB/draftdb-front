@@ -612,6 +612,49 @@ export const fr: LanguageTranslation = {
                 "Le dump a bien été enregistré sur le serveur, mais le diagramme n'a pas pu être mis à jour dans cette fenêtre. Rechargez la page pour afficher le schéma importé ; inutile de réimporter le fichier.",
         },
 
+        inscription_page: {
+            link: 'Créer un compte',
+            title: 'Créer un compte',
+            description: 'Choisissez un login et un mot de passe.',
+            login_label: 'Login',
+            password_label: 'Mot de passe',
+            password_hint:
+                '{{min}} caractères minimum. Un mot de passe oublié ne peut pas être récupéré.',
+            confirmation_label: 'Confirmer le mot de passe',
+            submit: 'Créer le compte',
+            submitting: 'Création…',
+            back_to_editor: "Retour à l'éditeur",
+            errors: {
+                login: {
+                    required: 'Le login est obligatoire',
+                    too_long:
+                        'Le login ne peut pas dépasser {{max}} caractères',
+                },
+                mot_de_passe: {
+                    required: 'Le mot de passe est obligatoire',
+                    too_short:
+                        'Le mot de passe doit contenir au moins {{min}} caractères',
+                },
+                confirmation_mot_de_passe: {
+                    required: 'Confirmez le mot de passe',
+                    mismatch: 'Les deux mots de passe sont différents',
+                },
+            },
+        },
+
+        projets_page: {
+            title: 'Mes projets',
+            connected_as: 'Connecté en tant que {{login}}',
+            empty_title: 'Aucun projet',
+            empty_description:
+                'Les projets auxquels un responsable vous invite apparaîtront ici.',
+            signed_out_title: "Vous n'êtes pas connecté",
+            signed_out_description:
+                "Votre connexion n'est pas conservée après un rechargement de la page.",
+            open_editor: "Ouvrir l'éditeur",
+            create_account: 'Créer un compte',
+        },
+
         new_project_form: {
             title: 'Nouveau projet',
             description:
@@ -837,6 +880,17 @@ export const fr: LanguageTranslation = {
             identifier: 'Identifiant',
         },
         api_errors: {
+            inscription: {
+                title: 'Impossible de créer le compte',
+                validation: 'Le serveur a refusé le login ou le mot de passe.',
+                network:
+                    'Le serveur est injoignable. Vérifiez votre connexion. Si la demande est partie, le compte a peut-être été créé.',
+                unavailable:
+                    "La création de compte n'est pas disponible sur ce serveur.",
+                invalid_response:
+                    'Réponse inattendue du serveur. Le compte a peut-être été créé.',
+                unknown: "Une erreur inattendue s'est produite. Réessayez.",
+            },
             table: {
                 title: "Impossible d'ajouter la table",
                 warnings_title: 'Table ajoutée avec un avertissement',

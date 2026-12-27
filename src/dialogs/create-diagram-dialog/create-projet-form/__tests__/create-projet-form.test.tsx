@@ -62,6 +62,7 @@ vi.mock('@/components/dialog/dialog', () => ({
 import type * as ProjetsApi from '@/lib/api/projets-api';
 import { ApiError } from '@/lib/api/http-client';
 import { CreateProjetForm } from '../create-projet-form';
+import { clearAuthSession, setAuthSession } from '@/lib/auth/auth-session';
 
 const ID = '3f2b8c1e-0000-4000-8000-000000000001';
 const projet = {
@@ -217,6 +218,28 @@ describe('CreateProjetForm', () => {
             resolve(projet);
         });
         await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
+    });
+
+    it('« Créer un compte » ferme la boîte et ouvre /inscription', () => {
+        renderForm();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'inscription_page.link' })
+        );
+        expect(mocks.closeCreateDiagramDialog).toHaveBeenCalled();
+        expect(mocks.navigate).toHaveBeenCalledWith('/inscription');
+        expect(mocks.creerProjet).not.toHaveBeenCalled();
+    });
+
+    it('connecté : le lien « Créer un compte » est masqué', () => {
+        setAuthSession({
+            compte: { id: 'u1', login: 'alice' },
+            accessToken: 'jwt',
+        });
+        renderForm();
+        expect(
+            screen.queryByRole('button', { name: 'inscription_page.link' })
+        ).toBeNull();
+        clearAuthSession();
     });
 
     it('deux projets de même nom : deux appels, deux ids distincts', async () => {

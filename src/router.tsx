@@ -130,6 +130,26 @@ const routes: RouteObject[] = [
         },
     },
     {
+        path: 'inscription',
+        async lazy() {
+            const { InscriptionPage } =
+                await import('./pages/inscription-page/inscription-page');
+            return {
+                element: <InscriptionPage />,
+            };
+        },
+    },
+    {
+        path: 'projets',
+        async lazy() {
+            const { ProjetsPage } =
+                await import('./pages/projets-page/projets-page');
+            return {
+                element: <ProjetsPage />,
+            };
+        },
+    },
+    {
         path: '*',
         async lazy() {
             const { NotFoundPage } =

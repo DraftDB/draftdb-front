@@ -53,6 +53,8 @@ export interface ApiRequestOptions {
     body?: unknown;
     query?: Record<string, string | number | boolean | undefined | null>;
     signal?: AbortSignal;
+    /** `false` : requête sans identification (création de compte). */
+    auth?: boolean;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -102,7 +104,7 @@ const buildError = (status: number, payload: unknown): ApiError => {
 
 export async function apiRequest<T>(
     path: string,
-    { method = 'GET', body, query, signal }: ApiRequestOptions = {}
+    { method = 'GET', body, query, signal, auth = true }: ApiRequestOptions = {}
 ): Promise<T> {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query ?? {})) {
@@ -117,7 +119,7 @@ export async function apiRequest<T>(
 
     const headers: Record<string, string> = {
         Accept: 'application/json',
-        ...getAuthHeaders(),
+        ...(auth ? getAuthHeaders() : {}),
     };
     if (body !== undefined) {
         headers['Content-Type'] = 'application/json';

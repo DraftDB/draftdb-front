@@ -68,6 +68,15 @@ describe('http-client', () => {
             expect(getAuthHeaders()).toEqual({ 'X-User-Id': 'ls-user' });
         });
 
+        it('auth: false : aucune identification', async () => {
+            mockEnv.USER_ID = 'env-user';
+            fetchMock.mockResolvedValue(jsonResponse({}));
+            await apiRequest('/api/x', { auth: false });
+            expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty(
+                'X-User-Id'
+            );
+        });
+
         it('ne renvoie aucun en-tête si vide', () => {
             expect(getAuthHeaders()).toEqual({});
         });

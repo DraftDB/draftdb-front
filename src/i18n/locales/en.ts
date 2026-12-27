@@ -601,6 +601,48 @@ export const en = {
                 'The dump was saved on the server, but the diagram could not be refreshed in this window. Reload the page to display the imported schema; do not import the file again.',
         },
 
+        inscription_page: {
+            link: 'Create an account',
+            title: 'Create an account',
+            description: 'Choose a login and a password.',
+            login_label: 'Login',
+            password_label: 'Password',
+            password_hint:
+                'At least {{min}} characters. A forgotten password cannot be recovered.',
+            confirmation_label: 'Confirm password',
+            submit: 'Create account',
+            submitting: 'Creating…',
+            back_to_editor: 'Back to the editor',
+            errors: {
+                login: {
+                    required: 'The login is required',
+                    too_long: 'The login cannot exceed {{max}} characters',
+                },
+                mot_de_passe: {
+                    required: 'The password is required',
+                    too_short:
+                        'The password must be at least {{min}} characters long',
+                },
+                confirmation_mot_de_passe: {
+                    required: 'Please confirm the password',
+                    mismatch: 'The two passwords do not match',
+                },
+            },
+        },
+
+        projets_page: {
+            title: 'My projects',
+            connected_as: 'Signed in as {{login}}',
+            empty_title: 'No projects',
+            empty_description:
+                'Projects you are invited to by their owner will appear here.',
+            signed_out_title: 'You are not signed in',
+            signed_out_description:
+                'Your sign-in is not kept after reloading the page.',
+            open_editor: 'Open the editor',
+            create_account: 'Create an account',
+        },
+
         new_project_form: {
             title: 'New project',
             description:
@@ -822,6 +864,17 @@ export const en = {
             identifier: 'Identifier',
         },
         api_errors: {
+            inscription: {
+                title: 'Unable to create the account',
+                validation: 'The server rejected the login or the password.',
+                network:
+                    'The server is unreachable. Check your connection. If the request was sent, the account may have been created.',
+                unavailable:
+                    'Account creation is not available on this server.',
+                invalid_response:
+                    'Unexpected server response. The account may have been created.',
+                unknown: 'An unexpected error occurred. Please try again.',
+            },
             table: {
                 title: 'Unable to add the table',
                 warnings_title: 'Table added with a warning',
