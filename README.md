@@ -38,20 +38,20 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 
 ### Ajoutées par DraftDB (mode API)
 
-| Fonctionnalité                                        | Accès dans l'interface                                                                                                             | Appel au back                                                                                                                |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Créer un projet** (CU 1.1)                          | « Nouveau » (barre latérale), « Nouveau... » (menu Actions)                                                                        | `POST /api/projets`                                                                                                          |
-| **Ouvrir un projet** (CU 1.6)                         | URL `/diagrams/<id_projet>`, « Ouvrir », dernier projet ouvert                                                                     | `GET /api/projets/{id}`                                                                                                      |
-| **Ajouter une table ou une vue** (CU 2.1)             | Barre latérale, clic droit sur le canevas                                                                                          | `POST /api/projets/{id}/tables`                                                                                              |
-| **Modifier une table et ses colonnes** (CU 2.2)       | Nom de la table, ajout, renommage, type, nullabilité, clé primaire et suppression d'une colonne                                    | `PATCH /api/projets/{id}/tables/{id_table}` (un changement par requête)                                                      |
-| **Supprimer une table** (CU 2.3)                      | Menu de la table, liste latérale, touche Suppr                                                                                     | `DELETE /api/projets/{id}/tables/{id_table}`                                                                                 |
-| **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas                                    | `POST /api/projets/{id}/relations`                                                                                           |
-| **Supprimer une relation** (suite du CU 2.4)          | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné                                   | `DELETE /api/projets/{id}/relations/{id_relation}`                                                                           |
-| **Vérifier la cohérence du schéma** (CU 2.5)          | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule ; route pas encore livrée par le back)                                      |
-| **Importer un dump SQL** (CU 1.5)                     | Menu Actions → « Importer Base de Données » → « Dump SQL (serveur) »                                                               | `POST /api/projets/{id}/import`                                                                                              |
-| **Créer une version nommée** (CU 3.1)                 | Menu Actions → « Créer une version nommée… »                                                                                       | `POST /api/projets/{id}/versions` (responsable du projet seulement)                                                          |
-| **Consulter une version antérieure** (CU 3.2)         | Menu Actions → « Consulter une version antérieure… »                                                                               | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}`                                         |
-| **Comparer deux versions** (CU 3.3)                   | Menu Actions → « Comparer deux versions… »                                                                                         | Les deux lectures du CU 3.2 (et `GET /api/projets/{id}` pour l'état actuel) ; la comparaison est calculée dans le navigateur |
+| Fonctionnalité | Accès dans l'interface | Appel au back |
+| --- | --- | --- |
+| **Créer un projet** (CU 1.1) | « Nouveau » (barre latérale), « Nouveau... » (menu Actions) | `POST /api/projets` |
+| **Ouvrir un projet** (CU 1.6) | URL `/diagrams/<id_projet>`, « Ouvrir », dernier projet ouvert | `GET /api/projets/{id}` |
+| **Ajouter une table ou une vue** (CU 2.1) | Barre latérale, clic droit sur le canevas | `POST /api/projets/{id}/tables` |
+| **Modifier une table et ses colonnes** (CU 2.2) | Nom de la table, ajout, renommage, type, nullabilité, clé primaire et suppression d'une colonne | `PATCH /api/projets/{id}/tables/{id_table}` (un changement par requête) |
+| **Supprimer une table** (CU 2.3) | Menu de la table, liste latérale, touche Suppr | `DELETE /api/projets/{id}/tables/{id_table}` |
+| **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas | `POST /api/projets/{id}/relations` |
+| **Supprimer une relation** (suite du CU 2.4) | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné | `DELETE /api/projets/{id}/relations/{id_relation}` |
+| **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule ; route pas encore livrée par le back) |
+| **Importer un dump SQL** (CU 1.5) | Menu Actions → « Importer Base de Données » → « Dump SQL (serveur) » | `POST /api/projets/{id}/import` |
+| **Créer une version nommée** (CU 3.1) | Menu Actions → « Créer une version nommée… » | `POST /api/projets/{id}/versions` (responsable du projet seulement) |
+| **Consulter une version antérieure** (CU 3.2) | Menu Actions → « Consulter une version antérieure… » | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}` |
+| **Comparer deux versions** (CU 3.3) | Menu Actions → « Comparer deux versions… » | Les deux lectures du CU 3.2 (et `GET /api/projets/{id}` pour l'état actuel) ; la comparaison est calculée dans le navigateur |
 
 Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mode-api-draftdb).
 
@@ -59,21 +59,21 @@ Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mod
 
 Le mode dépend de la variable `VITE_API_URL`, lue au moment du build (ou du lancement de `npm run dev`).
 
-|              | Mode local                        | Mode API                                                                                                                                                                                        |
-| ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Condition    | `VITE_API_URL` vide ou absente    | `VITE_API_URL` renseignée (`/` suffit)                                                                                                                                                          |
-| Stockage     | Navigateur uniquement (IndexedDB) | Back DraftDB, plus une copie dans le navigateur                                                                                                                                                 |
-| Comportement | Celui de ChartDB d'origine        | Création et ouverture de projet, ajout, modification et suppression de table, création et suppression de relation, vérification de cohérence, import de dump et versions passent par le serveur |
+| | Mode local | Mode API |
+| --- | --- | --- |
+| Condition | `VITE_API_URL` vide ou absente | `VITE_API_URL` renseignée (`/` suffit) |
+| Stockage | Navigateur uniquement (IndexedDB) | Back DraftDB, plus une copie dans le navigateur |
+| Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout, modification et suppression de table, création et suppression de relation, vérification de cohérence, import de dump et versions passent par le serveur |
 
 ## Installer les outils (une seule fois)
 
 Selon ce que tu veux faire, tu n'as pas besoin de tout installer :
 
-| Pour…                             | Il faut                                                  | Version                                                                     |
-| --------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Lancer le front en **mode local** | Git, Node.js, npm                                        | Node.js **24** (voir `.nvmrc`)                                              |
-| Lancer le front en **mode API**   | Le mode local, plus le back DraftDB : Docker, uv, Python | Docker Desktop récent, uv, Python **3.13** ou plus (voir le README du back) |
-| Lancer les **tests E2E**          | Le mode API, plus Firefox pour Playwright                | Installé par `npx playwright install firefox`                               |
+| Pour… | Il faut | Version |
+| --- | --- | --- |
+| Lancer le front en **mode local** | Git, Node.js, npm | Node.js **24** (voir `.nvmrc`) |
+| Lancer le front en **mode API** | Le mode local, plus le back DraftDB : Docker, uv, Python | Docker Desktop récent, uv, Python **3.13** ou plus (voir le README du back) |
+| Lancer les **tests E2E** | Le mode API, plus Firefox pour Playwright | Installé par `npx playwright install firefox` |
 
 > **Node.js 24 recommandé**, c'est la version de la CI et de l'image Docker. Les versions 25 et 26 fonctionnent aussi : leur `localStorage` global, qui masquait celui de l'environnement de test, est désactivé pour Vitest dans `vitest.config.ts`. Vérifier avec `node -v`.
 
@@ -83,25 +83,24 @@ Selon ce que tu veux faire, tu n'as pas besoin de tout installer :
 2. **Homebrew** (https://brew.sh), le gestionnaire de paquets utilisé ci-dessous. Sur un Mac Apple Silicon, il s'installe dans `/opt/homebrew` : l'installateur affiche deux commandes à lancer à la fin pour l'ajouter au `PATH`. Ouvrir ensuite un **nouveau** terminal.
 3. **Node.js 24** avec `fnm`, qui lit le fichier `.nvmrc` du projet :
 
-    ```bash
-    brew install fnm
-    echo 'eval "$(fnm env --use-on-cd --shell zsh)"' >> ~/.zshrc
-    ```
+   ```bash
+   brew install fnm
+   echo 'eval "$(fnm env --use-on-cd --shell zsh)"' >> ~/.zshrc
+   ```
 
-    Ouvrir un nouveau terminal, puis, dans le dossier du front :
+   Ouvrir un nouveau terminal, puis, dans le dossier du front :
 
-    ```bash
-    fnm install   # installe la version de .nvmrc
-    fnm use
-    node -v       # doit afficher v24.x
-    ```
+   ```bash
+   fnm install   # installe la version de .nvmrc
+   fnm use
+   node -v       # doit afficher v24.x
+   ```
 
-    Sans `fnm` : `brew install node@24`. Cette version n'est pas ajoutée au `PATH` toute seule (Homebrew la garde à part) : ajouter `export PATH="/opt/homebrew/opt/node@24/bin:$PATH"` à `~/.zshrc`. `brew install node` installe la dernière version : elle fonctionne, mais diffère de celle de la CI.
-
+   Sans `fnm` : `brew install node@24`. Cette version n'est pas ajoutée au `PATH` toute seule (Homebrew la garde à part) : ajouter `export PATH="/opt/homebrew/opt/node@24/bin:$PATH"` à `~/.zshrc`. `brew install node` installe la dernière version : elle fonctionne, mais diffère de celle de la CI.
 4. **Mode API seulement** :
-    - **Docker Desktop** : `brew install --cask docker-desktop`, puis l'ouvrir une fois et attendre « Engine running ». Il doit rester lancé tant que le back sert la base de données.
-    - **uv**, qui gère les dépendances du back : `brew install uv`, puis vérifier avec `uv --version`.
-    - **Python 3.13 ou plus récent** : le `python3` fourni par macOS (outils Apple) est trop ancien. uv peut installer la bonne version : `uv python install 3.13`. Les versions testées et les autres méthodes d'installation sont dans le README du back.
+   - **Docker Desktop** : `brew install --cask docker-desktop`, puis l'ouvrir une fois et attendre « Engine running ». Il doit rester lancé tant que le back sert la base de données.
+   - **uv**, qui gère les dépendances du back : `brew install uv`, puis vérifier avec `uv --version`.
+   - **Python 3.13 ou plus récent** : le `python3` fourni par macOS (outils Apple) est trop ancien. uv peut installer la bonne version : `uv python install 3.13`. Les versions testées et les autres méthodes d'installation sont dans le README du back.
 
 ### Windows et Linux
 
@@ -136,23 +135,22 @@ L'application est disponible sur `http://localhost:5173`. Sans fichier d'environ
 
 1. **Démarrer le back** (dépôt [draftdb-back](https://github.com/DraftDB/draftdb-back), à cloner à côté du front). Docker Desktop doit être lancé :
 
-    ```bash
-    cd ../draftdb-back
-    cp .env.example .env
-    docker compose up -d     # PostgreSQL 16 : schéma et données de test au premier démarrage
-    uv sync --all-groups     # dépendances du back (pyproject.toml, uv.lock), outils de développement compris
-    uv run fastapi dev       # Swagger sur http://127.0.0.1:8000/api/docs
-    ```
+   ```bash
+   cd ../draftdb-back
+   cp .env.example .env
+   docker compose up -d     # PostgreSQL 16 : schéma et données de test au premier démarrage
+   uv sync --all-groups     # dépendances du back (pyproject.toml, uv.lock), outils de développement compris
+   uv run fastapi dev       # Swagger sur http://127.0.0.1:8000/api/docs
+   ```
 
-    Au tout premier démarrage de la base, `/api/health` répond `503` pendant quelques secondes. Le détail (Windows, dépannage) est dans le README du back.
-
+   Au tout premier démarrage de la base, `/api/health` répond `503` pendant quelques secondes. Le détail (Windows, dépannage) est dans le README du back.
 2. **Démarrer le front**, dans un autre terminal :
 
-    ```bash
-    cd draftdb-front
-    cp .env.example .env.local   # puis adapter les valeurs si besoin
-    npm run dev                  # les requêtes /api sont transmises au back par le proxy Vite
-    ```
+   ```bash
+   cd draftdb-front
+   cp .env.example .env.local   # puis adapter les valeurs si besoin
+   npm run dev                  # les requêtes /api sont transmises au back par le proxy Vite
+   ```
 
 Le back doit répondre sur `http://localhost:8000` (valeur par défaut de `API_PROXY_TARGET`). L'identité utilisée est celle de `VITE_USER_ID` : par défaut, le concepteur des données de test.
 
@@ -162,18 +160,18 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 
 ### Mode API
 
-| Variable           | Rôle                                                                                                                                                                     | Valeur par défaut dans `.env.example`                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| `VITE_API_URL`     | Active le mode API. Garder `/` : les appels passent par le proxy (même origine), car le back n'active pas CORS.                                                          | `/`                                                         |
-| `API_PROXY_TARGET` | Cible du proxy Vite pour `/api` (`npm run dev` et `npm run preview`). Non exposée au navigateur.                                                                         | `http://localhost:8000`                                     |
-| `VITE_USER_ID`     | **Provisoire**, en attendant l'authentification. UUID envoyé dans l'en-tête `X-User-Id`. Il doit exister dans la table `utilisateur` du back, sinon le back renvoie 401. | `00000000-0000-0000-0000-000000000001` (concepteur du seed) |
+| Variable | Rôle | Valeur par défaut dans `.env.example` |
+| --- | --- | --- |
+| `VITE_API_URL` | Active le mode API. Garder `/` : les appels passent par le proxy (même origine), car le back n'active pas CORS. | `/` |
+| `API_PROXY_TARGET` | Cible du proxy Vite pour `/api` (`npm run dev` et `npm run preview`). Non exposée au navigateur. | `http://localhost:8000` |
+| `VITE_USER_ID` | **Provisoire**, en attendant l'authentification. UUID envoyé dans l'en-tête `X-User-Id`. Il doit exister dans la table `utilisateur` du back, sinon le back renvoie 401. | `00000000-0000-0000-0000-000000000001` (concepteur du seed) |
 
 L'identité peut être changée sans rebuild en définissant `localStorage['draftdb_user_id']` dans le navigateur. Cette valeur passe avant `VITE_USER_ID`. Le relecteur du seed a l'UUID `00000000-0000-0000-0000-000000000002`.
 
 ### Options héritées de ChartDB
 
-| Variable                  | Rôle                                             |
-| ------------------------- | ------------------------------------------------ |
+| Variable | Rôle |
+| --- | --- |
 | `VITE_HIDE_CHARTDB_CLOUD` | `true` pour masquer les liens vers ChartDB Cloud |
 
 ## Mode API DraftDB
@@ -338,10 +336,10 @@ docker build --build-arg VITE_API_URL=/ -t draftdb-front .
 
 Deux workflows GitHub Actions, dans `.github/workflows/` :
 
-| Workflow  | Déclenchement                                  | Ce qu'il fait                                                                                                                                                                                                                                                                                                 |
-| --------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yaml` | Pull request vers `develop` ou `main`          | Job `build` : lint, Vitest (`npm run test:ci`), build. Job `docker` : construit l'image avec `VITE_API_URL=/`, sans la publier. Job `e2e` : tests Playwright (Firefox) contre le vrai back (`DraftDB/draftdb-back`, branche `develop`, ou `main` pour une PR vers `main`) et PostgreSQL 16, avec `E2E_BACK=1` |
-| `cd.yaml` | Push sur `main`, tag `v*`, ou lancement manuel | Job `test` : Vitest. Job `image` : construit l'image avec `VITE_API_URL=/` et la publie sur le registre de GitHub (`ghcr.io`), sous le nom du dépôt                                                                                                                                                           |
+| Workflow | Déclenchement | Ce qu'il fait |
+| --- | --- | --- |
+| `ci.yaml` | Pull request vers `develop` ou `main` | Job `build` : lint, Vitest (`npm run test:ci`), build. Job `docker` : construit l'image avec `VITE_API_URL=/`, sans la publier. Job `e2e` : tests Playwright (Firefox) contre le vrai back (`DraftDB/draftdb-back`, branche `develop`, ou `main` pour une PR vers `main`) et PostgreSQL 16, avec `E2E_BACK=1` |
+| `cd.yaml` | Push sur `main`, tag `v*`, ou lancement manuel | Job `test` : Vitest. Job `image` : construit l'image avec `VITE_API_URL=/` et la publie sur le registre de GitHub (`ghcr.io`), sous le nom du dépôt |
 
 Tags de l'image publiée : `sha-<commit>` à chaque fois ; `main` et `latest` pour un push sur `main` ; `1.2.3` et `1.2` pour un tag `v1.2.3`. Le job de déploiement est écrit mais commenté dans `cd.yaml` : aucune mise en production n'est faite pour l'instant.
 
