@@ -184,6 +184,7 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 
 ### Créer un compte (CU 0.1)
 
+- En mode API, ouvrir l'application sur `/` mène à la page `/inscription`. « Retour à l'éditeur » permet d'en sortir.
 - En mode API, le formulaire « Nouveau projet » propose **Créer un compte**, qui ouvre la page `/inscription` : **login** (obligatoire, 50 caractères max), **mot de passe** (12 caractères min) et confirmation. La confirmation reste dans le navigateur.
 - L'envoi se fait par `POST /api/auth/inscription` avec `{ login, mot_de_passe }`, sans identification. Réponse attendue : `201 { compte: { id_utilisateur, login }, access_token }`. **Cette route et ce format sont à aligner sur le contrat du back** (voir `src/lib/api/auth-api.ts`).
 - Après la création, la page `/projets` affiche une liste vide. Le JWT reste en mémoire : il est perdu au rechargement de la page. Le refresh token est attendu en cookie HttpOnly et n'est pas lu par le front.

@@ -4,6 +4,7 @@ import { createBrowserRouter } from 'react-router-dom';
 import type { TemplatePageLoaderData } from './pages/template-page/template-page';
 import type { TemplatesPageLoaderData } from './pages/templates-page/templates-page';
 import { getTemplatesAndAllTags } from './templates-data/template-utils';
+import { ouvrirSurInscription } from './lib/accueil-inscription';
 
 const routes: RouteObject[] = [
     ...['', 'diagrams/:diagramId'].map((path) => ({
@@ -160,5 +161,8 @@ const routes: RouteObject[] = [
         },
     },
 ];
+
+// Avant la création du routeur, qui lit l'adresse de la page.
+ouvrirSurInscription();
 
 export const router = createBrowserRouter(routes);
