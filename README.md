@@ -185,9 +185,9 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 ### Créer un compte (CU 0.1)
 
 - En mode API, ouvrir l'application sur `/` mène à la page `/inscription`. « Retour à l'éditeur » permet d'en sortir.
-- En mode API, le formulaire « Nouveau projet » propose **Créer un compte**, qui ouvre la page `/inscription` : **login** (obligatoire, 50 caractères max), **mot de passe** (12 caractères min) et confirmation. La confirmation reste dans le navigateur.
-- L'envoi se fait par `POST /api/auth/inscription` avec `{ login, mot_de_passe }`, sans identification. Réponse attendue : `201 { compte: { id_utilisateur, login }, access_token }`. **Cette route et ce format sont à aligner sur le contrat du back** (voir `src/lib/api/auth-api.ts`).
-- Après la création, la page `/projets` affiche une liste vide. Le JWT reste en mémoire : il est perdu au rechargement de la page. Le refresh token est attendu en cookie HttpOnly et n'est pas lu par le front.
+- En mode API, le formulaire « Nouveau projet » propose **Créer un compte**, qui ouvre la page `/inscription` : **login** (obligatoire, 50 caractères max), **mot de passe** (12 à 128 caractères) et confirmation. La confirmation reste dans le navigateur.
+- L'envoi se fait par `POST /api/auth/inscription` avec `{ login, mot_de_passe }`, sans identification. Réponse attendue : `201 { utilisateur: { id_utilisateur, login }, jeton_acces, jeton_acces_expire_le, refresh_token, refresh_token_expire_le }` (voir `src/lib/api/auth-api.ts`).
+- Après la création, la page `/projets` affiche une liste vide. Le JWT et le refresh token restent en mémoire : ils sont perdus au rechargement de la page. Le refresh token n'est pas encore utilisé.
 - **Le JWT ne sert pas encore aux autres appels** : ils utilisent toujours `X-User-Id`, jusqu'à la connexion (CU 0.2). Un projet créé après l'inscription appartient donc à l'identité provisoire.
 
 ### Ouvrir un projet (CU 1.6)

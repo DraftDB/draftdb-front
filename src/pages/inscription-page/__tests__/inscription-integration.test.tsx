@@ -30,8 +30,11 @@ const jsonResponse = (body: unknown, status: number) =>
 const created = () =>
     jsonResponse(
         {
-            compte: { id_utilisateur: 'u1', login: 'alice' },
-            access_token: 'jwt-secret',
+            utilisateur: { id_utilisateur: 'u1', login: 'alice' },
+            jeton_acces: 'jwt-secret',
+            jeton_acces_expire_le: '2030-01-01T00:15:00Z',
+            refresh_token: 'refresh-secret',
+            refresh_token_expire_le: '2030-01-31T00:00:00Z',
         },
         201
     );
@@ -93,7 +96,11 @@ describe('inscription, de la saisie à la liste des projets', () => {
         expect(
             screen.getByText('Connecté en tant que alice')
         ).toBeInTheDocument();
-        expect(getAuthSession()?.accessToken).toBe('jwt-secret');
+        expect(getAuthSession()).toEqual({
+            compte: { id: 'u1', login: 'alice' },
+            accessToken: 'jwt-secret',
+            refreshToken: 'refresh-secret',
+        });
         expect(fetchMock).toHaveBeenCalledTimes(1);
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('/api/auth/inscription');
@@ -103,6 +110,8 @@ describe('inscription, de la saisie à la liste des projets', () => {
         });
         expect(init.headers).not.toHaveProperty('X-User-Id');
         expect(storageContent()).not.toContain('jwt-secret');
+        expect(storageContent()).not.toContain('refresh-secret');
+        expect(document.cookie).not.toContain('secret');
         expect(storageContent()).not.toContain(PASSWORD);
     });
 
@@ -153,6 +162,18 @@ describe('inscription, de la saisie à la liste des projets', () => {
         expect(
             screen.getByText(
                 'Le mot de passe doit contenir au moins 12 caractères'
+            )
+        ).toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('mot de passe de 129 caractères : message, aucune requête', async () => {
+        renderApp();
+        await submit('alice', 'a'.repeat(129));
+
+        expect(
+            screen.getByText(
+                'Le mot de passe ne peut pas dépasser 128 caractères'
             )
         ).toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalled();

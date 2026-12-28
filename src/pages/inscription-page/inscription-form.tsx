@@ -10,6 +10,7 @@ import { describeInscriptionApiError, inscrire } from '@/lib/api/auth-api';
 import { setAuthSession } from '@/lib/auth/auth-session';
 import {
     LOGIN_MAX_LENGTH,
+    MOT_DE_PASSE_MAX_LENGTH,
     MOT_DE_PASSE_MIN_LENGTH,
     getInscriptionErrors,
 } from '@/lib/domain/inscription-schema';
@@ -163,7 +164,10 @@ export const InscriptionForm: React.FC = () => {
                                         `inscription_page.errors.${name}.${error}`,
                                         {
                                             min: MOT_DE_PASSE_MIN_LENGTH,
-                                            max: LOGIN_MAX_LENGTH,
+                                            max:
+                                                name === 'login'
+                                                    ? LOGIN_MAX_LENGTH
+                                                    : MOT_DE_PASSE_MAX_LENGTH,
                                         }
                                     )}
                                 </p>

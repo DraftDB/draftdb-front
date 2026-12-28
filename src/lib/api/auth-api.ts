@@ -6,20 +6,23 @@ import { ApiError, apiRequest, getServerMessage } from './http-client';
 /**
  * Création de compte (CU 0.1) : `POST /api/auth/inscription`.
  *
- * ATTENTION : la route et le format de la réponse 201 sont ceux proposés par
- * le CU, à aligner sur le contrat du back. Tout ce qui dépend du contrat est
- * dans ce fichier.
+ * Le back répond 201 avec l'utilisateur, le JWT d'accès et le refresh token,
+ * tous deux dans le corps JSON. Tout ce qui dépend du contrat est dans ce
+ * fichier.
  */
 const INSCRIPTION_PATH = '/api/auth/inscription';
 const TIMEOUT_MS = 15_000;
 
-// Les champs inconnus sont ignorés, dont un éventuel refresh token.
+// Les champs inconnus sont ignorés.
 const inscriptionResponseSchema = z.object({
-    compte: z.object({
+    utilisateur: z.object({
         id_utilisateur: z.string().min(1),
         login: z.string().min(1),
     }),
-    access_token: z.string().min(1),
+    jeton_acces: z.string().min(1),
+    jeton_acces_expire_le: z.string().min(1),
+    refresh_token: z.string().min(1),
+    refresh_token_expire_le: z.string().min(1),
 });
 
 /** Réponse de succès au contenu inattendu : pas de connexion possible. */
@@ -51,10 +54,11 @@ export const inscrire = async (
     if (!parsed.success) {
         throw new InscriptionReponseInvalideError();
     }
-    const { compte, access_token } = parsed.data;
+    const { utilisateur, jeton_acces, refresh_token } = parsed.data;
     return {
-        compte: { id: compte.id_utilisateur, login: compte.login },
-        accessToken: access_token,
+        compte: { id: utilisateur.id_utilisateur, login: utilisateur.login },
+        accessToken: jeton_acces,
+        refreshToken: refresh_token,
     };
 };
 

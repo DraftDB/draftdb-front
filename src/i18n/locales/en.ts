@@ -621,6 +621,7 @@ export const en = {
                     required: 'The password is required',
                     too_short:
                         'The password must be at least {{min}} characters long',
+                    too_long: 'The password cannot exceed {{max}} characters',
                 },
                 confirmation_mot_de_passe: {
                     required: 'Please confirm the password',

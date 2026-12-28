@@ -8,6 +8,7 @@ import { z } from 'zod';
  */
 export const LOGIN_MAX_LENGTH = 50;
 export const MOT_DE_PASSE_MIN_LENGTH = 12;
+export const MOT_DE_PASSE_MAX_LENGTH = 128;
 
 export const inscriptionSchema = z
     .object({
@@ -20,7 +21,8 @@ export const inscriptionSchema = z
         mot_de_passe: z
             .string()
             .min(1, 'required')
-            .min(MOT_DE_PASSE_MIN_LENGTH, 'too_short'),
+            .min(MOT_DE_PASSE_MIN_LENGTH, 'too_short')
+            .max(MOT_DE_PASSE_MAX_LENGTH, 'too_long'),
         // Contrôlée par le front seulement, jamais envoyée.
         confirmation_mot_de_passe: z.string().min(1, 'required'),
     })

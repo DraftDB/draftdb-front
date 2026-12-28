@@ -52,6 +52,13 @@ describe('inscriptionSchema', () => {
         expect(getInscriptionErrors(withPassword('a'.repeat(12)))).toEqual({});
     });
 
+    it('mot de passe : 128 caractères acceptés, 129 refusés', () => {
+        expect(getInscriptionErrors(withPassword('a'.repeat(128)))).toEqual({});
+        expect(getInscriptionErrors(withPassword('a'.repeat(129)))).toEqual({
+            mot_de_passe: 'too_long',
+        });
+    });
+
     it('confirmation différente', () => {
         expect(
             getInscriptionErrors({

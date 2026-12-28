@@ -234,6 +234,7 @@ describe('CreateProjetForm', () => {
         setAuthSession({
             compte: { id: 'u1', login: 'alice' },
             accessToken: 'jwt',
+            refreshToken: 'refresh',
         });
         renderForm();
         expect(

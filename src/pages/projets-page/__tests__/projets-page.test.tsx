@@ -36,6 +36,7 @@ describe('ProjetsPage', () => {
         setAuthSession({
             compte: { id: 'u1', login: 'alice' },
             accessToken: 'jwt',
+            refreshToken: 'refresh',
         });
         renderPage();
         expect(

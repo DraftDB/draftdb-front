@@ -9,6 +9,7 @@ import {
 const session = {
     compte: { id: 'u1', login: 'alice' },
     accessToken: 'jeton-secret',
+    refreshToken: 'refresh',
 };
 
 describe('auth-session', () => {

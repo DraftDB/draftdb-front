@@ -28,6 +28,7 @@ const PASSWORD = 'motdepasse-12';
 const session = {
     compte: { id: 'u1', login: 'alice' },
     accessToken: 'jwt',
+    refreshToken: 'refresh',
 };
 
 const field = (key: string) =>
@@ -77,6 +78,7 @@ describe('InscriptionForm', () => {
     it.each([
         [{ login: 'a'.repeat(51) }, 'login.too_long'],
         [{ password: 'court' }, 'mot_de_passe.too_short'],
+        [{ password: 'a'.repeat(129) }, 'mot_de_passe.too_long'],
         [
             { confirmation: 'différent-12' },
             'confirmation_mot_de_passe.mismatch',

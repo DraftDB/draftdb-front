@@ -20,9 +20,11 @@ const values = {
 };
 
 const response201 = {
-    compte: { id_utilisateur: 'u1', login: 'alice' },
-    access_token: 'jwt',
-    refresh_token: 'ignore-moi',
+    utilisateur: { id_utilisateur: 'u1', login: 'alice' },
+    jeton_acces: 'jwt',
+    jeton_acces_expire_le: '2030-01-01T00:15:00Z',
+    refresh_token: 'refresh',
+    refresh_token_expire_le: '2030-01-31T00:00:00Z',
 };
 
 const jsonResponse = (body: unknown, status: number) =>
@@ -54,23 +56,30 @@ describe('auth-api', () => {
             login: 'alice',
             mot_de_passe: 'motdepasse-12',
         });
+        expect(init.headers['Content-Type']).toBe('application/json');
         expect(init.headers).not.toHaveProperty('X-User-Id');
         expect(init.headers).not.toHaveProperty('Authorization');
         expect(init.signal).toBeInstanceOf(AbortSignal);
     });
 
-    it('201 : renvoie la session, sans le refresh token', async () => {
+    it('201 : utilisateur, jeton_acces et refresh_token deviennent la session', async () => {
         fetchMock.mockResolvedValue(jsonResponse(response201, 201));
         await expect(inscrire(values)).resolves.toEqual({
             compte: { id: 'u1', login: 'alice' },
             accessToken: 'jwt',
+            refreshToken: 'refresh',
         });
     });
 
     it.each([
         {},
-        { ...response201, access_token: '' },
-        { access_token: 'jwt' },
+        { ...response201, jeton_acces: '' },
+        { ...response201, refresh_token: undefined },
+        { ...response201, utilisateur: undefined },
+        {
+            compte: { id_utilisateur: 'u1', login: 'alice' },
+            access_token: 'jwt',
+        },
         '<!doctype html>',
     ])('réponse inattendue %j : erreur dédiée', async (body) => {
         fetchMock.mockResolvedValue(jsonResponse(body, 201));

@@ -633,6 +633,8 @@ export const fr: LanguageTranslation = {
                     required: 'Le mot de passe est obligatoire',
                     too_short:
                         'Le mot de passe doit contenir au moins {{min}} caractères',
+                    too_long:
+                        'Le mot de passe ne peut pas dépasser {{max}} caractères',
                 },
                 confirmation_mot_de_passe: {
                     required: 'Confirmez le mot de passe',
