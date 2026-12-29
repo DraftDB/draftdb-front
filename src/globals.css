@@ -163,6 +163,12 @@
     z-index: 10;
 }
 
+/* Papier à points du site vitrine, pour les pages sans schéma. */
+.papier-points {
+    background: radial-gradient(var(--points) 1px, transparent 1px) 0 0 / 24px
+        24px hsl(var(--papier));
+}
+
 /* Panneau dépoli du site vitrine, pour ce qui flotte au-dessus du schéma. */
 .verre {
     background: hsl(var(--card) / 0.78);

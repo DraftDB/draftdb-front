@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { simulerConnexion } from './helpers';
 
-// Sans back : on ouvre la copie locale d'un modèle.
+// Sans back : compte simulé, et copie locale d'un modèle.
 for (const largeur of [768, 900, 1440]) {
     test(`à ${largeur} px, rien ne déborde ni ne couvre les outils`, async ({
         page,
     }) => {
         await page.setViewportSize({ width: largeur, height: 900 });
+        await simulerConnexion(page);
         await page.goto('/templates/clone/airbnb-database');
         await expect(page.locator('.react-flow__node').first()).toBeVisible();
 
@@ -16,6 +18,9 @@ for (const largeur of [768, 900, 1440]) {
         expect(largeurPage).toBeLessThanOrEqual(largeur);
         await expect(
             page.locator('nav svg.lucide-globe').first()
+        ).toBeInViewport({ ratio: 1 });
+        await expect(
+            page.getByRole('button', { name: 'Compte de alice' }).first()
         ).toBeInViewport({ ratio: 1 });
 
         // Le dernier outil reste dans la fenêtre, à gauche de la mini-carte.

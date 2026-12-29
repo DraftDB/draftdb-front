@@ -25,32 +25,32 @@ export const ComptePage: React.FC = () => {
         <ComptePageLayout
             title={t('compte_page.title')}
             actions={
-                <Button variant="outline" size="sm" asChild>
-                    <Link to="/projets">{t('compte_menu.projets')}</Link>
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                        <Link to="/projets">{t('compte_menu.projets')}</Link>
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isSigningOut}
+                        onClick={() => {
+                            setIsSigningOut(true);
+                            void deconnecter();
+                        }}
+                    >
+                        <LogOut />
+                        {t('compte_menu.sign_out')}
+                    </Button>
+                </div>
             }
         >
             {compte ? (
-                <div className="mx-auto grid w-full max-w-md gap-4 py-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="break-all text-sm">
-                            {t('projets_page.connected_as', {
-                                login: compte.login,
-                            })}
-                        </p>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={isSigningOut}
-                            onClick={() => {
-                                setIsSigningOut(true);
-                                void deconnecter();
-                            }}
-                        >
-                            <LogOut className="mr-2 size-4" />
-                            {t('compte_menu.sign_out')}
-                        </Button>
-                    </div>
+                <div className="grid gap-6 pb-6 pt-1">
+                    <p className="break-all text-sm text-muted-foreground">
+                        {t('projets_page.connected_as', {
+                            login: compte.login,
+                        })}
+                    </p>
                     <Card>
                         <CardHeader>
                             <CardTitle aria-level={2}>
@@ -60,7 +60,7 @@ export const ComptePage: React.FC = () => {
                                 {t('compte_page.password_description')}
                             </CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="max-w-md">
                             <MotDePasseForm login={compte.login} />
                         </CardContent>
                     </Card>

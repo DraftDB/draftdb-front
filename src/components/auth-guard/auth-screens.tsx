@@ -10,7 +10,7 @@ import { ThemeProvider } from '@/context/theme-context/theme-provider';
 const Ecran: React.FC<React.PropsWithChildren> = ({ children }) => (
     <LocalConfigProvider>
         <ThemeProvider>
-            <main className="flex min-h-dvh w-full items-center justify-center bg-background p-4">
+            <main className="flex min-h-dvh w-full items-center justify-center bg-papier p-4">
                 {children}
             </main>
         </ThemeProvider>
