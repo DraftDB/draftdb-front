@@ -19,6 +19,11 @@ export interface ProjetOpenFailedState {
     projetOpenFailedId?: string;
 }
 
+/** État de navigation de « Nouveau projet » dans « Mes projets ». */
+export interface NouveauProjetState {
+    nouveauProjet?: boolean;
+}
+
 interface PendingOpen {
     id: string;
     controller: AbortController;
@@ -50,6 +55,9 @@ export const useDiagramLoader = () => {
 
     const failedId = (location.state as ProjetOpenFailedState | null)
         ?.projetOpenFailedId;
+    const nouveauProjet =
+        isApiConfigured() &&
+        (location.state as NouveauProjetState | null)?.nouveauProjet === true;
 
     useEffect(() => {
         const pending = pendingOpenRef.current;
@@ -121,14 +129,17 @@ export const useDiagramLoader = () => {
 
             if (result.kind === 'redirect') {
                 const { error } = result;
-                const description =
-                    error.kind === 'unauthenticated' && import.meta.env.DEV
-                        ? `${t(error.descriptionKey)} ${t('api_errors.projet_open.unauthenticated_dev_hint')}`
-                        : t(error.descriptionKey);
+                if (error.kind === 'unauthenticated') {
+                    // Session finie : la garde des routes mène à la connexion,
+                    // avec cette page comme retour. Aller sur « / » le perdrait.
+                    currentDiagramLoadingRef.current = undefined;
+                    hideLoader();
+                    return;
+                }
                 toast({
                     variant: 'destructive',
                     title: t(error.titleKey),
-                    description,
+                    description: t(error.descriptionKey),
                 });
                 // Une ouverture échouée ne redevient jamais le diagramme par
                 // défaut (sinon « / » y renverrait en boucle).
@@ -164,6 +175,11 @@ export const useDiagramLoader = () => {
         };
 
         const loadDefaultDiagram = async () => {
+            // Demandé explicitement : le dernier projet ouvert ne compte pas.
+            if (!diagramId && nouveauProjet) {
+                openCreateDiagramDialog();
+                return;
+            }
             if (diagramId && isApiConfigured() && isUuid(diagramId)) {
                 await openFromServer(diagramId);
                 return;
@@ -239,6 +255,7 @@ export const useDiagramLoader = () => {
         currentDiagram?.id,
         openOpenDiagramDialog,
         failedId,
+        nouveauProjet,
         t,
     ]);
 

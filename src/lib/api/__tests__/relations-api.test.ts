@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv = vi.hoisted(() => ({
     API_URL: '',
-    USER_ID: '',
 }));
 
 vi.mock('@/lib/env', () => mockEnv);
 
+import { JETON, sessionDeTest } from '@/test/session';
+import { setAuthSession } from '@/lib/auth/auth-session';
 import type { DBRelationship } from '@/lib/domain/db-relationship';
 import { ApiError } from '../http-client';
 import { DatabaseType } from '@/lib/domain/database-type';
@@ -215,7 +216,7 @@ describe('postRelation', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test';
-        mockEnv.USER_ID = 'user-1';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -232,7 +233,7 @@ describe('postRelation', () => {
         ...overrides,
     });
 
-    it('envoie un POST sur /api/projets/{id}/relations avec X-User-Id et le corps', async () => {
+    it('envoie un POST sur /api/projets/{id}/relations avec le jeton et le corps', async () => {
         fetchMock.mockResolvedValue(jsonResponse(created(), 201));
 
         await postRelation('diag-1', makeRelationship());
@@ -240,7 +241,7 @@ describe('postRelation', () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('http://api.test/api/projets/diag-1/relations');
         expect(init.method).toBe('POST');
-        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         expect(init.headers['Content-Type']).toBe('application/json');
         expect(JSON.parse(init.body)).toEqual(
             toRelationBody(makeRelationship())
@@ -483,7 +484,7 @@ describe('deleteRelation', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test';
-        mockEnv.USER_ID = 'user-1';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -503,7 +504,7 @@ describe('deleteRelation', () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('http://api.test/api/projets/diag-1/relations/rel1');
         expect(init.method).toBe('DELETE');
-        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         expect(init.body).toBeUndefined();
         expect(response).toEqual({ id_relation: 'rel1', numero_sequence: 7 });
     });
@@ -936,7 +937,7 @@ describe('putRelation', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test';
-        mockEnv.USER_ID = 'user-1';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -946,7 +947,7 @@ describe('putRelation', () => {
         vi.unstubAllGlobals();
     });
 
-    it('envoie un PUT sur /api/projets/{id}/relations/{id_relation} avec X-User-Id et la relation entière', async () => {
+    it('envoie un PUT sur /api/projets/{id}/relations/{id_relation} avec le jeton et la relation entière', async () => {
         const body = toRelationBody(manyToOne());
         fetchMock.mockResolvedValue(
             jsonResponse({
@@ -961,7 +962,7 @@ describe('putRelation', () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('http://api.test/api/projets/p1/relations/rel1');
         expect(init.method).toBe('PUT');
-        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         expect(JSON.parse(init.body)).toEqual(body);
         expect(response.numero_sequence).toBe(7);
         expect(response.avertissements).toEqual([]);

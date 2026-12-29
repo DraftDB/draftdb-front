@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv = vi.hoisted(() => ({
     API_URL: '',
-    USER_ID: '',
 }));
 
 vi.mock('@/lib/env', () => mockEnv);
@@ -10,11 +9,13 @@ vi.mock('@/lib/env', () => mockEnv);
 import {
     ApiError,
     apiRequest,
-    getAuthHeaders,
     isUuid,
     getServerMessage,
     isApiConfigured,
 } from '../http-client';
+
+import { clearAuthSession, setAuthSession } from '@/lib/auth/auth-session';
+import { JETON, sessionDeTest } from '@/test/session';
 
 const jsonResponse = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status });
@@ -32,7 +33,7 @@ describe('http-client', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test';
-        mockEnv.USER_ID = '';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -56,27 +57,27 @@ describe('http-client', () => {
         });
     });
 
-    describe('getAuthHeaders', () => {
-        it('utilise USER_ID de l’env', () => {
-            mockEnv.USER_ID = 'env-user';
-            expect(getAuthHeaders()).toEqual({ 'X-User-Id': 'env-user' });
+    describe('identification', () => {
+        it('envoie le JWT d’accès du compte connecté, sans cookie', async () => {
+            fetchMock.mockResolvedValue(jsonResponse({}));
+            await apiRequest('/api/x');
+            const init = fetchMock.mock.calls[0][1];
+            expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
+            expect(init.credentials).toBe('omit');
         });
 
-        it('donne priorité à localStorage', () => {
-            mockEnv.USER_ID = 'env-user';
-            localStorage.setItem('draftdb_user_id', 'ls-user');
-            expect(getAuthHeaders()).toEqual({ 'X-User-Id': 'ls-user' });
-        });
-
-        it('ne renvoie aucun en-tête si vide', () => {
-            expect(getAuthHeaders()).toEqual({});
+        it('sans session : rien n’est envoyé', async () => {
+            clearAuthSession();
+            const error = await rejection(apiRequest('/api/x'));
+            expect(error).toBeInstanceOf(ApiError);
+            expect(error.status).toBe(401);
+            expect(fetchMock).not.toHaveBeenCalled();
         });
     });
 
     describe('apiRequest', () => {
-        it('construit l’URL avec query, retire les / finaux et envoie X-User-Id', async () => {
+        it('construit l’URL avec query, retire les / finaux et envoie le jeton', async () => {
             mockEnv.API_URL = 'http://api.test///';
-            mockEnv.USER_ID = 'u1';
             fetchMock.mockResolvedValue(jsonResponse({ ok: true }));
 
             const result = await apiRequest<{ ok: boolean }>('/api/x', {
@@ -87,7 +88,7 @@ describe('http-client', () => {
             const [url, init] = fetchMock.mock.calls[0];
             expect(url).toBe('http://api.test/api/x?a=1&b=z');
             expect(init.method).toBe('GET');
-            expect(init.headers['X-User-Id']).toBe('u1');
+            expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         });
 
         it('garde une URL relative avec API_URL "/"', async () => {

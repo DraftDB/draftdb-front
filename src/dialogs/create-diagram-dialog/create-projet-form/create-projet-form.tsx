@@ -249,7 +249,18 @@ export const CreateProjetForm: React.FC<CreateProjetFormProps> = ({
                         </Button>
                     </DialogClose>
                 ) : (
-                    <span />
+                    // Aucun diagramme derrière la boîte : seule sortie possible.
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={isSubmitting}
+                        onClick={() => {
+                            closeCreateDiagramDialog();
+                            navigate('/projets');
+                        }}
+                    >
+                        {t('compte_menu.projets')}
+                    </Button>
                 )}
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (

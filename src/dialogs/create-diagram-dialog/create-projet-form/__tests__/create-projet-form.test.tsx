@@ -219,6 +219,21 @@ describe('CreateProjetForm', () => {
         await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
     });
 
+    it('sans diagramme ouvert : « Mes projets » ferme la boîte et y mène', () => {
+        render(<CreateProjetForm hasExistingDiagram={false} />);
+        fireEvent.click(
+            screen.getByRole('button', { name: 'compte_menu.projets' })
+        );
+        expect(mocks.closeCreateDiagramDialog).toHaveBeenCalled();
+        expect(mocks.navigate).toHaveBeenCalledWith('/projets');
+        expect(mocks.creerProjet).not.toHaveBeenCalled();
+    });
+
+    it('ne propose pas de créer un compte : il en faut un pour être ici', () => {
+        renderForm();
+        expect(screen.queryByText(/inscription/)).toBeNull();
+    });
+
     it('deux projets de même nom : deux appels, deux ids distincts', async () => {
         mocks.creerProjet
             .mockResolvedValueOnce(projet)

@@ -36,7 +36,6 @@ export default defineConfig({
         timeout: 120_000,
         env: {
             VITE_API_URL: '/',
-            VITE_USER_ID: '00000000-0000-0000-0000-000000000001',
         },
     },
 });

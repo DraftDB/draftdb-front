@@ -1,17 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearAuthSession, setAuthSession } from '@/lib/auth/auth-session';
+import { JETON, sessionDeTest } from '@/test/session';
 import {
     VersionApiError,
     createNamedVersion,
     parseCreatedVersion,
     resolveApiBase,
-    resolveUserId,
     sanitizeServerMessage,
 } from '../versions';
 import type { CreateVersionOptions } from '../versions';
 
 const PROJECT_ID = '00000000-0000-0000-0000-0000000000a1';
-const USER_ID = '00000000-0000-0000-0000-000000000001';
-const OTHER_USER_ID = '00000000-0000-0000-0000-000000000002';
 const PAYLOAD = { nom: 'Version 1', description: 'Première version' };
 const CREATED = {
     id_version: 'v-1',
@@ -40,8 +39,6 @@ function options(
 ): CreateVersionOptions {
     return {
         baseUrl: '/',
-        envUserId: USER_ID,
-        storage: null,
         currentOrigin: 'http://localhost:5173',
         fetchImpl,
         ...extra,
@@ -59,6 +56,19 @@ async function failure(promise: Promise<unknown>): Promise<VersionApiError> {
     }
     throw new Error('La promesse aurait dû être rejetée.');
 }
+
+beforeEach(() => {
+    setAuthSession(sessionDeTest());
+    // Rafraîchissement demandé après un 401 : refusé par le serveur.
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => json({ detail: 'x' }, 401))
+    );
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
 
 describe('createNamedVersion : succès', () => {
     it('envoie une seule requête POST bien formée et lit la réponse 201', async () => {
@@ -81,7 +91,7 @@ describe('createNamedVersion : succès', () => {
         expect(init.cache).toBe('no-store');
         expect(init.referrerPolicy).toBe('no-referrer');
         const headers = init.headers as Record<string, string>;
-        expect(headers['X-User-Id']).toBe(USER_ID);
+        expect(headers['Authorization']).toBe(`Bearer ${JETON}`);
         expect(headers['Content-Type']).toBe('application/json');
         expect(JSON.parse(init.body as string)).toEqual(PAYLOAD);
 
@@ -141,7 +151,7 @@ describe("createNamedVersion : rien n'est envoyé si la préparation échoue", (
         }
     });
 
-    it("refuse une adresse d'API sur une autre origine (l'identité ne fuit pas)", async () => {
+    it("refuse une adresse d'API sur une autre origine (le jeton ne fuit pas)", async () => {
         for (const baseUrl of [
             'https://evil.example',
             '//evil.example',
@@ -165,16 +175,14 @@ describe("createNamedVersion : rien n'est envoyé si la préparation échoue", (
         }
     });
 
-    it("n'envoie rien sans identité valide", async () => {
+    it("n'envoie rien sans session ouverte", async () => {
+        clearAuthSession();
         const fetchImpl = vi.fn(async () => json(CREATED));
         const error = await failure(
             createNamedVersion(
                 PROJECT_ID,
                 PAYLOAD,
-                options(fetchImpl as unknown as typeof fetch, {
-                    envUserId: 'pas-un-uuid',
-                    storage: { getItem: () => 'x\r\nX-Admin: 1' },
-                })
+                options(fetchImpl as unknown as typeof fetch)
             )
         );
         expect(error.kind).toBe('unauthorized');
@@ -197,29 +205,6 @@ describe('resolveApiBase', () => {
         expect(() =>
             resolveApiBase('https://api.example', undefined)
         ).toThrow();
-    });
-});
-
-describe('resolveUserId', () => {
-    it('donne la priorité à la valeur du navigateur sur VITE_USER_ID', () => {
-        expect(resolveUserId(USER_ID, { getItem: () => OTHER_USER_ID })).toBe(
-            OTHER_USER_ID
-        );
-    });
-
-    it('retombe sur VITE_USER_ID si la valeur du navigateur est invalide', () => {
-        expect(
-            resolveUserId(USER_ID, { getItem: () => "n'importe quoi" })
-        ).toBe(USER_ID);
-    });
-
-    it('supporte un stockage qui lève une exception', () => {
-        const storage = {
-            getItem: () => {
-                throw new Error('SecurityError');
-            },
-        };
-        expect(resolveUserId(USER_ID, storage)).toBe(USER_ID);
     });
 });
 

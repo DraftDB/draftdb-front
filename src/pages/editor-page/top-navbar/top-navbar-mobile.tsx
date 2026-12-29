@@ -4,6 +4,7 @@ import React from 'react';
 import { DiagramName } from './diagram-name';
 import { LanguageNav } from './language-nav/language-nav';
 import { Menu } from './menu/menu';
+import { CompteMenu } from '@/components/compte-menu/compte-menu';
 import { Button } from '@/components/button/button';
 import { useSidebar } from '@/components/sidebar/use-sidebar';
 import { MenuIcon } from 'lucide-react';
@@ -31,6 +32,7 @@ export const TopNavbarMobile: React.FC<TopNavbarMobileProps> = () => {
                     <div className="flex items-center gap-2">
                         <LienGithub />
                         <LanguageNav />
+                        <CompteMenu />
                     </div>
                 </div>
                 <Menu />

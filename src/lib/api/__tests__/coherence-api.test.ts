@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv = vi.hoisted(() => ({
     API_URL: '',
-    USER_ID: '',
 }));
 
 vi.mock('@/lib/env', () => mockEnv);
 
+import { JETON, sessionDeTest } from '@/test/session';
+import { setAuthSession } from '@/lib/auth/auth-session';
 import { ApiError } from '../http-client';
 import {
     describeCoherenceApiError,
@@ -31,7 +32,7 @@ describe('getCoherence', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test';
-        mockEnv.USER_ID = 'user-1';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -41,7 +42,7 @@ describe('getCoherence', () => {
         vi.unstubAllGlobals();
     });
 
-    it('envoie un GET sur /api/projets/{id}/coherence avec X-User-Id, sans corps', async () => {
+    it('envoie un GET sur /api/projets/{id}/coherence avec le jeton, sans corps', async () => {
         fetchMock.mockResolvedValue(
             jsonResponse({
                 numero_sequence: 3,
@@ -55,7 +56,7 @@ describe('getCoherence', () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('http://api.test/api/projets/diag-1/coherence');
         expect(init.method).toBe('GET');
-        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         expect(init.body).toBeUndefined();
     });
 

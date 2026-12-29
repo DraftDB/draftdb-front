@@ -612,6 +612,123 @@ export const fr: LanguageTranslation = {
                 "Le dump a bien été enregistré sur le serveur, mais le diagramme n'a pas pu être mis à jour dans cette fenêtre. Rechargez la page pour afficher le schéma importé ; inutile de réimporter le fichier.",
         },
 
+        inscription_page: {
+            title: 'Créer un compte',
+            description: 'Choisissez un login et un mot de passe.',
+            login_label: 'Login',
+            password_label: 'Mot de passe',
+            password_hint: '{{min}} caractères minimum.',
+            confirmation_label: 'Confirmer le mot de passe',
+            submit: 'Créer le compte',
+            submitting: 'Création…',
+            has_account: 'Déjà un compte ?',
+            sign_in: 'Se connecter',
+            errors: {
+                login: {
+                    required: 'Le login est obligatoire',
+                    too_long:
+                        'Le login ne peut pas dépasser {{max}} caractères',
+                },
+                mot_de_passe: {
+                    required: 'Le mot de passe est obligatoire',
+                    too_short:
+                        'Le mot de passe doit contenir au moins {{min}} caractères',
+                    too_long:
+                        'Le mot de passe ne peut pas dépasser {{max}} caractères',
+                },
+                confirmation_mot_de_passe: {
+                    required: 'Confirmez le mot de passe',
+                    mismatch: 'Les deux mots de passe sont différents',
+                },
+            },
+        },
+
+        connexion_page: {
+            title: 'Se connecter',
+            description: 'Entrez votre login et votre mot de passe.',
+            login_label: 'Login',
+            password_label: 'Mot de passe',
+            submit: 'Se connecter',
+            submitting: 'Connexion…',
+            no_account: 'Pas encore de compte ?',
+            create_account: 'Créer un compte',
+            expired: 'Votre session a expiré. Reconnectez-vous pour continuer.',
+            not_closed_title: 'Déconnexion incomplète',
+            not_closed_description:
+                "Vous êtes déconnecté de cette page, mais le serveur n'a pas répondu : votre connexion y est encore ouverte. Sur un ordinateur partagé, réessayez avant de partir.",
+            not_closed_retry: 'Réessayer la déconnexion',
+        },
+
+        compte_page: {
+            title: 'Mon compte',
+            password_title: 'Changer le mot de passe',
+            password_description:
+                'Vos connexions sur les autres appareils seront fermées.',
+            current_label: 'Mot de passe actuel',
+            new_label: 'Nouveau mot de passe',
+            confirmation_label: 'Confirmer le nouveau mot de passe',
+            submit: 'Changer le mot de passe',
+            submitting: 'Changement…',
+            success:
+                'Mot de passe changé. Vos autres connexions ont été fermées.',
+            errors: {
+                mot_de_passe_actuel: {
+                    required: 'Le mot de passe actuel est obligatoire',
+                    too_long:
+                        'Le mot de passe ne peut pas dépasser {{max}} caractères',
+                },
+                nouveau_mot_de_passe: {
+                    required: 'Le nouveau mot de passe est obligatoire',
+                    too_short:
+                        'Le mot de passe doit contenir au moins {{min}} caractères',
+                    too_long:
+                        'Le mot de passe ne peut pas dépasser {{max}} caractères',
+                    same: "Le nouveau mot de passe doit être différent de l'actuel",
+                },
+                confirmation_mot_de_passe: {
+                    required: 'Confirmez le nouveau mot de passe',
+                    mismatch: 'Les deux mots de passe sont différents',
+                },
+            },
+        },
+
+        compte_menu: {
+            label: 'Compte de {{login}}',
+            projets: 'Mes projets',
+            compte: 'Mon compte',
+            sign_out: 'Se déconnecter',
+        },
+
+        auth_guard: {
+            loading: 'Vérification de la connexion…',
+            unreachable_title: 'Serveur injoignable',
+            unreachable_description:
+                "Impossible de vérifier votre connexion. Vous n'avez pas été déconnecté.",
+            retry: 'Réessayer',
+        },
+
+        projets_page: {
+            title: 'Mes projets',
+            connected_as: 'Connecté en tant que {{login}}',
+            new_project: 'Nouveau projet',
+            loading: 'Chargement des projets…',
+            created_on: 'Créé le {{date}}',
+            empty_title: 'Aucun projet',
+            empty_description:
+                'Créez un projet. Ceux auxquels un responsable vous invite apparaîtront aussi ici.',
+            roles: {
+                responsable: 'Responsable',
+                concepteur: 'Concepteur',
+                relecteur: 'Relecteur',
+            },
+            error_title: 'Impossible de charger vos projets',
+            errors: {
+                network:
+                    'Le serveur est injoignable. Vérifiez votre connexion.',
+                unknown: "Une erreur inattendue s'est produite. Réessayez.",
+            },
+        },
+
         new_project_form: {
             title: 'Nouveau projet',
             description:
@@ -661,7 +778,7 @@ export const fr: LanguageTranslation = {
                     'Ce champ contient des caractères non autorisés.',
             },
             errors: {
-                unauthorized: "Vous n'êtes pas identifié.",
+                unauthorized: 'Votre session a expiré. Reconnectez-vous.',
                 forbidden:
                     'Seul le responsable du projet peut créer une version nommée.',
                 unavailable:
@@ -714,7 +831,7 @@ export const fr: LanguageTranslation = {
             close_viewer: 'Fermer la version',
             viewer_error: 'Cette version ne peut pas être affichée.',
             errors: {
-                unauthorized: "Vous n'êtes pas identifié.",
+                unauthorized: 'Votre session a expiré. Reconnectez-vous.',
                 forbidden:
                     'Seul le responsable du projet peut créer une version nommée.',
                 unavailable:
@@ -808,7 +925,7 @@ export const fr: LanguageTranslation = {
                 same: 'Choisissez deux versions différentes.',
                 compare_failed:
                     'Ces versions ne peuvent pas être comparées : un des schémas est illisible.',
-                unauthorized: "Vous n'êtes pas identifié.",
+                unauthorized: 'Votre session a expiré. Reconnectez-vous.',
                 forbidden:
                     'Seul le responsable du projet peut créer une version nommée.',
                 unavailable:
@@ -837,11 +954,50 @@ export const fr: LanguageTranslation = {
             identifier: 'Identifiant',
         },
         api_errors: {
+            connexion: {
+                title: 'Connexion impossible',
+                identifiants: 'Login ou mot de passe incorrect.',
+                validation: 'Le serveur a refusé le login ou le mot de passe.',
+                network:
+                    'Le serveur est injoignable. Vérifiez votre connexion.',
+                unavailable:
+                    "La connexion n'est pas disponible sur ce serveur.",
+                invalid_response: 'Réponse inattendue du serveur. Réessayez.',
+                unknown: "Une erreur inattendue s'est produite. Réessayez.",
+            },
+            mot_de_passe: {
+                title: 'Impossible de changer le mot de passe',
+                actuel_faux: 'Le mot de passe actuel est incorrect',
+                validation: 'Le serveur a refusé le nouveau mot de passe.',
+                network:
+                    'Le serveur est injoignable. Si la demande est partie, le mot de passe a peut-être été changé.',
+                unavailable:
+                    "Le changement de mot de passe n'est pas disponible sur ce serveur.",
+                unknown: "Une erreur inattendue s'est produite. Réessayez.",
+            },
+            trop_de_requetes:
+                'Trop de tentatives. Réessayez dans quelques secondes.',
+            compte_bloque: {
+                jusqu_a:
+                    "Trop d'échecs : ce compte est bloqué jusqu'à {{heure}}.",
+                sans_heure:
+                    "Trop d'échecs : ce compte est bloqué quelques minutes.",
+            },
+            inscription: {
+                title: 'Impossible de créer le compte',
+                validation: 'Le serveur a refusé le login ou le mot de passe.',
+                network:
+                    'Le serveur est injoignable. Vérifiez votre connexion. Si la demande est partie, le compte a peut-être été créé.',
+                unavailable:
+                    "La création de compte n'est pas disponible sur ce serveur.",
+                invalid_response:
+                    'Réponse inattendue du serveur. Le compte a peut-être été créé.',
+                unknown: "Une erreur inattendue s'est produite. Réessayez.",
+            },
             table: {
                 title: "Impossible d'ajouter la table",
                 warnings_title: 'Table ajoutée avec un avertissement',
-                unauthenticated:
-                    "Vous n'êtes pas authentifié. Vérifiez l'identifiant utilisateur.",
+                unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
                 forbidden:
                     'Seul un concepteur du projet peut modifier le schéma',
                 not_found: 'Projet introuvable',
@@ -853,7 +1009,7 @@ export const fr: LanguageTranslation = {
             import: {
                 title: "Impossible d'importer le dump",
                 unauthenticated:
-                    "Vous n'êtes pas authentifié. Vérifiez l'identifiant utilisateur. Rien n'a été enregistré.",
+                    "Votre session a expiré. Reconnectez-vous. Rien n'a été enregistré.",
                 forbidden:
                     'Seul le responsable du projet peut importer un dump.',
                 not_found: "Projet introuvable. Rien n'a été enregistré.",
@@ -961,8 +1117,7 @@ export const fr: LanguageTranslation = {
             },
             projet: {
                 title: 'Impossible de créer le projet',
-                unauthenticated:
-                    "Vous n'êtes pas authentifié. Vérifiez l'identifiant utilisateur.",
+                unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
                 validation: 'Le projet a été refusé par le serveur',
                 network:
                     'Le serveur est injoignable. Vérifiez votre connexion.',
@@ -972,16 +1127,13 @@ export const fr: LanguageTranslation = {
             },
             projet_open: {
                 title_unauthenticated:
-                    "Impossible d'ouvrir le projet : non identifié",
+                    "Impossible d'ouvrir le projet : non connecté",
                 title_forbidden: "Impossible d'ouvrir le projet : accès refusé",
                 title_not_found: "Impossible d'ouvrir le projet : introuvable",
                 title_network: 'Serveur injoignable',
                 title_server: 'Erreur du serveur',
                 title_unknown: "Impossible d'ouvrir le projet",
-                unauthenticated:
-                    "Vous n'êtes pas identifié. Vérifiez l'identifiant utilisateur.",
-                unauthenticated_dev_hint:
-                    'Développement : renseignez VITE_USER_ID ou la clé draftdb_user_id du localStorage.',
+                unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
                 forbidden: 'Vous ne participez pas à ce projet.',
                 not_found: "Ce projet n'existe pas ou a été supprimé.",
                 network:

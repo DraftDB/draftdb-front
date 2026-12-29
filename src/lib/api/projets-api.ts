@@ -1,10 +1,12 @@
+import { z } from 'zod';
 import { DatabaseType } from '@/lib/domain/database-type';
 import type { Diagram } from '@/lib/domain/diagram';
 import type { DBTable } from '@/lib/domain/db-table';
 import type { DBField } from '@/lib/domain/db-field';
 import type { DBIndex } from '@/lib/domain/db-index';
 import type { DBRelationship } from '@/lib/domain/db-relationship';
-import { ApiError, apiRequest, getServerMessage } from './http-client';
+import { ApiError, apiRequest, getServerMessage, isUuid } from './http-client';
+import { isServeurIndisponible } from './http-core';
 
 /** Longueur maximale du nom d'un projet acceptée par le back. */
 export const MAX_NOM_PROJET_LENGTH = 100;
@@ -118,6 +120,60 @@ export const describeProjetApiError = (
             kind === 'validation' ? getServerMessage(error) : undefined,
     };
 };
+
+// ---------------------------------------------------------------------------
+// Liste des projets du compte : GET /api/projets
+// ---------------------------------------------------------------------------
+
+export type RoleProjet = 'responsable' | 'concepteur' | 'relecteur';
+
+export interface ProjetResume {
+    id: string;
+    nom: string;
+    description: string;
+    dateCreation: Date;
+    roles: RoleProjet[];
+}
+
+// Les champs inconnus sont ignorés.
+const projetResumeSchema = z
+    .object({
+        id_projet: z.string().refine(isUuid),
+        nom: z.string(),
+        description: z.string().nullish(),
+        date_creation: z.string().transform((value) => new Date(value)),
+        est_responsable: z.boolean(),
+        est_concepteur: z.boolean(),
+        est_relecteur: z.boolean(),
+    })
+    .refine((projet) => !Number.isNaN(projet.date_creation.getTime()))
+    .transform(
+        (projet): ProjetResume => ({
+            id: projet.id_projet,
+            nom: projet.nom,
+            description: projet.description ?? '',
+            dateCreation: projet.date_creation,
+            roles: [
+                ...(projet.est_responsable ? (['responsable'] as const) : []),
+                ...(projet.est_concepteur ? (['concepteur'] as const) : []),
+                ...(projet.est_relecteur ? (['relecteur'] as const) : []),
+            ],
+        })
+    );
+
+/** Projets où le compte est responsable ou participant, dans l'ordre du back. */
+export const listerProjets = async ({
+    signal,
+}: { signal?: AbortSignal } = {}): Promise<ProjetResume[]> =>
+    z
+        .array(projetResumeSchema)
+        .parse(await apiRequest<unknown>('/api/projets', { signal }));
+
+/** Clé du message d'erreur de la liste. */
+export const describeListerProjetsApiError = (error: unknown) =>
+    isServeurIndisponible(error)
+        ? ('projets_page.errors.network' as const)
+        : ('projets_page.errors.unknown' as const);
 
 // ---------------------------------------------------------------------------
 // Ouverture d'un projet (CU 1.6) : GET /api/projets/{id_projet}

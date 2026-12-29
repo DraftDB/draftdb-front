@@ -601,6 +601,118 @@ export const en = {
                 'The dump was saved on the server, but the diagram could not be refreshed in this window. Reload the page to display the imported schema; do not import the file again.',
         },
 
+        inscription_page: {
+            title: 'Create an account',
+            description: 'Choose a login and a password.',
+            login_label: 'Login',
+            password_label: 'Password',
+            password_hint: 'At least {{min}} characters.',
+            confirmation_label: 'Confirm password',
+            submit: 'Create account',
+            submitting: 'Creating…',
+            has_account: 'Already have an account?',
+            sign_in: 'Sign in',
+            errors: {
+                login: {
+                    required: 'The login is required',
+                    too_long: 'The login cannot exceed {{max}} characters',
+                },
+                mot_de_passe: {
+                    required: 'The password is required',
+                    too_short:
+                        'The password must be at least {{min}} characters long',
+                    too_long: 'The password cannot exceed {{max}} characters',
+                },
+                confirmation_mot_de_passe: {
+                    required: 'Please confirm the password',
+                    mismatch: 'The two passwords do not match',
+                },
+            },
+        },
+
+        connexion_page: {
+            title: 'Sign in',
+            description: 'Enter your login and password.',
+            login_label: 'Login',
+            password_label: 'Password',
+            submit: 'Sign in',
+            submitting: 'Signing in…',
+            no_account: 'No account yet?',
+            create_account: 'Create an account',
+            expired: 'Your session has expired. Sign in again to continue.',
+            not_closed_title: 'Sign-out incomplete',
+            not_closed_description:
+                'You are signed out of this page, but the server did not respond: your connection is still open there. On a shared computer, try again before leaving.',
+            not_closed_retry: 'Try signing out again',
+        },
+
+        compte_page: {
+            title: 'My account',
+            password_title: 'Change password',
+            password_description:
+                'Your connections on other devices will be closed.',
+            current_label: 'Current password',
+            new_label: 'New password',
+            confirmation_label: 'Confirm new password',
+            submit: 'Change password',
+            submitting: 'Changing…',
+            success:
+                'Password changed. Your other connections have been closed.',
+            errors: {
+                mot_de_passe_actuel: {
+                    required: 'The current password is required',
+                    too_long: 'The password cannot exceed {{max}} characters',
+                },
+                nouveau_mot_de_passe: {
+                    required: 'The new password is required',
+                    too_short:
+                        'The password must be at least {{min}} characters long',
+                    too_long: 'The password cannot exceed {{max}} characters',
+                    same: 'The new password must be different from the current one',
+                },
+                confirmation_mot_de_passe: {
+                    required: 'Please confirm the new password',
+                    mismatch: 'The two passwords do not match',
+                },
+            },
+        },
+
+        compte_menu: {
+            label: 'Account of {{login}}',
+            projets: 'My projects',
+            compte: 'My account',
+            sign_out: 'Sign out',
+        },
+
+        auth_guard: {
+            loading: 'Checking your connection…',
+            unreachable_title: 'Server unreachable',
+            unreachable_description:
+                'Your connection could not be checked. You have not been signed out.',
+            retry: 'Retry',
+        },
+
+        projets_page: {
+            title: 'My projects',
+            connected_as: 'Signed in as {{login}}',
+            new_project: 'New project',
+            loading: 'Loading projects…',
+            created_on: 'Created on {{date}}',
+            empty_title: 'No projects',
+            empty_description:
+                'Create a project. Those a manager invites you to will also appear here.',
+            roles: {
+                responsable: 'Manager',
+                concepteur: 'Designer',
+                relecteur: 'Reviewer',
+            },
+            error_title: 'Unable to load your projects',
+            errors: {
+                network: 'The server is unreachable. Check your connection.',
+                unknown: 'An unexpected error occurred. Please try again.',
+            },
+        },
+
         new_project_form: {
             title: 'New project',
             description:
@@ -650,7 +762,7 @@ export const en = {
                     'This field contains characters that are not allowed.',
             },
             errors: {
-                unauthorized: 'You are not identified.',
+                unauthorized: 'Your session has expired. Sign in again.',
                 forbidden:
                     'Only the project manager can create a named version.',
                 unavailable:
@@ -703,7 +815,7 @@ export const en = {
             close_viewer: 'Close the version',
             viewer_error: 'This version cannot be displayed.',
             errors: {
-                unauthorized: 'You are not identified.',
+                unauthorized: 'Your session has expired. Sign in again.',
                 forbidden:
                     'Only the project manager can create a named version.',
                 unavailable:
@@ -793,7 +905,7 @@ export const en = {
                 same: 'Choose two different versions.',
                 compare_failed:
                     'These versions cannot be compared: one of the schemas is not readable.',
-                unauthorized: 'You are not identified.',
+                unauthorized: 'Your session has expired. Sign in again.',
                 forbidden:
                     'Only the project manager can create a named version.',
                 unavailable:
@@ -822,11 +934,48 @@ export const en = {
             identifier: 'Identifier',
         },
         api_errors: {
+            connexion: {
+                title: 'Unable to sign in',
+                identifiants: 'Incorrect login or password.',
+                validation: 'The server rejected the login or the password.',
+                network: 'The server is unreachable. Check your connection.',
+                unavailable: 'Sign-in is not available on this server.',
+                invalid_response:
+                    'Unexpected server response. Please try again.',
+                unknown: 'An unexpected error occurred. Please try again.',
+            },
+            mot_de_passe: {
+                title: 'Unable to change the password',
+                actuel_faux: 'The current password is incorrect',
+                validation: 'The server rejected the new password.',
+                network:
+                    'The server is unreachable. If the request was sent, the password may have been changed.',
+                unavailable:
+                    'Changing the password is not available on this server.',
+                unknown: 'An unexpected error occurred. Please try again.',
+            },
+            trop_de_requetes: 'Too many attempts. Try again in a few seconds.',
+            compte_bloque: {
+                jusqu_a:
+                    'Too many failures: this account is locked until {{heure}}.',
+                sans_heure:
+                    'Too many failures: this account is locked for a few minutes.',
+            },
+            inscription: {
+                title: 'Unable to create the account',
+                validation: 'The server rejected the login or the password.',
+                network:
+                    'The server is unreachable. Check your connection. If the request was sent, the account may have been created.',
+                unavailable:
+                    'Account creation is not available on this server.',
+                invalid_response:
+                    'Unexpected server response. The account may have been created.',
+                unknown: 'An unexpected error occurred. Please try again.',
+            },
             table: {
                 title: 'Unable to add the table',
                 warnings_title: 'Table added with a warning',
-                unauthenticated:
-                    'You are not authenticated. Check the user identifier.',
+                unauthenticated: 'Your session has expired. Sign in again.',
                 forbidden: 'Only a project designer can modify the schema',
                 not_found: 'Project not found',
                 validation: 'The table was rejected by the server',
@@ -836,7 +985,7 @@ export const en = {
             import: {
                 title: 'Unable to import the dump',
                 unauthenticated:
-                    'You are not authenticated. Check the user identifier. Nothing was saved.',
+                    'Your session has expired. Sign in again. Nothing was saved.',
                 forbidden: 'Only the project owner can import a dump.',
                 not_found: 'Project not found. Nothing was saved.',
                 too_large:
@@ -934,8 +1083,7 @@ export const en = {
             },
             projet: {
                 title: 'Unable to create the project',
-                unauthenticated:
-                    'You are not authenticated. Check the user identifier.',
+                unauthenticated: 'Your session has expired. Sign in again.',
                 validation: 'The project was rejected by the server',
                 network: 'The server is unreachable. Check your connection.',
                 unknown: 'An unexpected error occurred. Please try again.',
@@ -944,16 +1092,13 @@ export const en = {
             },
             projet_open: {
                 title_unauthenticated:
-                    'Unable to open the project: not authenticated',
+                    'Unable to open the project: not signed in',
                 title_forbidden: 'Unable to open the project: access denied',
                 title_not_found: 'Unable to open the project: not found',
                 title_network: 'Server unreachable',
                 title_server: 'Server error',
                 title_unknown: 'Unable to open the project',
-                unauthenticated:
-                    'You are not authenticated. Check the user identifier.',
-                unauthenticated_dev_hint:
-                    'Development: set VITE_USER_ID or the draftdb_user_id key in localStorage.',
+                unauthenticated: 'Your session has expired. Sign in again.',
                 forbidden: 'You are not a participant of this project.',
                 not_found: 'This project does not exist or has been deleted.',
                 network: 'The server is unreachable. Check your connection.',

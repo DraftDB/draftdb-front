@@ -5,6 +5,7 @@ import { DiagramName } from './diagram-name';
 import { LastSaved } from './last-saved';
 import { LanguageNav } from './language-nav/language-nav';
 import { Menu } from './menu/menu';
+import { CompteMenu } from '@/components/compte-menu/compte-menu';
 
 export interface TopNavbarProps {}
 
@@ -25,6 +26,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = () => {
                 {/* Déjà dans la barre latérale : on gagne la place ici. */}
                 <LienGithub className="hidden lg:inline-flex" />
                 <LanguageNav />
+                <CompteMenu />
             </div>
         </nav>
     );

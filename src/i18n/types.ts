@@ -14,7 +14,13 @@ type OptionalTranslationKeys =
     | 'projet_conflict_dialog'
     | 'coherence_panel'
     | 'create_version_dialog'
-    | 'projet_details';
+    | 'projet_details'
+    | 'inscription_page'
+    | 'connexion_page'
+    | 'compte_page'
+    | 'compte_menu'
+    | 'auth_guard'
+    | 'projets_page';
 
 export type LanguageTranslation = Omit<typeof en, 'translation'> & {
     translation: Omit<EnTranslation, OptionalTranslationKeys> &

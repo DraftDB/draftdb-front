@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockEnv = vi.hoisted(() => ({ API_URL: '', USER_ID: '' }));
+const mockEnv = vi.hoisted(() => ({ API_URL: '' }));
 vi.mock('@/lib/env', () => mockEnv);
 
+import { JETON, sessionDeTest } from '@/test/session';
+import { setAuthSession } from '@/lib/auth/auth-session';
 import { ApiError } from '../http-client';
 import {
     FIELD_CHAMPS_KEYS,
@@ -16,7 +18,7 @@ const fetchMock = vi.fn();
 
 beforeEach(() => {
     mockEnv.API_URL = 'http://api.test';
-    mockEnv.USER_ID = '00000000-0000-0000-0000-000000000001';
+    setAuthSession(sessionDeTest());
     fetchMock.mockReset();
     fetchMock.mockResolvedValue(
         new Response(
@@ -60,7 +62,7 @@ const bodies: PatchTableBody[] = [
 
 describe('patchTable : une requête par nature', () => {
     it.each(bodies.map((b) => [b.nature, b] as const))(
-        '%s : PATCH /tables/{id}, corps JSON identique, en-têtes JSON et X-User-Id',
+        '%s : PATCH /tables/{id}, corps JSON identique, en-têtes JSON et le jeton',
         async (_nature, body) => {
             await patchTable('proj', 't1', body);
 
@@ -71,9 +73,7 @@ describe('patchTable : une requête par nature', () => {
             expect(init.method).toBe('PATCH');
             expect(JSON.parse(init.body)).toEqual(body);
             expect(init.headers['Content-Type']).toBe('application/json');
-            expect(init.headers['X-User-Id']).toBe(
-                '00000000-0000-0000-0000-000000000001'
-            );
+            expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         }
     );
 
