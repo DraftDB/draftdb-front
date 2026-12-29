@@ -68,7 +68,7 @@ export const TableEditModeField: React.FC<TableEditModeFieldProps> = React.memo(
                 className={cn(
                     'flex flex-1 flex-row justify-between gap-2 p-1 transition-colors duration-1000 ease-out',
                     {
-                        'bg-sky-100 dark:bg-sky-950': showHighlight,
+                        'bg-marque-clair': showHighlight,
                     }
                 )}
             >
@@ -78,7 +78,7 @@ export const TableEditModeField: React.FC<TableEditModeFieldProps> = React.memo(
                             <TooltipTrigger asChild>
                                 <Input
                                     ref={inputRef}
-                                    className="h-8 w-full !truncate bg-background focus-visible:ring-0"
+                                    className="h-8 w-full !truncate bg-background"
                                     type="text"
                                     placeholder={t(
                                         'side_panel.tables_section.table.field_name'
@@ -102,7 +102,7 @@ export const TableEditModeField: React.FC<TableEditModeFieldProps> = React.memo(
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <div className="absolute right-0 top-0 h-full w-[10px] cursor-pointer">
-                                        <div className="pointer-events-none absolute right-0 top-0 size-0 border-l-[10px] border-t-[10px] border-l-transparent border-t-pink-500" />
+                                        <div className="pointer-events-none absolute right-0 top-0 size-0 border-l-[10px] border-t-[10px] border-l-transparent border-t-marque" />
                                     </div>
                                 </TooltipTrigger>
                                 <TooltipContent>

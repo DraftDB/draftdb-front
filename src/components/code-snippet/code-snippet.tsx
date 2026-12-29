@@ -6,7 +6,7 @@ import { useMonaco } from '@monaco-editor/react';
 import { useToast } from '@/components/toast/use-toast';
 import { Button } from '../button/button';
 import type { LucideIcon } from 'lucide-react';
-import { Copy, CopyCheck } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip/tooltip';
 import { useTranslation } from 'react-i18next';
 import { DarkTheme } from './themes/dark';
@@ -70,6 +70,14 @@ export const CodeSnippet: React.FC<CodeSnippetProps> = React.memo(
         const [tooltipOpen, setTooltipOpen] = React.useState(false);
 
         useEffect(() => {
+            // Monaco mesure les lettres au montage : sans cette remesure, le
+            // curseur se décale quand la police arrive après.
+            void document.fonts
+                ?.load("12px 'Red Hat Mono Variable'")
+                .then(() => monaco?.editor?.remeasureFonts?.());
+        }, [monaco]);
+
+        useEffect(() => {
             monaco?.editor?.defineTheme?.(
                 effectiveTheme,
                 effectiveTheme === 'dark' ? DarkTheme : LightTheme
@@ -124,7 +132,7 @@ export const CodeSnippet: React.FC<CodeSnippetProps> = React.memo(
         return (
             <div
                 className={cn(
-                    'flex relative flex-1 justify-center border rounded-md overflow-hidden',
+                    'flex relative flex-1 justify-center border rounded-xl overflow-hidden',
                     className
                 )}
             >
@@ -146,11 +154,13 @@ export const CodeSnippet: React.FC<CodeSnippetProps> = React.memo(
                                                     variant="outline"
                                                     onClick={copyToClipboard}
                                                 >
-                                                    {isCopied ? (
-                                                        <CopyCheck size={16} />
-                                                    ) : (
+                                                    <span
+                                                        className="metamorphose"
+                                                        data-fait={isCopied}
+                                                    >
                                                         <Copy size={16} />
-                                                    )}
+                                                        <Check size={16} />
+                                                    </span>
                                                 </Button>
                                             </span>
                                         </TooltipTrigger>
@@ -204,6 +214,9 @@ export const CodeSnippet: React.FC<CodeSnippetProps> = React.memo(
                             {...editorProps}
                             options={{
                                 editContext: false,
+                                fontFamily:
+                                    "'Red Hat Mono Variable', monospace",
+                                fontLigatures: "'zero'",
                                 readOnly: true,
                                 automaticLayout: true,
                                 scrollBeyondLastLine: false,
@@ -231,7 +244,7 @@ export const CodeSnippet: React.FC<CodeSnippetProps> = React.memo(
                             }}
                         />
                         {!isComplete ? (
-                            <div className="absolute bottom-2 right-2 size-2 animate-blink rounded-full bg-pink-600" />
+                            <div className="absolute bottom-2 right-2 size-2 animate-blink rounded-full bg-marque" />
                         ) : null}
                     </Suspense>
                 )}

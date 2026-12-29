@@ -1,6 +1,5 @@
-import React, { useRef } from 'react';
+import React from 'react';
 import type { Example } from './examples-data/examples-data';
-import { randomColor } from '@/lib/colors';
 import { Import } from 'lucide-react';
 import { Label } from '@/components/label/label';
 import { Button } from '@/components/button/button';
@@ -28,18 +27,13 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({
     loading,
 }) => {
     const { effectiveTheme } = useTheme();
-    const color = useRef(randomColor());
 
     return (
         <div
             onClick={utilizeExample}
-            className="flex h-96 w-full cursor-pointer flex-col rounded-xl border-2 border-slate-500 bg-slate-50 shadow-sm transition duration-300 ease-in-out hover:scale-[102%] hover:border-pink-600 dark:border-slate-700 dark:bg-slate-950"
+            className="flex h-96 w-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-card shadow-table ring-1 ring-border transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-flottant hover:ring-marque motion-reduce:hover:translate-y-0"
         >
-            <div
-                className="h-4 rounded-t-[10px]"
-                style={{ backgroundColor: color.current }}
-            ></div>
-            <div className="flex h-12 items-center justify-between bg-slate-200 px-2 dark:bg-slate-900">
+            <div className="flex h-12 items-center justify-between px-3">
                 <div className="flex items-center gap-2">
                     <Tooltip>
                         <TooltipTrigger className="mr-1">
@@ -71,7 +65,7 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({
                     ) : (
                         <Button
                             variant="ghost"
-                            className="size-9 p-0 text-slate-500 hover:bg-primary-foreground hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                            className="size-9 p-0 text-muted-foreground"
                         >
                             <Import className="size-5" />
                         </Button>
@@ -89,7 +83,9 @@ export const ExampleCard: React.FC<ExampleCardProps> = ({
                     className="w-fit object-cover"
                 />
             </div>
-            <div className="flex p-2 text-base">{example.description}</div>
+            <div className="flex p-4 text-base text-muted-foreground">
+                {example.description}
+            </div>
         </div>
     );
 };

@@ -70,10 +70,10 @@ export const DiagramName: React.FC<DiagramNameProps> = () => {
     );
 
     return (
-        <div className="group">
+        <div className="group min-w-0">
             <div
                 className={cn(
-                    'flex flex-1 flex-row items-center justify-center px-2 py-1 whitespace-nowrap',
+                    'flex min-w-0 flex-1 flex-row items-center justify-center px-2 py-1 whitespace-nowrap',
                     {
                         'text-editable': !editMode,
                     }
@@ -87,7 +87,7 @@ export const DiagramName: React.FC<DiagramNameProps> = () => {
                         openOpenDiagramDialog({ canClose: true });
                     }}
                 />
-                <div className="flex flex-row items-center gap-1">
+                <div className="flex min-w-0 flex-row items-center gap-1">
                     {editMode ? (
                         <>
                             <Input
@@ -100,7 +100,7 @@ export const DiagramName: React.FC<DiagramNameProps> = () => {
                                 onChange={(e) =>
                                     setEditedDiagramName(e.target.value)
                                 }
-                                className="h-7 max-w-[300px] focus-visible:ring-0"
+                                className="h-7 max-w-[300px]"
                                 style={{
                                     width: `${
                                         editedDiagramName.length * 8 + 30
@@ -147,7 +147,7 @@ export const DiagramName: React.FC<DiagramNameProps> = () => {
                             </Button>
                             {description ? (
                                 <span
-                                    className="ml-2 hidden max-w-[220px] truncate text-xs text-muted-foreground lg:inline"
+                                    className="ml-2 hidden max-w-[220px] truncate text-xs text-muted-foreground xl:inline"
                                     title={description}
                                     data-testid="projet-description-excerpt"
                                 >

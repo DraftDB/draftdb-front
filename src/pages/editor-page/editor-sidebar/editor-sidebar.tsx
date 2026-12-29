@@ -1,3 +1,4 @@
+import { Logo } from '@/components/logo/logo';
 import React, { useMemo } from 'react';
 import {
     Sidebar,
@@ -22,13 +23,12 @@ import {
 import { Table, Workflow } from 'lucide-react';
 import { useLayout } from '@/hooks/use-layout';
 import { useTranslation } from 'react-i18next';
-import { DiscordLogoIcon, TwitterLogoIcon } from '@radix-ui/react-icons';
+import { GitHubLogoIcon } from '@radix-ui/react-icons';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
-import ChartDBLogo from '@/assets/logo-light.png';
-import ChartDBDarkLogo from '@/assets/logo-dark.png';
-import { useTheme } from '@/hooks/use-theme';
 import { useChartDB } from '@/hooks/use-chartdb';
 import { supportsCustomTypes } from '@/lib/domain/database-capabilities';
+import { DOCS_URL, GITHUB_URL, ouvrirLien } from '@/lib/liens';
+import { PastilleGlissante } from '@/components/pastille-glissante/pastille-glissante';
 import { useDialog } from '@/hooks/use-dialog';
 import { Separator } from '@/components/separator/separator';
 
@@ -51,7 +51,6 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
     } = useLayout();
     const { t } = useTranslation();
     const { isMd: isDesktop } = useBreakpoint('md');
-    const { effectiveTheme } = useTheme();
     const { databaseType } = useChartDB();
     const { openCreateDiagramDialog, openOpenDiagramDialog } = useDialog();
 
@@ -152,36 +151,15 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
     const footerItems: SidebarItem[] = useMemo(
         () => [
             {
-                title: 'Discord',
-                icon: DiscordLogoIcon,
-                onClick: () =>
-                    window.open(
-                        'https://discord.gg/QeFwyWSKwC',
-                        '_blank',
-                        'noopener,noreferrer'
-                    ),
-                active: false,
-            },
-            {
-                title: 'Twitter',
-                icon: TwitterLogoIcon,
-                onClick: () =>
-                    window.open(
-                        'https://x.com/intent/follow?screen_name=jonathanfishner',
-                        '_blank',
-                        'noopener,noreferrer'
-                    ),
-                active: false,
-            },
-            {
                 title: 'Docs',
                 icon: BookOpen,
-                onClick: () =>
-                    window.open(
-                        'https://docs.chartdb.io',
-                        '_blank',
-                        'noopener,noreferrer'
-                    ),
+                onClick: () => ouvrirLien(DOCS_URL),
+                active: false,
+            },
+            {
+                title: 'GitHub',
+                icon: GitHubLogoIcon,
+                onClick: () => ouvrirLien(GITHUB_URL),
                 active: false,
             },
         ],
@@ -197,21 +175,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
         >
             {!isDesktop ? (
                 <SidebarHeader>
-                    <a
-                        href="https://chartdb.io"
-                        className="cursor-pointer"
-                        rel="noreferrer"
-                    >
-                        <img
-                            src={
-                                effectiveTheme === 'light'
-                                    ? ChartDBLogo
-                                    : ChartDBDarkLogo
-                            }
-                            alt="chartDB"
-                            className="h-4 max-w-fit"
-                        />
-                    </a>
+                    <Logo />
                 </SidebarHeader>
             ) : null}
             <SidebarContent>
@@ -222,13 +186,13 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                             {diagramItems.map((item) => (
                                 <SidebarMenuItem key={item.title}>
                                     <SidebarMenuButton
-                                        className="justify-center space-y-0.5 !px-0 hover:bg-gray-200 data-[active=true]:bg-gray-100 data-[active=true]:text-pink-600 data-[active=true]:hover:bg-pink-100 dark:hover:bg-gray-800 dark:data-[active=true]:bg-gray-900 dark:data-[active=true]:text-pink-400 dark:data-[active=true]:hover:bg-pink-950"
+                                        className="justify-center space-y-0.5 rounded-xl !px-0 font-medium transition-colors hover:bg-sidebar-accent focus-visible:ring-2 data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-marque"
                                         isActive={item.active}
                                         asChild
                                     >
                                         <button onClick={item.onClick}>
                                             <item.icon />
-                                            <span>
+                                            <span className="w-full hyphens-auto !whitespace-normal text-center text-[11px] leading-tight [overflow-wrap:anywhere]">
                                                 {item.title
                                                     .split(' ')
                                                     .map((word, index) => (
@@ -243,17 +207,18 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                             ))}
                         </SidebarMenu>
                         <Separator className="my-2" />
-                        <SidebarMenu>
+                        <SidebarMenu className="relative z-0">
+                            <PastilleGlissante as="li" />
                             {baseItems.map((item) => (
                                 <SidebarMenuItem key={item.title}>
                                     <SidebarMenuButton
-                                        className="justify-center space-y-0.5 !px-0 hover:bg-gray-200 data-[active=true]:bg-gray-100 data-[active=true]:text-pink-600 data-[active=true]:hover:bg-pink-100 dark:hover:bg-gray-800 dark:data-[active=true]:bg-gray-900 dark:data-[active=true]:text-pink-400 dark:data-[active=true]:hover:bg-pink-950"
+                                        className="justify-center space-y-0.5 rounded-xl !px-0 font-medium transition-colors hover:bg-sidebar-accent focus-visible:ring-2 data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-marque"
                                         isActive={item.active}
                                         asChild
                                     >
                                         <button onClick={item.onClick}>
                                             <item.icon />
-                                            <span>
+                                            <span className="w-full hyphens-auto !whitespace-normal text-center text-[11px] leading-tight [overflow-wrap:anywhere]">
                                                 {item.title
                                                     .split(' ')
                                                     .map((word, index) => (
@@ -276,12 +241,12 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                     {footerItems.map((item) => (
                         <SidebarMenuItem key={item.title}>
                             {item.badge && (
-                                <span className="absolute -right-1 -top-1 rounded-full bg-pink-500 px-[3px] py-px text-[8px] font-semibold text-white">
+                                <span className="absolute -right-1 -top-1 rounded-full bg-marque px-[3px] py-px text-[8px] font-semibold text-marque-texte">
                                     {item.badge}
                                 </span>
                             )}
                             <SidebarMenuButton
-                                className="justify-center space-y-0.5 !px-0 hover:bg-gray-200 data-[active=true]:bg-gray-100 data-[active=true]:text-pink-600 data-[active=true]:hover:bg-pink-100 dark:hover:bg-gray-800 dark:data-[active=true]:bg-gray-900 dark:data-[active=true]:text-pink-400 dark:data-[active=true]:hover:bg-pink-950"
+                                className="justify-center space-y-0.5 rounded-xl !px-0 font-medium transition-colors hover:bg-sidebar-accent focus-visible:ring-2 data-[active=true]:bg-transparent data-[active=true]:font-semibold data-[active=true]:text-marque"
                                 isActive={item.active}
                                 asChild
                             >

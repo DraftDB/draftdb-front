@@ -347,7 +347,7 @@ export const ImportDumpDialog: React.FC<ImportDumpDialogProps> = ({
             }}
         >
             <DialogContent
-                className="flex max-h-screen flex-col"
+                className="flex max-h-dvh flex-col"
                 showClose={!sending}
             >
                 <DialogHeader>

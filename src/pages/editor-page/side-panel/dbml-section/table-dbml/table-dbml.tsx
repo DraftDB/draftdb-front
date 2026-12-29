@@ -439,20 +439,20 @@ export const TableDBML: React.FC<TableDBMLProps> = () => {
                 }}
             />
             {warningMessage ? (
-                <div className="my-2 rounded-md border border-blue-200 bg-blue-50 p-3 dark:border-blue-900/50 dark:bg-blue-950/20">
+                <div className="my-2 rounded-md border border-marque/25 bg-marque-clair p-3">
                     <div className="flex items-start gap-2">
-                        <AlertCircle className="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                        <AlertCircle className="mt-0.5 size-4 shrink-0 text-marque" />
                         <div className="flex-1">
-                            <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                            <p className="text-sm font-medium text-marque">
                                 Warning
                             </p>
-                            <p className="mt-0.5 text-xs text-blue-700 dark:text-blue-300">
+                            <p className="mt-0.5 text-xs text-marque">
                                 {warningMessage}
                             </p>
                         </div>
                         <button
                             onClick={() => setWarningMessage(undefined)}
-                            className="rounded p-0.5 text-blue-600 hover:bg-blue-100 dark:text-blue-400 dark:hover:bg-blue-900/50"
+                            className="rounded p-0.5 text-marque hover:bg-marque-clair"
                             aria-label="Close warning"
                         >
                             <X className="size-3.5" />

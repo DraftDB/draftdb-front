@@ -100,13 +100,9 @@ export const NoteListItem = React.forwardRef<HTMLDivElement, NoteListItemProps>(
 
         return (
             <div
-                className="w-full rounded-md border border-border hover:bg-accent/5"
+                className="w-full rounded-xl hover:bg-accent"
                 ref={combinedRef}
-                style={{
-                    ...style,
-                    borderLeftWidth: '6px',
-                    borderLeftColor: note.color,
-                }}
+                style={style}
                 {...attributes}
             >
                 <div className="group flex min-h-11 items-center justify-between gap-1 overflow-hidden p-2">
@@ -119,10 +115,15 @@ export const NoteListItem = React.forwardRef<HTMLDivElement, NoteListItemProps>(
                         </div>
                     ) : null}
 
+                    <span
+                        aria-hidden="true"
+                        className="ml-1 size-3 shrink-0 rounded-[4px]"
+                        style={{ backgroundColor: note.color }}
+                    />
                     <div className="flex min-w-0 flex-1">
                         <div className="truncate px-2 py-0.5 text-sm">
                             {note.content || (
-                                <span className="italic text-muted-foreground">
+                                <span className="text-muted-foreground">
                                     {t(
                                         'side_panel.notes_section.note.empty_note'
                                     )}

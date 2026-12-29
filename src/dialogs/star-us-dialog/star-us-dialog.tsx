@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect } from 'react';
+import { GITHUB_URL, ouvrirLien } from '@/lib/liens';
 import { useDialog } from '@/hooks/use-dialog';
 import {
     Dialog,
@@ -29,11 +30,7 @@ export const StarUsDialog: React.FC<StarUsDialogProps> = ({ dialog }) => {
 
     const handleConfirm = useCallback(() => {
         setGithubRepoOpened(true);
-        window.open(
-            'https://github.com/chartdb/chartdb',
-            '_blank',
-            'noopener,noreferrer'
-        );
+        ouvrirLien(GITHUB_URL);
     }, [setGithubRepoOpened]);
 
     return (

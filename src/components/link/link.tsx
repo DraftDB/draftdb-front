@@ -7,7 +7,7 @@ export const Link = React.forwardRef<
 >(({ className, children, rel, target, ...props }, ref) => (
     <a
         ref={ref}
-        className={cn('text-pink-600 hover:underline', className)}
+        className={cn('text-marque hover:underline', className)}
         target={target}
         // Un nouvel onglet ne doit pas pouvoir agir sur cette page
         // (window.opener) ni connaître son adresse.

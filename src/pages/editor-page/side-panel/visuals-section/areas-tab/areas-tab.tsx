@@ -65,7 +65,7 @@ export const AreasTab: React.FC<AreasTabProps> = () => {
                         ref={filterInputRef}
                         type="text"
                         placeholder={t('side_panel.areas_section.filter')}
-                        className="h-8 w-full focus-visible:ring-0"
+                        className="h-8 w-full"
                         value={filterText}
                         onChange={(e) => setFilterText(e.target.value)}
                     />

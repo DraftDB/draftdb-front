@@ -3,8 +3,10 @@ import React from 'react';
 
 import type { ToastActionElement, ToastProps } from '@/components/toast/toast';
 
-const TOAST_LIMIT = 1;
-const TOAST_REMOVE_DELAY = 1000000;
+const TOAST_LIMIT = 3;
+// Le temps de l'animation de sortie : une notification fermée ne doit pas
+// prendre la place d'une autre encore affichée.
+const TOAST_REMOVE_DELAY = 1000;
 
 type ToasterToast = ToastProps & {
     id: string;

@@ -98,7 +98,7 @@ export const SmartQueryInstructions: React.FC<SmartQueryInstructionsProps> = ({
                         }}
                     >
                         <div className="flex flex-1">
-                            <TabsList className="h-8 justify-start rounded-none rounded-t-sm ">
+                            <TabsList className="mb-2 h-8 justify-start">
                                 <TabsTrigger
                                     value="dbclient"
                                     className="h-6 w-20"

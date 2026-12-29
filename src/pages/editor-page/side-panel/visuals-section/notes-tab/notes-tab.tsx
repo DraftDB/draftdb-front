@@ -65,7 +65,7 @@ export const NotesTab: React.FC<NotesTabProps> = () => {
                         ref={filterInputRef}
                         type="text"
                         placeholder={t('side_panel.notes_section.filter')}
-                        className="h-8 w-full focus-visible:ring-0"
+                        className="h-8 w-full"
                         value={filterText}
                         onChange={(e) => setFilterText(e.target.value)}
                     />

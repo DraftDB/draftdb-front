@@ -1,5 +1,4 @@
 import React from 'react';
-import { randomColor } from '@/lib/colors';
 import {
     databaseSecondaryLogoMap,
     databaseTypeToLabelMap,
@@ -11,7 +10,6 @@ import {
 } from '@/components/tooltip/tooltip';
 import { useTheme } from '@/hooks/use-theme';
 import type { Template } from '../../../templates-data/templates-data';
-import { Badge } from '@/components/badge/badge';
 
 export interface TemplateCardProps {
     template: Template;
@@ -20,13 +18,12 @@ export interface TemplateCardProps {
 export const TemplateCard: React.FC<TemplateCardProps> = ({ template }) => {
     const { effectiveTheme } = useTheme();
     return (
-        <a href={`/templates/${template.slug}`}>
-            <div className="flex h-80 w-full cursor-pointer flex-col rounded-lg border-2 border-slate-500 bg-slate-50 shadow-sm transition duration-300 ease-in-out hover:scale-[102%] hover:border-pink-600 dark:border-slate-700 dark:bg-slate-950">
-                <div
-                    className="h-2 rounded-t-[6px]"
-                    style={{ backgroundColor: randomColor() }}
-                ></div>
-                <div className="overflow-hidden p-1">
+        <a
+            href={`/templates/${template.slug}`}
+            className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+            <div className="flex h-80 w-full cursor-pointer flex-col overflow-hidden rounded-2xl bg-card shadow-table ring-1 ring-border transition duration-200 ease-out group-hover:-translate-y-0.5 group-hover:shadow-flottant group-hover:ring-marque motion-reduce:group-hover:translate-y-0">
+                <div className="overflow-hidden bg-white p-1 dark:bg-slate-950">
                     <img
                         src={
                             effectiveTheme === 'dark'
@@ -37,9 +34,9 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({ template }) => {
                         className="size-full rounded object-fill"
                     />
                 </div>
-                <div className="mt-2 flex items-center justify-between px-2">
+                <div className="mt-3 flex items-center justify-between gap-2 px-4">
                     <div className="flex items-center gap-1">
-                        <h3 className="cursor-pointer text-base font-semibold">
+                        <h3 className="cursor-pointer text-lg font-semibold">
                             {template.name}
                         </h3>
                     </div>
@@ -66,19 +63,12 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({ template }) => {
                         </Tooltip>
                     </div>
                 </div>
-                <div className="flex p-2 text-sm">
+                <div className="flex px-4 py-1 text-left text-sm text-muted-foreground">
                     {template.shortDescription}
                 </div>
-                <div className="flex flex-wrap gap-1 p-2">
-                    {template.tags.map((tag) => (
-                        <Badge
-                            variant="outline"
-                            key={`${template.slug}_${tag}`}
-                        >
-                            {tag}
-                        </Badge>
-                    ))}
-                </div>
+                <p className="px-4 py-1 text-left text-sm font-medium text-marque">
+                    {template.tags.join(', ')}
+                </p>
             </div>
         </a>
     );

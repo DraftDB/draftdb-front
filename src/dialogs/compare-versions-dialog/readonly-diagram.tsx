@@ -62,7 +62,10 @@ export const ReadonlyDiagram: React.FC<ReadonlyDiagramProps> = ({
                                 la zone absolue remplit le cadre du parent
                                 (qui doit être `relative` avec une hauteur). */}
                             <div className="absolute inset-0">
-                                <Canvas initialTables={diagram.tables ?? []} />
+                                <Canvas
+                                    initialTables={diagram.tables ?? []}
+                                    miniMap={false}
+                                />
                             </div>
                         </CanvasProvider>
                     </ReactFlowProvider>

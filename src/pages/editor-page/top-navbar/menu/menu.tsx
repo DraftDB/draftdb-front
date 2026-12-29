@@ -23,6 +23,7 @@ import {
     keyboardShortcutsForOS,
 } from '@/context/keyboard-shortcuts-context/keyboard-shortcuts';
 import { useHistory } from '@/hooks/use-history';
+import { CHARTDB_URL, DOCS_URL, GITHUB_URL, ouvrirLien } from '@/lib/liens';
 import { useTranslation } from 'react-i18next';
 import { useLayout } from '@/hooks/use-layout';
 import { useTheme } from '@/hooks/use-theme';
@@ -129,18 +130,6 @@ export const Menu: React.FC<MenuProps> = () => {
         });
     }, [openExportImageDialog]);
 
-    const openChartDBDocs = useCallback(() => {
-        window.open('https://docs.chartdb.io', '_blank', 'noopener,noreferrer');
-    }, []);
-
-    const openJoinDiscord = useCallback(() => {
-        window.open(
-            'https://discord.gg/QeFwyWSKwC',
-            '_blank',
-            'noopener,noreferrer'
-        );
-    }, []);
-
     const exportSQL = useCallback(
         (databaseType: DatabaseType) => {
             if (databaseType === DatabaseType.GENERIC) {
@@ -179,7 +168,7 @@ export const Menu: React.FC<MenuProps> = () => {
     }, [showMiniMapOnCanvas, setShowMiniMapOnCanvas]);
 
     return (
-        <Menubar className="h-8 border-none py-2 shadow-none md:h-10 md:py-0">
+        <Menubar className="h-8 border-none bg-transparent px-0 py-2 shadow-none md:h-10 md:py-0">
             <MenubarMenu>
                 <MenubarTrigger>{t('menu.actions.actions')}</MenubarTrigger>
                 <MenubarContent>
@@ -493,11 +482,15 @@ export const Menu: React.FC<MenuProps> = () => {
             <MenubarMenu>
                 <MenubarTrigger>{t('menu.help.help')}</MenubarTrigger>
                 <MenubarContent>
-                    <MenubarItem onClick={openChartDBDocs}>
+                    <MenubarItem onClick={() => ouvrirLien(DOCS_URL)}>
                         {t('menu.help.docs_website')}
                     </MenubarItem>
-                    <MenubarItem onClick={openJoinDiscord}>
-                        {t('menu.help.join_discord')}
+                    <MenubarItem onClick={() => ouvrirLien(GITHUB_URL)}>
+                        GitHub
+                    </MenubarItem>
+                    <MenubarSeparator />
+                    <MenubarItem onClick={() => ouvrirLien(CHARTDB_URL)}>
+                        ChartDB (AGPL-3.0)
                     </MenubarItem>
                 </MenubarContent>
             </MenubarMenu>

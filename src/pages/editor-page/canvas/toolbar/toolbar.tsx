@@ -12,7 +12,7 @@ import {
 import { Separator } from '@/components/separator/separator';
 import { ToolbarButton } from './toolbar-button';
 import { useHistory } from '@/hooks/use-history';
-import { useOnViewportChange, useReactFlow } from '@xyflow/react';
+import { useOnViewportChange, useStore, useReactFlow } from '@xyflow/react';
 import {
     Tooltip,
     TooltipTrigger,
@@ -23,6 +23,7 @@ import { Button } from '@/components/button/button';
 import { keyboardShortcutsForOS } from '@/context/keyboard-shortcuts-context/keyboard-shortcuts';
 import { KeyboardShortcutAction } from '@/context/keyboard-shortcuts-context/keyboard-shortcuts';
 import { useCanvas } from '@/hooks/use-canvas';
+import { LARGEUR_BARRE, margesCadrage } from '../cadrage';
 import { cn } from '@/lib/utils';
 import { useDiagramFilter } from '@/context/diagram-filter-context/use-diagram-filter';
 import { useAlert } from '@/context/alert-context/alert-context';
@@ -41,6 +42,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
     const { setShowFilter, reorderTables } = useCanvas();
     const { hasActiveFilter } = useDiagramFilter();
     const { showAlert } = useAlert();
+    const serree = useStore(({ width }) => width < LARGEUR_BARRE);
 
     const toggleFilter = useCallback(() => {
         setShowFilter((prev) => !prev);
@@ -72,10 +74,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
     const showAll = useCallback(() => {
         fitView({
             duration: 500,
-            padding: 0.1,
+            padding: margesCadrage(readonly),
             maxZoom: 0.8,
         });
-    }, [fitView]);
+    }, [fitView, readonly]);
 
     const showReorderConfirmation = useCallback(() => {
         showAlert({
@@ -89,8 +91,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
 
     return (
         <div className="px-1">
-            <Card className="h-[44px] bg-secondary p-0 shadow-none">
-                <CardContent className="flex h-full flex-row items-center p-1">
+            <Card
+                className={cn('verre h-[52px] rounded-[18px] border-0 p-0', {
+                    '[&_[role=none]]:hidden [&_button]:px-1.5 [&_button]:w-8':
+                        serree,
+                })}
+            >
+                <CardContent className="flex h-full flex-row items-center p-1.5 sm:gap-0.5">
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span>
@@ -99,7 +106,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                                     className={cn(
                                         'transition-all duration-200',
                                         {
-                                            'bg-pink-500 text-white hover:bg-pink-600 hover:text-white':
+                                            'bg-marque text-marque-texte hover:bg-marque-vif hover:text-marque-texte':
                                                 hasActiveFilter,
                                         }
                                     )}
@@ -119,7 +126,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                             </span>
                         </TooltipContent>
                     </Tooltip>
-                    <Separator orientation="vertical" />
+                    <Separator
+                        orientation="vertical"
+                        className="mx-0.5 h-5 sm:mx-1"
+                    />
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span>
@@ -139,7 +149,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                             </span>
                         </TooltipContent>
                     </Tooltip>
-                    <Separator orientation="vertical" />
+                    <Separator
+                        orientation="vertical"
+                        className="mx-0.5 h-5 sm:mx-1"
+                    />
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span>
@@ -153,7 +166,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                     <Button
                         variant="ghost"
                         onClick={resetZoom}
-                        className="w-[60px] p-2 hover:bg-primary-foreground"
+                        className={cn(
+                            'w-12 p-1 tabular-nums',
+                            serree ? '!w-12' : 'sm:w-[60px] sm:p-2'
+                        )}
                     >
                         {zoom}
                     </Button>
@@ -167,9 +183,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                         </TooltipTrigger>
                         <TooltipContent>{t('toolbar.zoom_in')}</TooltipContent>
                     </Tooltip>
-                    <Separator orientation="vertical" />
                     {!readonly ? (
                         <>
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5 sm:mx-1"
+                            />
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <span>
@@ -184,53 +203,56 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
                                     {t('toolbar.reorder_diagram')}
                                 </TooltipContent>
                             </Tooltip>
-                            <Separator orientation="vertical" />
+                            <Separator
+                                orientation="vertical"
+                                className="mx-0.5 h-5 sm:mx-1"
+                            />
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span>
+                                        <ToolbarButton
+                                            onClick={undo}
+                                            disabled={!hasUndo}
+                                        >
+                                            <Undo />
+                                        </ToolbarButton>
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {t('toolbar.undo')}
+                                    <span className="ml-2 text-muted-foreground">
+                                        {
+                                            keyboardShortcutsForOS[
+                                                KeyboardShortcutAction.UNDO
+                                            ].keyCombinationLabel
+                                        }
+                                    </span>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span>
+                                        <ToolbarButton
+                                            onClick={redo}
+                                            disabled={!hasRedo}
+                                        >
+                                            <Redo />
+                                        </ToolbarButton>
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {t('toolbar.redo')}
+                                    <span className="ml-2 text-muted-foreground">
+                                        {
+                                            keyboardShortcutsForOS[
+                                                KeyboardShortcutAction.REDO
+                                            ].keyCombinationLabel
+                                        }
+                                    </span>
+                                </TooltipContent>
+                            </Tooltip>
                         </>
                     ) : null}
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span>
-                                <ToolbarButton
-                                    onClick={undo}
-                                    disabled={!hasUndo}
-                                >
-                                    <Undo />
-                                </ToolbarButton>
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {t('toolbar.undo')}
-                            <span className="ml-2 text-muted-foreground">
-                                {
-                                    keyboardShortcutsForOS[
-                                        KeyboardShortcutAction.UNDO
-                                    ].keyCombinationLabel
-                                }
-                            </span>
-                        </TooltipContent>
-                    </Tooltip>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span>
-                                <ToolbarButton
-                                    onClick={redo}
-                                    disabled={!hasRedo}
-                                >
-                                    <Redo />
-                                </ToolbarButton>
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            {t('toolbar.redo')}
-                            <span className="ml-2 text-muted-foreground">
-                                {
-                                    keyboardShortcutsForOS[
-                                        KeyboardShortcutAction.REDO
-                                    ].keyCombinationLabel
-                                }
-                            </span>
-                        </TooltipContent>
-                    </Tooltip>
                 </CardContent>
             </Card>
         </div>

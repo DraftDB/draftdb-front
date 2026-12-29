@@ -181,13 +181,13 @@ export const TablesSection: React.FC<TablesSectionProps> = () => {
             className="flex flex-1 flex-col overflow-hidden px-2"
             data-vaul-no-drag
         >
-            <div className="flex items-center justify-between gap-4 py-1">
+            <div className="flex items-center justify-between gap-2 pb-2 pt-3">
                 <div className="flex-1">
                     <Input
                         ref={filterInputRef}
                         type="text"
                         placeholder={t('side_panel.tables_section.filter')}
-                        className="h-8 w-full focus-visible:ring-0"
+                        className="h-8 w-full"
                         value={filterText}
                         onChange={(e) => setFilterText(e.target.value)}
                     />

@@ -29,7 +29,7 @@ export const ShowAllButton: React.FC<ShowAllButtonProps> = () => {
     return (
         <div
             className={cn(
-                'transition-all duration-300 ease-in-out',
+                'transition-[opacity,transform] duration-200 ease-out',
                 visible
                     ? 'translate-y-0 opacity-100'
                     : 'pointer-events-none translate-y-4 opacity-0'
@@ -45,9 +45,9 @@ export const ShowAllButton: React.FC<ShowAllButtonProps> = () => {
                 </Button>
             </div>
 
-            <div className="hidden items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 shadow-lg sm:flex">
-                <div className="flex size-6 items-center justify-center rounded-full bg-pink-600">
-                    <Info className="size-4 text-white" />
+            <div className="hidden items-center gap-2 rounded-2xl bg-slate-900 px-3 py-2 shadow-flottant sm:flex">
+                <div className="flex size-6 items-center justify-center rounded-full bg-marque">
+                    <Info className="size-4 text-marque-texte" />
                 </div>
                 <span className="text-sm text-white">
                     Your content is out of view
@@ -55,7 +55,7 @@ export const ShowAllButton: React.FC<ShowAllButtonProps> = () => {
                 <Button
                     onClick={showAll}
                     size="sm"
-                    className="ml-2 h-fit rounded-lg bg-slate-700 px-4 py-1.5 text-xs text-white hover:bg-slate-600 dark:hover:bg-slate-800"
+                    className="ml-2 h-fit rounded-lg bg-white/15 px-4 py-1.5 text-xs text-white hover:bg-white/25"
                 >
                     Show All
                 </Button>

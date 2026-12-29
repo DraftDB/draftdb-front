@@ -658,7 +658,7 @@ export const ImportDatabase: React.FC<ImportDatabaseProps> = ({
                             variant="secondary"
                             onClick={handleAutoFix}
                             disabled={isAutoFixing}
-                            className="bg-sky-600 text-white hover:bg-sky-700"
+                            className="bg-marque text-marque-texte hover:bg-marque-vif"
                         >
                             {isAutoFixing ? (
                                 <Spinner size="small" />

@@ -83,7 +83,7 @@ export const ProjetDetails: React.FC<ProjetDetailsProps> = ({
                                 {description}
                             </span>
                         ) : (
-                            <span className="italic text-muted-foreground">
+                            <span className="text-muted-foreground">
                                 {t('projet_details.no_description')}
                             </span>
                         )}

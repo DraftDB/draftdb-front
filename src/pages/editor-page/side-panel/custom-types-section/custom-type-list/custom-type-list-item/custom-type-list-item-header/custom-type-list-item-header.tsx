@@ -193,7 +193,7 @@ export const CustomTypeListItemHeader: React.FC<
                         value={customTypeName}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => setCustomTypeName(e.target.value)}
-                        className="h-7 w-full focus-visible:ring-0"
+                        className="h-7 w-full"
                     />
                 ) : !readonly ? (
                     <Tooltip>

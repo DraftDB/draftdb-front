@@ -29,16 +29,13 @@ export const TableListItem = React.forwardRef<
     return (
         <AccordionItem value={table.id} className="border-none" ref={ref}>
             <div
-                className="w-full rounded-md border-b"
+                className="w-full rounded-xl has-[[data-state=open]]:bg-muted/60"
                 ref={setNodeRef}
                 style={style}
                 {...attributes}
             >
                 <AccordionTrigger
-                    className="w-full rounded-md border-l-[6px] px-2 py-0 hover:bg-accent hover:no-underline data-[state=open]:rounded-b-none"
-                    style={{
-                        borderColor: table.color,
-                    }}
+                    className="w-full rounded-xl px-2 py-0 hover:bg-accent hover:no-underline data-[state=open]:rounded-b-none"
                     asChild
                 >
                     <TableListItemHeader table={table} />

@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useEffect, useState } from 'react';
+import { policePourExport } from './police-export';
 import type { ExportImageContext, ImageType } from './export-image-context';
 import { exportImageContext } from './export-image-context';
 import { toJpeg, toPng, toSvg } from 'html-to-image';
@@ -61,7 +62,7 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
     const getBackgroundColor = useCallback(
         (theme: EffectiveTheme, transparent: boolean): string => {
             if (transparent) return 'transparent';
-            return theme === 'light' ? '#ffffff' : '#141414';
+            return theme === 'light' ? '#eef3f2' : '#0a1714';
         },
         []
     );
@@ -88,6 +89,7 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
             }
 
             const imageCreateFn = imageCreatorMap[type];
+            const fontEmbedCSS = await policePourExport();
 
             setTimeout(async () => {
                 const viewportElement = window.document.querySelector(
@@ -120,9 +122,9 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
                 );
 
                 // Inline styles for marker elements before copying since skipFonts: true prevents CSS processing
-                const markerCircles = document.querySelectorAll(
-                    '.marker-definitions marker circle'
-                ) as NodeListOf<SVGCircleElement>;
+                const fondsMarqueurs = document.querySelectorAll(
+                    '.marker-definitions marker rect'
+                ) as NodeListOf<SVGRectElement>;
                 const markerTexts = document.querySelectorAll(
                     '.marker-definitions marker text'
                 ) as NodeListOf<SVGTextElement>;
@@ -133,15 +135,15 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
                     stroke: string;
                 }[] = [];
 
-                markerCircles.forEach((circle) => {
-                    const computedStyle = window.getComputedStyle(circle);
+                fondsMarqueurs.forEach((fond) => {
+                    const computedStyle = window.getComputedStyle(fond);
                     originalMarkerStyles.push({
-                        element: circle,
-                        fill: circle.style.fill,
-                        stroke: circle.style.stroke,
+                        element: fond,
+                        fill: fond.style.fill,
+                        stroke: fond.style.stroke,
                     });
-                    circle.style.fill = computedStyle.fill;
-                    circle.style.stroke = computedStyle.stroke;
+                    fond.style.fill = computedStyle.fill;
+                    fond.style.stroke = computedStyle.stroke;
                 });
 
                 markerTexts.forEach((text) => {
@@ -188,7 +190,7 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
                     dot.setAttribute('cy', String(viewport.zoom));
                     dot.setAttribute('r', String(dotSize));
                     const dotColor =
-                        effectiveTheme === 'light' ? '#92939C' : '#777777';
+                        effectiveTheme === 'light' ? '#b9cdc6' : '#29443d';
                     dot.setAttribute('fill', dotColor);
 
                     pattern.appendChild(dot);
@@ -261,6 +263,7 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
                             quality: 1,
                             pixelRatio: scale,
                             skipFonts: true,
+                            fontEmbedCSS,
                         });
                         downloadImage(dataUrl, type);
                         return;
@@ -284,6 +287,7 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
                             quality: 1,
                             pixelRatio: scale,
                             skipFonts: true,
+                            fontEmbedCSS,
                         }
                     );
 

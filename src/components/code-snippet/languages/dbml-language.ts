@@ -1,4 +1,6 @@
 import type { Monaco } from '@monaco-editor/react';
+import { DarkTheme } from '../themes/dark';
+import { LightTheme } from '../themes/light';
 import { dataTypes } from '@/lib/data/data-types/data-types';
 
 export const setupDBMLLanguage = (monaco: Monaco) => {
@@ -9,32 +11,32 @@ export const setupDBMLLanguage = (monaco: Monaco) => {
         base: 'vs-dark',
         inherit: true,
         rules: [
-            { token: 'comment', foreground: '6A9955' }, // Comments
-            { token: 'keyword', foreground: '569CD6' }, // Table, Ref keywords
-            { token: 'string', foreground: 'CE9178' }, // Strings
-            { token: 'annotation', foreground: '9CDCFE' }, // [annotations]
-            { token: 'delimiter', foreground: 'D4D4D4' }, // Braces {}
-            { token: 'operator', foreground: 'D4D4D4' }, // Operators
-            { token: 'type', foreground: '4EC9B0' }, // Data types
-            { token: 'identifier', foreground: '9CDCFE' }, // Field names
+            { token: 'comment', foreground: '93aaa3' }, // Comments
+            { token: 'keyword', foreground: '8fe3c6' }, // Table, Ref keywords
+            { token: 'string', foreground: 'efb9df' }, // Strings
+            { token: 'annotation', foreground: 'dff3ec' }, // [annotations]
+            { token: 'delimiter', foreground: 'a9c2ba' }, // Braces {}
+            { token: 'operator', foreground: 'a9c2ba' }, // Operators
+            { token: 'type', foreground: 'a5cdf6' }, // Data types
+            { token: 'identifier', foreground: 'dff3ec' }, // Field names
         ],
-        colors: {},
+        colors: DarkTheme.colors,
     });
 
     monaco.editor.defineTheme('dbml-light', {
         base: 'vs',
         inherit: true,
         rules: [
-            { token: 'comment', foreground: '008000' }, // Comments
-            { token: 'keyword', foreground: '0000FF' }, // Table, Ref keywords
-            { token: 'string', foreground: 'A31515' }, // Strings
-            { token: 'annotation', foreground: '001080' }, // [annotations]
-            { token: 'delimiter', foreground: '000000' }, // Braces {}
-            { token: 'operator', foreground: '000000' }, // Operators
-            { token: 'type', foreground: '267F99' }, // Data types
-            { token: 'identifier', foreground: '001080' }, // Field names
+            { token: 'comment', foreground: '48605a' }, // Comments
+            { token: 'keyword', foreground: '0b6655' }, // Table, Ref keywords
+            { token: 'string', foreground: '8a3f78' }, // Strings
+            { token: 'annotation', foreground: '28423c' }, // [annotations]
+            { token: 'delimiter', foreground: '48605a' }, // Braces {}
+            { token: 'operator', foreground: '48605a' }, // Operators
+            { token: 'type', foreground: '1d5fa6' }, // Data types
+            { token: 'identifier', foreground: '28423c' }, // Field names
         ],
-        colors: {},
+        colors: LightTheme.colors,
     });
 
     const dataTypesNames = dataTypes.map((dt) => dt.name);

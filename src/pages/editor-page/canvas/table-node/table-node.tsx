@@ -347,13 +347,13 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
         const tableClassName = useMemo(
             () =>
                 cn(
-                    'flex w-full flex-col border-2 bg-slate-50 dark:bg-slate-950 rounded-lg shadow-sm transition-transform duration-300',
+                    'flex w-full flex-col border-2 bg-card rounded-[14px] shadow-table transition-[transform,border-color] duration-300',
                     table.isView ? 'border-dashed' : '',
                     selected || isTarget || isPartOfCreatingRelationship
-                        ? 'border-pink-600'
-                        : 'border-slate-500 dark:border-slate-700',
+                        ? 'border-marque'
+                        : 'border-slate-300 dark:border-slate-700',
                     isOverlapping
-                        ? 'ring-2 ring-offset-slate-50 dark:ring-offset-slate-900 ring-blue-500 ring-offset-2'
+                        ? 'ring-2 ring-offset-papier ring-marque ring-offset-2'
                         : '',
                     !highlightOverlappingTables && isOverlapping
                         ? 'animate-scale'
@@ -362,10 +362,10 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                         ? 'animate-scale-2'
                         : '',
                     hasHighlightedCustomType
-                        ? 'ring-2 ring-offset-slate-50 dark:ring-offset-slate-900 ring-yellow-500 ring-offset-2 animate-scale'
+                        ? 'ring-2 ring-offset-papier ring-yellow-500 ring-offset-2 animate-scale'
                         : '',
                     highlightTable
-                        ? 'ring-2 ring-offset-slate-50 dark:ring-offset-slate-900 ring-blue-500 ring-offset-2 animate-scale-2'
+                        ? 'ring-2 ring-offset-papier ring-marque ring-offset-2 animate-scale-2'
                         : '',
                     isDiffTableChanged &&
                         !isSummaryOnly &&
@@ -503,11 +503,14 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                                     : 'none'
                         }
                     />
+                    {/* 44 px de haut : les liens s'accrochent aux colonnes
+                    d'après cette hauteur. */}
                     <div
-                        className="h-2 rounded-t-[6px]"
-                        style={{ backgroundColor: tableColor }}
-                    ></div>
-                    <div className="group flex h-9 items-center justify-between bg-slate-200 px-2 dark:bg-slate-900">
+                        className="entete-table group flex h-11 items-center justify-between rounded-t-xl px-2.5"
+                        style={
+                            { '--teinte': tableColor } as React.CSSProperties
+                        }
+                    >
                         <div className="flex min-w-0 flex-1 items-center gap-2">
                             {isDiffNewTable ? (
                                 <Tooltip>
@@ -544,9 +547,9 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                                     </TooltipContent>
                                 </Tooltip>
                             ) : table.isView ? (
-                                <View className="size-3.5 shrink-0 text-gray-600 dark:text-primary" />
+                                <View className="size-3.5 shrink-0 opacity-75" />
                             ) : (
-                                <Table2 className="size-3.5 shrink-0 text-gray-600 dark:text-primary" />
+                                <Table2 className="size-3.5 shrink-0 opacity-75" />
                             )}
 
                             {tableChangedName ? (
@@ -574,7 +577,7 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                                     {table.name}
                                 </Label>
                             ) : (
-                                <Label className="truncate px-2 py-0.5 text-sm font-bold">
+                                <Label className="truncate px-1 py-0.5 text-[15px] font-semibold">
                                     {table.name}
                                 </Label>
                             )}
@@ -583,7 +586,7 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                             {readonly ? null : (
                                 <Button
                                     variant="ghost"
-                                    className="size-6 p-0 text-slate-500 hover:bg-primary-foreground hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                                    className="size-6 p-0 text-current hover:bg-card/60 hover:text-current"
                                     onClick={openTableInEditor}
                                 >
                                     <CircleDotDashed className="size-4" />
@@ -591,7 +594,7 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                             )}
                             <Button
                                 variant="ghost"
-                                className="size-6 p-0 text-slate-500 hover:bg-primary-foreground hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                                className="size-6 p-0 text-current hover:bg-card/60 hover:text-current"
                                 onClick={
                                     table.width !== MAX_TABLE_SIZE
                                         ? expandTable
@@ -631,7 +634,7 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                         ? editModeInitialFieldCount
                         : fields.length) > TABLE_MINIMIZED_FIELDS && (
                         <div
-                            className="z-10 flex h-8 cursor-pointer items-center justify-center rounded-b-md border-t text-xs text-muted-foreground transition-colors duration-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            className="z-10 flex h-8 cursor-pointer items-center justify-center rounded-b-xl border-t text-xs font-medium text-muted-foreground transition-colors duration-200 hover:bg-accent"
                             onClick={toggleExpand}
                         >
                             {expanded ? (

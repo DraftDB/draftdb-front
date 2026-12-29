@@ -75,6 +75,11 @@ const resources = {
     hr,
 };
 
+// La langue de la page suit celle de l'interface (césures, lecteurs d'écran).
+i18n.on('languageChanged', (langue) => {
+    document.documentElement.lang = langue.replace('_', '-');
+});
+
 i18n.use(LanguageDetector)
     .use(initReactI18next)
     .init({

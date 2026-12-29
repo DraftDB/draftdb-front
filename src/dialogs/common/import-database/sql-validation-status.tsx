@@ -43,11 +43,11 @@ export const SQLValidationStatus: React.FC<SQLValidationStatusProps> = ({
         return (
             <>
                 <Separator className="mb-1 mt-2" />
-                <div className="rounded-md border border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950">
-                    <div className="space-y-3 p-3 pt-2 text-sky-700 dark:text-sky-300">
+                <div className="rounded-md border border-marque/25 bg-marque-clair">
+                    <div className="space-y-3 p-3 pt-2 text-marque">
                         <div className="flex items-start gap-2">
-                            <Spinner className="mt-0.5 size-4 shrink-0 text-sky-700 dark:text-sky-300" />
-                            <div className="flex-1 text-sm text-sky-700 dark:text-sky-300">
+                            <Spinner className="mt-0.5 size-4 shrink-0 text-marque" />
+                            <div className="flex-1 text-sm text-marque">
                                 Auto-fixing SQL syntax errors...
                             </div>
                         </div>
@@ -138,12 +138,12 @@ export const SQLValidationStatus: React.FC<SQLValidationStatusProps> = ({
             ) : null}
 
             {hasWarnings && !hasErrors ? (
-                <div className="rounded-md border border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950">
+                <div className="rounded-md border border-marque/25 bg-marque-clair">
                     <ScrollArea className="h-fit max-h-24">
-                        <div className="space-y-3 p-3 pt-2 text-sky-700 dark:text-sky-300">
+                        <div className="space-y-3 p-3 pt-2 text-marque">
                             <div className="flex items-start gap-2">
-                                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-sky-700 dark:text-sky-300" />
-                                <div className="flex-1 text-sm text-sky-700 dark:text-sky-300">
+                                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-marque" />
+                                <div className="flex-1 text-sm text-marque">
                                     <div className="mb-1 font-medium">
                                         Import Info:
                                     </div>

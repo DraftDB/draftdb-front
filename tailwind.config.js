@@ -1,5 +1,20 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
 
+// Gris de toute l'interface, teintés du même vert d'eau que le site vitrine.
+const neutre = {
+    50: '#f4f8f6',
+    100: '#e9f0ee',
+    200: '#dce6e3',
+    300: '#c3d5cf',
+    400: '#93aaa3',
+    500: '#647c75',
+    600: '#48605a',
+    700: '#2b433d',
+    800: '#1a2f2a',
+    900: '#11231f',
+    950: '#0a1714',
+};
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
     darkMode: ['class'],
@@ -15,9 +30,17 @@ module.exports = {
     	},
     	extend: {
     		fontFamily: {
-    			primary: [
-    				'Raleway',
+    			sans: [
+    				"'Hanken Grotesk Variable'",
                     ...defaultTheme.fontFamily.sans
+                ],
+    			primary: [
+    				"'Hanken Grotesk Variable'",
+                    ...defaultTheme.fontFamily.sans
+                ],
+    			mono: [
+    				"'Red Hat Mono Variable'",
+                    ...defaultTheme.fontFamily.mono
                 ]
     		},
     		colors: {
@@ -27,6 +50,15 @@ module.exports = {
     			background: 'hsl(var(--background))',
     			foreground: 'hsl(var(--foreground))',
     			subtitle: 'hsl(var(--subtitle))',
+    			papier: 'hsl(var(--papier))',
+    			marque: {
+    				DEFAULT: 'hsl(var(--marque) / <alpha-value>)',
+    				vif: 'hsl(var(--marque-vif) / <alpha-value>)',
+    				clair: 'hsl(var(--marque-clair) / <alpha-value>)',
+    				texte: 'hsl(var(--marque-texte) / <alpha-value>)'
+    			},
+    			slate: neutre,
+    			gray: neutre,
     			primary: {
     				DEFAULT: 'hsl(var(--primary))',
     				foreground: 'hsl(var(--primary-foreground))'
@@ -65,6 +97,10 @@ module.exports = {
     				border: 'hsl(var(--sidebar-border))',
     				ring: 'hsl(var(--sidebar-ring))'
     			}
+    		},
+    		boxShadow: {
+    			flottant: '0 1px 2px hsl(var(--ombre-teinte) / 0.1), 0 24px 60px -20px hsl(var(--ombre-teinte) / 0.42)',
+    			table: '0 10px 26px -14px hsl(var(--ombre-teinte) / 0.55)'
     		},
     		borderRadius: {
     			lg: 'var(--radius)',

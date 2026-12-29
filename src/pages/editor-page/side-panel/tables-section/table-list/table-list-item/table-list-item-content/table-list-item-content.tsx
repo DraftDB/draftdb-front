@@ -146,12 +146,7 @@ export const TableListItemContent: React.FC<TableListItemContentProps> = ({
     );
 
     return (
-        <div
-            className="flex flex-col gap-1 rounded-b-md border-l-[6px] px-1"
-            style={{
-                borderColor: color,
-            }}
-        >
+        <div className="flex flex-col gap-1 rounded-b-xl px-1">
             <Accordion
                 type="multiple"
                 className="w-full"
@@ -405,7 +400,7 @@ export const TableListItemContent: React.FC<TableListItemContentProps> = ({
                             placeholder={t(
                                 'side_panel.tables_section.table.no_comments'
                             )}
-                            className="w-full rounded-md bg-muted text-sm focus-visible:ring-0"
+                            className="w-full rounded-md bg-muted text-sm"
                             readOnly={readonly}
                         />
                     </AccordionContent>

@@ -95,13 +95,16 @@ export const LastSaved: React.FC<LastSavedProps> = () => {
             <TooltipTrigger>
                 <Badge
                     variant="secondary"
-                    className="flex gap-1.5 whitespace-nowrap"
+                    className="flex gap-1.5 whitespace-nowrap bg-transparent font-medium text-muted-foreground"
                 >
                     <Save size={16} />
-                    <TimeAgo
-                        datetime={currentDiagram.updatedAt}
-                        locale={language}
-                    />
+                    {/* Fenêtre étroite : l'icône seule, la date au survol. */}
+                    <span className="sr-only lg:not-sr-only">
+                        <TimeAgo
+                            datetime={currentDiagram.updatedAt}
+                            locale={language}
+                        />
+                    </span>
                 </Badge>
             </TooltipTrigger>
             <TooltipContent>
