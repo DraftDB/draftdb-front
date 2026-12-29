@@ -135,7 +135,7 @@ describe('InviteParticipantDialog', () => {
 
     it.each([
         [403, undefined, 'forbidden', false],
-        [404, 'UTILISATEUR_INCONNU', 'utilisateur_inconnu', true],
+        [422, 'UTILISATEUR_INCONNU', 'utilisateur_inconnu', true],
         [409, 'DEJA_PARTICIPANT', 'deja_participant', true],
         [0, undefined, 'network', false],
     ])(

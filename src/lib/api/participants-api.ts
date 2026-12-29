@@ -100,13 +100,15 @@ const getInvitationApiErrorKind = (error: unknown): InvitationApiErrorKind => {
         case 403:
             return 'forbidden';
         case 404:
-            // Sans ce code : projet introuvable, ou route absente du serveur.
-            return error.code === 'UTILISATEUR_INCONNU'
-                ? 'utilisateur_inconnu'
-                : 'not_found';
+            // Projet introuvable, ou route absente du serveur.
+            return 'not_found';
         case 409:
             return 'deja_participant';
         case 422:
+            // Un login inconnu est une donnée du corps refusée, pas un 404.
+            if (error.code === 'UTILISATEUR_INCONNU') {
+                return 'utilisateur_inconnu';
+            }
             return error.code === 'AUCUN_ROLE' ? 'aucun_role' : 'validation';
         default:
             return 'unknown';

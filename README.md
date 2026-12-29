@@ -213,7 +213,7 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 - La personne est ajoutée sans avoir à accepter : elle voit le projet à sa prochaine ouverture de « Mes projets ».
 - Après un ajout, la boîte reste ouverte et affiche la personne sous « Ajoutés depuis l'ouverture de cette fenêtre ». Cette liste n'est pas celle de toute l'équipe et se vide à chaque ouverture.
 - Seul le **responsable du projet** peut inviter. L'entrée du menu est visible pour tous, car l'éditeur ne connaît pas le rôle du compte : le serveur répond 403 aux autres, et la boîte l'explique.
-- Les erreurs s'affichent dans la boîte et la saisie est gardée. Login inconnu (404 `UTILISATEUR_INCONNU`) et personne déjà présente (409) apparaissent sous le login. Si le serveur ne répond pas, on peut réessayer sans risque de doublon.
+- Les erreurs s'affichent dans la boîte et la saisie est gardée. Login inconnu (422 `UTILISATEUR_INCONNU`) et personne déjà présente (409) apparaissent sous le login. Si le serveur ne répond pas, on peut réessayer sans risque de doublon.
 
 ### Ouvrir un projet (CU 1.6)
 

@@ -144,7 +144,7 @@ describe('inviterParticipant', () => {
 describe('describeInvitationApiError', () => {
     it.each([
         [403, { detail: 'Interdit' }, 'forbidden', 'general'],
-        [404, metier('UTILISATEUR_INCONNU'), 'utilisateur_inconnu', 'login'],
+        [422, metier('UTILISATEUR_INCONNU'), 'utilisateur_inconnu', 'login'],
         [404, { detail: 'Not Found' }, 'not_found', 'general'],
         [409, metier('DEJA_PARTICIPANT'), 'deja_participant', 'login'],
         [422, metier('AUCUN_ROLE'), 'aucun_role', 'roles'],
