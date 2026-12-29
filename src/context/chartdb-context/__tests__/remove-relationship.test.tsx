@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/env', () => ({
     API_URL: 'http://api.test',
-    USER_ID: '',
 }));
 vi.mock('@/lib/api/http-client', async (importOriginal) => ({
     ...(await importOriginal<typeof HttpClient>()),

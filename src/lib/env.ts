@@ -6,4 +6,3 @@ export const HIDE_CHARTDB_CLOUD: boolean =
     (window?.env?.HIDE_CHARTDB_CLOUD ??
         import.meta.env.VITE_HIDE_CHARTDB_CLOUD) === 'true';
 export const API_URL: string = import.meta.env.VITE_API_URL ?? '';
-export const USER_ID: string = import.meta.env.VITE_USER_ID ?? '';

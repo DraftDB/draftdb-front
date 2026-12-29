@@ -7,29 +7,25 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react';
-import type * as AuthApi from '@/lib/api/auth-api';
+import type * as AuthService from '@/lib/auth/auth-service';
 
-const mocks = vi.hoisted(() => ({ inscrire: vi.fn(), navigate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ creerCompte: vi.fn() }));
 
 vi.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => ({
+        t: (key: string) => key,
+        i18n: { language: 'fr' },
+    }),
 }));
-vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
-vi.mock('@/lib/api/auth-api', async (importOriginal) => ({
-    ...(await importOriginal<typeof AuthApi>()),
-    inscrire: mocks.inscrire,
+vi.mock('@/lib/auth/auth-service', async (importOriginal) => ({
+    ...(await importOriginal<typeof AuthService>()),
+    creerCompte: mocks.creerCompte,
 }));
 
 import { ApiError } from '@/lib/api/http-client';
-import { clearAuthSession, getAuthSession } from '@/lib/auth/auth-session';
 import { InscriptionForm } from '../inscription-form';
 
 const PASSWORD = 'motdepasse-12';
-const session = {
-    compte: { id: 'u1', login: 'alice' },
-    accessToken: 'jwt',
-    refreshToken: 'refresh',
-};
 
 const field = (key: string) =>
     screen.getByLabelText(`inscription_page.${key}_label`);
@@ -52,7 +48,6 @@ const fill = (
 describe('InscriptionForm', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        clearAuthSession();
     });
 
     it('affiche les trois champs, rien d’autre', () => {
@@ -72,7 +67,7 @@ describe('InscriptionForm', () => {
             'inscription_page.errors.confirmation_mot_de_passe.required',
         ]);
         expect(field('login')).toHaveAttribute('aria-invalid', 'true');
-        expect(mocks.inscrire).not.toHaveBeenCalled();
+        expect(mocks.creerCompte).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -88,7 +83,7 @@ describe('InscriptionForm', () => {
         fill(values);
         fireEvent.click(submitButton());
         expect(alerts()).toEqual([`inscription_page.errors.${key}`]);
-        expect(mocks.inscrire).not.toHaveBeenCalled();
+        expect(mocks.creerCompte).not.toHaveBeenCalled();
     });
 
     it('après un envoi, l’erreur disparaît dès la correction', () => {
@@ -99,14 +94,14 @@ describe('InscriptionForm', () => {
         expect(alerts()).toEqual([]);
     });
 
-    it('succès : transmet la saisie et ouvre la session', async () => {
-        mocks.inscrire.mockResolvedValue(session);
+    it('succès : transmet la saisie', async () => {
+        mocks.creerCompte.mockResolvedValue(undefined);
         render(<InscriptionForm />);
         fill();
         fireEvent.click(submitButton());
 
-        await waitFor(() => expect(getAuthSession()).toEqual(session));
-        expect(mocks.inscrire).toHaveBeenCalledWith({
+        await waitFor(() => expect(submitButton()).not.toBeDisabled());
+        expect(mocks.creerCompte).toHaveBeenCalledWith({
             login: 'alice',
             mot_de_passe: PASSWORD,
             confirmation_mot_de_passe: PASSWORD,
@@ -118,9 +113,9 @@ describe('InscriptionForm', () => {
         [0, undefined, 'api_errors.inscription.network'],
         [500, undefined, 'api_errors.inscription.unknown'],
     ])(
-        'erreur %i : message, saisie conservée, pas de session',
+        'erreur %i : message, saisie conservée',
         async (status, details, message) => {
-            mocks.inscrire.mockRejectedValue(
+            mocks.creerCompte.mockRejectedValue(
                 new ApiError({ status, message: 'x', details })
             );
             render(<InscriptionForm />);
@@ -130,14 +125,13 @@ describe('InscriptionForm', () => {
             expect(await screen.findByText(message)).toBeInTheDocument();
             expect(field('login')).toHaveValue('alice');
             expect(field('password')).toHaveValue(PASSWORD);
-            expect(getAuthSession()).toBeNull();
             expect(submitButton()).not.toBeDisabled();
         }
     );
 
     it('double soumission : un seul appel', async () => {
         let resolve: (v: unknown) => void = () => {};
-        mocks.inscrire.mockReturnValue(
+        mocks.creerCompte.mockReturnValue(
             new Promise((r) => {
                 resolve = r;
             })
@@ -148,22 +142,19 @@ describe('InscriptionForm', () => {
         fireEvent.submit(form);
         fireEvent.submit(form);
 
-        expect(mocks.inscrire).toHaveBeenCalledTimes(1);
+        expect(mocks.creerCompte).toHaveBeenCalledTimes(1);
         expect(
             screen.getByRole('button', { name: 'inscription_page.submitting' })
         ).toBeDisabled();
         await act(async () => {
-            resolve(session);
+            resolve(undefined);
         });
     });
 
-    it('retour à l’éditeur', () => {
+    it('saisie invalide : le curseur va sur le premier champ en erreur', () => {
         render(<InscriptionForm />);
-        fireEvent.click(
-            screen.getByRole('button', {
-                name: 'inscription_page.back_to_editor',
-            })
-        );
-        expect(mocks.navigate).toHaveBeenCalledWith('/');
+        fill({ password: 'court' });
+        fireEvent.click(submitButton());
+        expect(field('password')).toHaveFocus();
     });
 });

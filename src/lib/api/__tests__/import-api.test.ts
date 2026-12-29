@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const env = vi.hoisted(() => ({
     API_URL: 'http://api.test/',
-    USER_ID: '42',
 }));
 
 vi.mock('@/lib/env', () => env);
 
+import { JETON, sessionDeTest } from '@/test/session';
+import { setAuthSession } from '@/lib/auth/auth-session';
 import type { Diagram } from '@/lib/domain/diagram';
 import type { DBTable } from '@/lib/domain/db-table';
 import type { DBIndex } from '@/lib/domain/db-index';
@@ -217,7 +218,7 @@ describe('postImport', () => {
 
     beforeEach(() => {
         env.API_URL = 'http://api.test/';
-        env.USER_ID = '42';
+        setAuthSession(sessionDeTest());
         fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
     });
@@ -235,7 +236,7 @@ describe('postImport', () => {
         );
     });
 
-    it('POST avec X-User-Id et le corps confirme_remplacement / fichier / rapport', async () => {
+    it('POST avec le jeton et le corps confirme_remplacement / fichier / rapport', async () => {
         fetchMock.mockResolvedValue(jsonResponse({}, 201));
         const request = { ...makeRequest(), confirme_remplacement: true };
 
@@ -243,8 +244,8 @@ describe('postImport', () => {
 
         const init = fetchMock.mock.calls[0][1] as RequestInit;
         expect(init.method).toBe('POST');
-        expect((init.headers as Record<string, string>)['X-User-Id']).toBe(
-            '42'
+        expect((init.headers as Record<string, string>).Authorization).toBe(
+            `Bearer ${JETON}`
         );
         const body = JSON.parse(init.body as string);
         expect(body.confirme_remplacement).toBe(true);

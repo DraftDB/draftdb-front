@@ -83,7 +83,6 @@ jobs:
           push: true
           build-args: |
             VITE_API_URL=/
-            VITE_DISABLE_ANALYTICS=true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

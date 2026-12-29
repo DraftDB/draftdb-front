@@ -1,3 +1,7 @@
+import {
+    SessionIndisponibleError,
+    executerAvecSession,
+} from '@/lib/auth/auth-service';
 import { isForbiddenCodePoint } from '@/lib/domain/version-rules';
 
 /**
@@ -7,16 +11,15 @@ import { isForbiddenCodePoint } from '@/lib/domain/version-rules';
  * Mesures de sécurité (voir aussi les tests) :
  * - l'identifiant de projet (et de version) doit être un UUID, puis il est
  *   encodé dans l'URL ;
- * - l'adresse de l'API doit rester sur la même origine (l'en-tête
- *   `X-User-Id` n'est jamais envoyé à un autre site) ;
- * - l'identité lue dans le navigateur doit être un UUID, sinon rien n'est envoyé ;
+ * - l'adresse de l'API doit rester sur la même origine (le JWT d'accès n'est
+ *   jamais envoyé à un autre site) ;
+ * - sans session ouverte, rien n'est envoyé ;
  * - ni cookies, ni redirections, ni cache ; pas de référent ;
- * - délai maximal, annulation possible, aucune relance automatique ;
+ * - délai maximal, annulation possible ; une seule relance, et seulement après
+ *   un 401 (le serveur n'a alors rien fait) et un nouveau jeton ;
  * - la réponse est limitée en taille ;
  * - les messages du serveur sont nettoyés avant affichage.
  */
-
-export const USER_ID_STORAGE_KEY = 'draftdb_user_id';
 
 const UUID_PATTERN =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -70,8 +73,6 @@ export interface VersionRequestOptions {
     /** Pour les tests. */
     fetchImpl?: typeof fetch;
     baseUrl?: string;
-    envUserId?: string;
-    storage?: Pick<Storage, 'getItem'> | null;
     currentOrigin?: string;
 }
 
@@ -83,9 +84,9 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function readEnv(name: 'VITE_API_URL' | 'VITE_USER_ID'): string {
+function readApiUrl(): string {
     const env = import.meta.env as Record<string, unknown> | undefined;
-    const value = env?.[name];
+    const value = env?.['VITE_API_URL'];
     return typeof value === 'string' ? value : '';
 }
 
@@ -110,7 +111,7 @@ function cleanPath(path: string): string {
 
 /**
  * Normalise `VITE_API_URL` en chemin relatif ('' pour '/'). Une adresse
- * absolue n'est acceptée que sur l'origine de la page : sinon l'identité de
+ * absolue n'est acceptée que sur l'origine de la page : sinon le jeton de
  * l'utilisateur partirait vers un autre site.
  */
 export function resolveApiBase(
@@ -146,44 +147,6 @@ export function resolveApiBase(
         throw new VersionApiError('config');
     }
     return cleanPath(url.pathname);
-}
-
-function readStoredUserId(
-    storage: Pick<Storage, 'getItem'> | null | undefined
-): string | null {
-    try {
-        return storage?.getItem(USER_ID_STORAGE_KEY) ?? null;
-    } catch {
-        // Stockage inaccessible (navigation privée, politique du navigateur).
-        return null;
-    }
-}
-
-function defaultStorage(): Pick<Storage, 'getItem'> | null {
-    try {
-        return globalThis.localStorage ?? null;
-    } catch {
-        return null;
-    }
-}
-
-/**
- * Identité provisoire (en attendant l'authentification) : la valeur du
- * navigateur passe avant `VITE_USER_ID`. Elle doit être un UUID : une valeur
- * modifiée à la main ne doit jamais devenir un en-tête.
- */
-export function resolveUserId(
-    envUserId: string | undefined,
-    storage: Pick<Storage, 'getItem'> | null | undefined
-): string {
-    const stored = readStoredUserId(storage);
-    if (isUuid(stored)) {
-        return stored;
-    }
-    if (isUuid(envUserId)) {
-        return envUserId;
-    }
-    throw new VersionApiError('unauthorized');
 }
 
 /** Rend un message du serveur sûr à afficher : texte brut, court, sans contrôle. */
@@ -352,15 +315,9 @@ export async function requestVersionApi(
         throw new VersionApiError('config');
     }
     const base = resolveApiBase(
-        options.baseUrl ?? readEnv('VITE_API_URL'),
+        options.baseUrl ?? readApiUrl(),
         options.currentOrigin ?? globalThis.location?.origin
     );
-    const userId = resolveUserId(
-        options.envUserId ?? readEnv('VITE_USER_ID'),
-        options.storage === undefined ? defaultStorage() : options.storage
-    );
-    const doFetch = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
-    const uncertain = request.method === 'POST';
     const versionPart =
         request.versionId === undefined
             ? ''
@@ -377,9 +334,33 @@ export async function requestVersionApi(
             ? projectUrl
             : `${projectUrl}/versions${versionPart}`;
 
+    // 2. Envoi au nom du compte connecté, relancé une fois après un 401.
+    try {
+        return await executerAvecSession((jeton) =>
+            sendOnce(request, options, url, jeton)
+        );
+    } catch (error) {
+        if (error instanceof SessionIndisponibleError) {
+            // Rien n'a été fait par le serveur : le résultat n'est pas incertain.
+            throw new VersionApiError(
+                error.cas === 'injoignable' ? 'network' : 'unauthorized'
+            );
+        }
+        throw error;
+    }
+}
+
+async function sendOnce(
+    request: VersionRequest,
+    options: VersionRequestOptions,
+    url: string,
+    jeton: string
+): Promise<string> {
+    const doFetch = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+    const uncertain = request.method === 'POST';
     const headers: Record<string, string> = {
         Accept: 'application/json',
-        'X-User-Id': userId,
+        Authorization: `Bearer ${jeton}`,
     };
     if (request.body !== undefined) {
         headers['Content-Type'] = 'application/json';
@@ -394,7 +375,6 @@ export async function requestVersionApi(
         if (link.signal.aborted) {
             throw new VersionApiError('aborted');
         }
-        // 2. Un seul envoi : jamais de relance automatique.
         const init: RequestInit = {
             method: request.method,
             headers,
@@ -409,7 +389,7 @@ export async function requestVersionApi(
         }
         const response = await doFetch(url, init);
 
-        // 3. Réponse du serveur.
+        // Réponse du serveur.
         const status = response.status;
         if (status === request.expectedStatus) {
             if (!isJson(response)) {

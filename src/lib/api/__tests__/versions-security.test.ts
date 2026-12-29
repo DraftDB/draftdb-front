@@ -71,8 +71,11 @@ describe('garde-fous de sécurité des CU 3.1, 3.2 et 3.3', () => {
 
     it("l'en-tête d'identité n'est construit que dans le transport commun", () => {
         for (const file of FILES.filter((name) => name !== VERSION_HTTP)) {
-            expect(readSource(file).includes('X-User-Id')).toBe(false);
+            expect(
+                /Authorization|Bearer|accessToken/.test(readSource(file))
+            ).toBe(false);
         }
+        expect(readSource(VERSION_HTTP)).toContain("credentials: 'omit'");
     });
 
     it("le visualiseur d'une version reste isolé du schéma courant (CU 3.2)", () => {

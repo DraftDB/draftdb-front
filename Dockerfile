@@ -1,10 +1,9 @@
 FROM node:24-alpine AS builder
 
-# Mode API : "/" active le mode API (appels en même origine ; c'est le reverse
-# proxy placé devant qui transmet /api/ au back). Vide : mode local.
+# Mode API : "/" active le mode API (appels en même origine ; nginx transmet
+# /api/ au back, dont l'adresse est donnée au démarrage par BACK_URL,
+# http://api:8000 par défaut). Vide : mode local.
 ARG VITE_API_URL
-# PROVISOIRE (en attendant l'authentification) : UUID envoyé dans X-User-Id.
-ARG VITE_USER_ID
 ARG VITE_HIDE_CHARTDB_CLOUD
 
 WORKDIR /usr/src/app
@@ -20,7 +19,6 @@ RUN npm ci
 COPY . .
 
 RUN echo "VITE_API_URL=${VITE_API_URL}" > .env && \
-    echo "VITE_USER_ID=${VITE_USER_ID}" >> .env && \
     echo "VITE_HIDE_CHARTDB_CLOUD=${VITE_HIDE_CHARTDB_CLOUD}" >> .env
 
 RUN npm run build

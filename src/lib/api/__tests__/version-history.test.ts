@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setAuthSession } from '@/lib/auth/auth-session';
+import { JETON, sessionDeTest } from '@/test/session';
 import {
     fetchCurrentDiagram,
     fetchVersion,
@@ -13,7 +15,6 @@ import type { VersionRequestOptions } from '../version-http';
 const PROJECT_ID = '00000000-0000-0000-0000-0000000000a1';
 const VERSION_ID = '00000000-0000-0000-0000-0000000000b2';
 const OTHER_VERSION_ID = '00000000-0000-0000-0000-0000000000b3';
-const USER_ID = '00000000-0000-0000-0000-000000000001';
 
 const NAMED = {
     id_version: VERSION_ID,
@@ -54,8 +55,6 @@ function options(
 ): VersionRequestOptions {
     return {
         baseUrl: '/',
-        envUserId: USER_ID,
-        storage: null,
         currentOrigin: 'http://localhost:5173',
         fetchImpl,
         ...extra,
@@ -73,6 +72,19 @@ async function failure(promise: Promise<unknown>): Promise<VersionApiError> {
     }
     throw new Error('La promesse aurait dû être rejetée.');
 }
+
+beforeEach(() => {
+    setAuthSession(sessionDeTest());
+    // Rafraîchissement demandé après un 401 : refusé par le serveur.
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => json({ detail: 'x' }, 401))
+    );
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
 
 describe('listVersions', () => {
     it('envoie un GET sans corps ni Content-Type, avec les protections communes', async () => {
@@ -95,7 +107,7 @@ describe('listVersions', () => {
         expect(init.cache).toBe('no-store');
         expect(init.referrerPolicy).toBe('no-referrer');
         const headers = init.headers as Record<string, string>;
-        expect(headers['X-User-Id']).toBe(USER_ID);
+        expect(headers['Authorization']).toBe(`Bearer ${JETON}`);
         expect(headers['Content-Type']).toBeUndefined();
 
         expect(versions.length).toBe(2);
@@ -159,6 +171,8 @@ describe('listVersions', () => {
             [404, 'unavailable'],
         ];
         for (const [status, kind] of expected) {
+            // Un 401 ferme la session.
+            setAuthSession(sessionDeTest());
             const fetchImpl = vi.fn(async () => json({ detail: 'x' }, status));
             const error = await failure(
                 listVersions(
@@ -463,6 +477,8 @@ describe('fetchCurrentDiagram (CU 3.3)', () => {
             [403, 'forbidden'],
             [404, 'unavailable'],
         ] as const) {
+            // Un 401 ferme la session.
+            setAuthSession(sessionDeTest());
             const fetchImpl = vi.fn(async () => json({ detail: 'x' }, status));
             const error = await failure(
                 fetchCurrentDiagram(

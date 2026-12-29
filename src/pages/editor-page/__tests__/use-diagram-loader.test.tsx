@@ -7,7 +7,6 @@ const ID = '3f2b8c1e-9a4d-4e7b-8c2a-1d5e6f7a8b9c';
 
 const mockEnv = vi.hoisted(() => ({
     API_URL: 'http://api.test',
-    USER_ID: 'user-1',
 }));
 vi.mock('@/lib/env', () => mockEnv);
 
@@ -65,6 +64,8 @@ vi.mock('@/hooks/use-projet-conflict-prompt', () => ({
     useProjetConflictPrompt: () => mocks.confirmOverwrite,
 }));
 
+import { getAuthState, setAuthSession } from '@/lib/auth/auth-session';
+import { sessionDeTest } from '@/test/session';
 import { DatabaseType } from '@/lib/domain/database-type';
 import type { Diagram } from '@/lib/domain/diagram';
 import { useDiagramLoader } from '../use-diagram-loader';
@@ -107,10 +108,10 @@ const Probe: React.FC = () => {
     );
 };
 
-const renderAt = (path: string) =>
+const renderAt = (path: string, state?: unknown) =>
     render(
         <React.StrictMode>
-            <MemoryRouter initialEntries={[path]}>
+            <MemoryRouter initialEntries={[{ pathname: path, state }]}>
                 <Routes>
                     <Route path="/" element={<Probe />} />
                     <Route path="/diagrams/:diagramId" element={<Probe />} />
@@ -129,6 +130,7 @@ describe('useDiagramLoader', () => {
         mockEnv.API_URL = 'http://api.test';
         mocks.config.defaultDiagramId = '';
         localStorage.clear();
+        setAuthSession(sessionDeTest());
         mocks.getDiagram.mockResolvedValue(undefined);
         mocks.replaceDiagram.mockResolvedValue(undefined);
         mocks.loadDiagram.mockResolvedValue(localDiagram);
@@ -177,7 +179,6 @@ describe('useDiagramLoader', () => {
     });
 
     it.each([
-        [401, 'title_unauthenticated'],
         [403, 'title_forbidden'],
         [404, 'title_not_found'],
     ])(
@@ -209,6 +210,43 @@ describe('useDiagramLoader', () => {
             expect(mocks.loadDiagram).not.toHaveBeenCalled();
         }
     );
+
+    it('401 : session vidée, page et dernier projet conservés pour le retour', async () => {
+        mocks.config.defaultDiagramId = ID;
+        mocks.getDiagram.mockResolvedValue(localDiagram);
+        fetchMock.mockImplementation(async () => json({ detail: 'non' }, 401));
+
+        renderAt(`/diagrams/${ID}`);
+
+        await waitFor(() =>
+            expect(getAuthState()).toEqual({
+                statut: 'deconnecte',
+                motif: 'expiree',
+            })
+        );
+        await waitFor(() => expect(loader.hideLoader).toHaveBeenCalled());
+        // La garde des routes mène à la connexion, avec cette page en retour.
+        expect(screen.getByTestId('path').textContent).toBe(`/diagrams/${ID}`);
+        expect(mocks.toast).not.toHaveBeenCalled();
+        expect(mocks.updateConfig).not.toHaveBeenCalled();
+        // Le projet n'est pas ouvert depuis la copie locale.
+        expect(mocks.replaceDiagram).not.toHaveBeenCalled();
+        expect(mocks.loadDiagram).not.toHaveBeenCalled();
+        expect(screen.getByTestId('diagram').textContent).toBe('');
+    });
+
+    it('« Nouveau projet » : boîte de création, même avec un dernier projet mémorisé', async () => {
+        mocks.config.defaultDiagramId = ID;
+
+        renderAt('/', { nouveauProjet: true });
+
+        await waitFor(() =>
+            expect(mocks.openCreateDiagramDialog).toHaveBeenCalledTimes(1)
+        );
+        expect(screen.getByTestId('path').textContent).toBe('/');
+        expect(mocks.openOpenDiagramDialog).not.toHaveBeenCalled();
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
 
     it('erreur réseau avec copie locale : ouvre la copie et prévient', async () => {
         mocks.getDiagram.mockResolvedValue(localDiagram);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { simulerConnexion } from './helpers';
 
 // Ces tests n'ont pas besoin du back : les appels /api sont interceptés.
 // La même route est testée contre le vrai back dans `full-stack.spec.ts`.
@@ -14,6 +15,10 @@ const projet = {
 };
 
 test.describe('Création d’un projet (API simulée)', () => {
+    test.beforeEach(async ({ page }) => {
+        await simulerConnexion(page);
+    });
+
     test('le dialogue « Nouveau projet » s’ouvre au premier chargement', async ({
         page,
     }) => {

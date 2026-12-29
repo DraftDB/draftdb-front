@@ -62,7 +62,6 @@ vi.mock('@/components/dialog/dialog', () => ({
 import type * as ProjetsApi from '@/lib/api/projets-api';
 import { ApiError } from '@/lib/api/http-client';
 import { CreateProjetForm } from '../create-projet-form';
-import { clearAuthSession, setAuthSession } from '@/lib/auth/auth-session';
 
 const ID = '3f2b8c1e-0000-4000-8000-000000000001';
 const projet = {
@@ -220,27 +219,19 @@ describe('CreateProjetForm', () => {
         await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
     });
 
-    it('« Créer un compte » ferme la boîte et ouvre /inscription', () => {
-        renderForm();
+    it('sans diagramme ouvert : « Mes projets » ferme la boîte et y mène', () => {
+        render(<CreateProjetForm hasExistingDiagram={false} />);
         fireEvent.click(
-            screen.getByRole('button', { name: 'inscription_page.link' })
+            screen.getByRole('button', { name: 'compte_menu.projets' })
         );
         expect(mocks.closeCreateDiagramDialog).toHaveBeenCalled();
-        expect(mocks.navigate).toHaveBeenCalledWith('/inscription');
+        expect(mocks.navigate).toHaveBeenCalledWith('/projets');
         expect(mocks.creerProjet).not.toHaveBeenCalled();
     });
 
-    it('connecté : le lien « Créer un compte » est masqué', () => {
-        setAuthSession({
-            compte: { id: 'u1', login: 'alice' },
-            accessToken: 'jwt',
-            refreshToken: 'refresh',
-        });
+    it('ne propose pas de créer un compte : il en faut un pour être ici', () => {
         renderForm();
-        expect(
-            screen.queryByRole('button', { name: 'inscription_page.link' })
-        ).toBeNull();
-        clearAuthSession();
+        expect(screen.queryByText(/inscription/)).toBeNull();
     });
 
     it('deux projets de même nom : deux appels, deux ids distincts', async () => {

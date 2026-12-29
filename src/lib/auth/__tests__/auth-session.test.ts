@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     clearAuthSession,
+    getAuthGeneration,
     getAuthSession,
+    getAuthState,
+    resetAuthSession,
     setAuthSession,
     subscribeAuthSession,
 } from '../auth-session';
@@ -9,22 +12,31 @@ import {
 const session = {
     compte: { id: 'u1', login: 'alice' },
     accessToken: 'jeton-secret',
-    refreshToken: 'refresh',
+    expiresAt: Date.UTC(2030, 0, 1),
 };
 
 describe('auth-session', () => {
     beforeEach(() => {
-        clearAuthSession();
+        resetAuthSession();
         localStorage.clear();
         sessionStorage.clear();
     });
 
-    it('garde puis efface la session', () => {
+    it('au chargement, l’état est inconnu, pas déconnecté', () => {
+        expect(getAuthState()).toEqual({ statut: 'inconnu' });
         expect(getAuthSession()).toBeNull();
+    });
+
+    it('garde puis efface la session', () => {
         setAuthSession(session);
         expect(getAuthSession()).toBe(session);
-        clearAuthSession();
+        expect(getAuthState().statut).toBe('connecte');
+        clearAuthSession('expiree');
         expect(getAuthSession()).toBeNull();
+        expect(getAuthState()).toEqual({
+            statut: 'deconnecte',
+            motif: 'expiree',
+        });
     });
 
     it('prévient les abonnés, jusqu’à leur désabonnement', () => {
@@ -34,6 +46,14 @@ describe('auth-session', () => {
         unsubscribe();
         clearAuthSession();
         expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('change de génération à chaque connexion et déconnexion', () => {
+        const start = getAuthGeneration();
+        setAuthSession(session);
+        const connected = getAuthGeneration();
+        clearAuthSession();
+        expect(new Set([start, connected, getAuthGeneration()]).size).toBe(3);
     });
 
     it('n’écrit rien dans le stockage du navigateur', () => {

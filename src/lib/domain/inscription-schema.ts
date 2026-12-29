@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { getFieldErrors } from './field-errors';
+import type { FieldErrors } from './field-errors';
 
 /**
  * Règles de saisie du formulaire « Créer un compte » (CU 0.1, RG-01 et RG-02).
@@ -35,19 +37,8 @@ export type InscriptionFormValues = z.infer<typeof inscriptionSchema>;
 
 export type InscriptionField = keyof InscriptionFormValues;
 
-export type InscriptionFieldErrors = Partial<Record<InscriptionField, string>>;
+export type InscriptionFieldErrors = FieldErrors<InscriptionFormValues>;
 
-/** Première erreur de chaque champ ; objet vide si la saisie est valide. */
 export const getInscriptionErrors = (
     values: InscriptionFormValues
-): InscriptionFieldErrors => {
-    const result = inscriptionSchema.safeParse(values);
-    const errors: InscriptionFieldErrors = {};
-    if (!result.success) {
-        for (const issue of result.error.issues) {
-            const field = issue.path[0] as InscriptionField;
-            errors[field] ??= issue.message;
-        }
-    }
-    return errors;
-};
+): InscriptionFieldErrors => getFieldErrors(inscriptionSchema, values);

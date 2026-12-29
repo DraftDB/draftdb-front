@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv = vi.hoisted(() => ({
     API_URL: '',
-    USER_ID: '',
 }));
 
 vi.mock('@/lib/env', () => mockEnv);
 
+import { JETON, sessionDeTest } from '@/test/session';
+import { setAuthSession } from '@/lib/auth/auth-session';
 import { ApiError } from '../http-client';
 import {
     MAX_DESCRIPTION_PROJET_LENGTH,
@@ -105,7 +106,7 @@ describe('creerProjet', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test';
-        mockEnv.USER_ID = 'user-1';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -115,7 +116,7 @@ describe('creerProjet', () => {
         vi.unstubAllGlobals();
     });
 
-    it('envoie un POST sur /api/projets avec X-User-Id et le corps (201)', async () => {
+    it('envoie un POST sur /api/projets avec le jeton et le corps (201)', async () => {
         fetchMock.mockResolvedValue(jsonResponse(projet, 201));
 
         const result = await creerProjet({
@@ -126,22 +127,13 @@ describe('creerProjet', () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('http://api.test/api/projets');
         expect(init.method).toBe('POST');
-        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         expect(init.headers['Content-Type']).toBe('application/json');
         expect(JSON.parse(init.body)).toEqual({
             nom: 'Boutique',
             description: 'Ventes',
         });
         expect(result).toEqual(projet);
-    });
-
-    it('utilise l’identifiant du localStorage en priorité', async () => {
-        localStorage.setItem('draftdb_user_id', 'user-ls');
-        fetchMock.mockResolvedValue(jsonResponse(projet, 201));
-
-        await creerProjet({ nom: 'Boutique' });
-
-        expect(fetchMock.mock.calls[0][1].headers['X-User-Id']).toBe('user-ls');
     });
 
     it('rejette avec une ApiError 401', async () => {

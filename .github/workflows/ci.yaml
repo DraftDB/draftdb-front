@@ -97,6 +97,10 @@ jobs:
       POSTGRES_HOST: localhost
       POSTGRES_PORT: 5433
       PGPASSWORD: draftdb
+      # Valeurs de test, sans valeur de secret : le back refuse de démarrer sans JWT_SECRET (32 caractères
+      # au moins), et les tests passent par HTTP.
+      JWT_SECRET: secret-de-test-pour-la-ci-jamais-en-production
+      COOKIE_SECURE: "false"
 
     steps:
       - name: Checkout du front

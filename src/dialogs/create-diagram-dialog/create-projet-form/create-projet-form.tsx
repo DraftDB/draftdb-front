@@ -15,7 +15,6 @@ import { Label } from '@/components/label/label';
 import { Textarea } from '@/components/textarea/textarea';
 import { Loader2 } from 'lucide-react';
 import { toast } from '@/components/toast/use-toast';
-import { useAuth } from '@/hooks/use-auth';
 import { useConfig } from '@/hooks/use-config';
 import { useDialog } from '@/hooks/use-dialog';
 import { useStorage } from '@/hooks/use-storage';
@@ -51,7 +50,6 @@ export const CreateProjetForm: React.FC<CreateProjetFormProps> = ({
     const { addDiagram } = useStorage();
     const { updateConfig } = useConfig();
     const { closeCreateDiagramDialog } = useDialog();
-    const { isAuthenticated } = useAuth();
 
     const [nom, setNom] = useState('');
     const [description, setDescription] = useState('');
@@ -237,20 +235,6 @@ export const CreateProjetForm: React.FC<CreateProjetFormProps> = ({
                             </p>
                         ) : null}
                     </div>
-                    {isAuthenticated ? null : (
-                        <Button
-                            type="button"
-                            variant="link"
-                            className="h-auto justify-self-start p-0"
-                            disabled={isSubmitting}
-                            onClick={() => {
-                                closeCreateDiagramDialog();
-                                navigate('/inscription');
-                            }}
-                        >
-                            {t('inscription_page.link')}
-                        </Button>
-                    )}
                 </div>
             </DialogInternalContent>
             <DialogFooter className="mt-4 flex gap-2 sm:justify-between">
@@ -265,7 +249,18 @@ export const CreateProjetForm: React.FC<CreateProjetFormProps> = ({
                         </Button>
                     </DialogClose>
                 ) : (
-                    <span />
+                    // Aucun diagramme derrière la boîte : seule sortie possible.
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={isSubmitting}
+                        onClick={() => {
+                            closeCreateDiagramDialog();
+                            navigate('/projets');
+                        }}
+                    >
+                        {t('compte_menu.projets')}
+                    </Button>
                 )}
                 <Button type="submit" disabled={isSubmitting}>
                     {isSubmitting ? (

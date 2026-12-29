@@ -1,3 +1,34 @@
+# Fichier inclus dans le bloc http de nginx. Les ${...} sont remplacés par entrypoint.sh.
+
+# WebSocket : « Connection: upgrade » seulement si le navigateur le demande.
+map $http_upgrade $connexion_amont {
+    default upgrade;
+    ''      '';
+}
+
+# Derrière un terminateur TLS, nginx reçoit du HTTP : on garde le protocole annoncé par ce dernier.
+map $http_x_forwarded_proto $protocole_client {
+    default   $scheme;
+    ~*^https  https;
+}
+
+# Les réponses de l'API ne sont jamais mises en cache. Une valeur vide n'ajoute pas l'en-tête.
+map $request_uri $cache_api {
+    default  '';
+    ~^/api/  'no-store';
+}
+
+# Limitation de débit sur la connexion et l'inscription : une clé vide n'est pas comptée.
+# 1 requête par seconde et par adresse, avec une réserve de 30 : un atelier de 10 personnes derrière la même
+# adresse passe, une attaque par force brute non. Derrière un terminateur TLS, tous les utilisateurs
+# partagent son adresse, donc la même réserve.
+map $uri $cle_authentification {
+    default                '';
+    /api/auth/connexion    $binary_remote_addr;
+    /api/auth/inscription  $binary_remote_addr;
+}
+limit_req_zone $cle_authentification zone=authentification:1m rate=1r/s;
+
 server {
     # Port non privilégié : nginx tourne sans les droits root (voir Dockerfile).
     listen       8080;
@@ -6,11 +37,13 @@ server {
     # Ne pas annoncer la version de nginx.
     server_tokens off;
 
-    # En-têtes de sécurité, envoyés sur toutes les réponses (y compris les erreurs).
+    # En-têtes de sécurité, envoyés sur toutes les réponses (y compris les erreurs et /api/).
+    # Pas de add_header dans une location : elle n'hériterait plus de ceux-ci.
     # - CSP : scripts uniquement depuis l'origine (aucun script en ligne) ; les
     #   styles en ligne restent autorisés (Monaco, React Flow, Radix en injectent) ;
     #   les seules ressources externes sont Google Fonts et le bouton GitHub de
-    #   l'en-tête (ghbtns.com).
+    #   l'en-tête (ghbtns.com). connect-src 'self' couvre aussi les WebSocket (ws, wss)
+    #   de la même origine.
     # - frame-ancestors / X-Frame-Options : l'application ne peut pas être
     #   intégrée dans une autre page (clickjacking).
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; frame-src https://ghbtns.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
@@ -20,11 +53,79 @@ server {
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
     # HSTS n'a d'effet qu'en HTTPS ; il est ignoré par le navigateur en HTTP.
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Cache-Control $cache_api always;
+
+    # Transmission de /api/ au back. L'adresse passe par une variable : nginx la résout à chaque requête
+    # (réponse DNS gardée 10 s) et non au démarrage. Il démarre donc même si le back n'existe pas encore,
+    # et le retrouve s'il change d'adresse.
+    resolver ${RESOLVEURS} valid=10s;
+    set $back ${BACK_URL};
+
+    # Hérités par toutes les location /api/ (tant qu'elles n'ont pas de proxy_set_header).
+    # Set-Cookie, dont le Path du cookie, est transmis tel quel.
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $protocole_client;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connexion_amont;
+    proxy_hide_header Cache-Control; # remplacé par no-store ci-dessus
+    proxy_connect_timeout 5s;
 
     location / {
         root   /usr/share/nginx/html;
         index  index.html index.htm;
         try_files  $uri $uri/ /index.html;
+    }
+
+    location /api/ {
+        limit_req zone=authentification burst=30 nodelay;
+        limit_req_status 429;
+        client_max_body_size 10m;
+        error_page 413 @api_trop_volumineux;
+        error_page 429 @api_trop_de_requetes;
+        error_page 502 =503 @api_indisponible;
+        error_page 504 @api_trop_lente;
+        proxy_pass $back;
+    }
+
+    # Import d'un dump : le back accepte un fichier de 50 Mo (import_taille_max_octets) ; le diagramme JSON
+    # qui en est tiré peut être plus lourd que lui.
+    location ~ ^/api/projets/[^/]+/import$ {
+        client_max_body_size 100m;
+        proxy_read_timeout 300s;
+        error_page 413 @api_trop_volumineux;
+        error_page 502 =503 @api_indisponible;
+        error_page 504 @api_trop_lente;
+        proxy_pass $back;
+    }
+
+    # Canal temps réel (WebSocket) : une connexion silencieuse n'est pas coupée au bout de 60 s.
+    location ~ ^/api/projets/[^/]+/temps-reel$ {
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+        error_page 502 =503 @api_indisponible;
+        proxy_pass $back;
+    }
+
+    # Erreurs produites par nginx lui-même, au format du back ({"detail": ...}).
+    # Celles du back ne passent pas ici.
+    location @api_trop_volumineux {
+        default_type application/json;
+        return 413 '{"detail": "Requête trop volumineuse."}';
+    }
+    location @api_trop_de_requetes {
+        default_type application/json;
+        return 429 '{"detail": {"code": "TROP_DE_REQUETES", "message": "Trop de tentatives. Réessayez dans quelques secondes."}}';
+    }
+    location @api_indisponible {
+        default_type application/json;
+        return 503 '{"detail": "Le serveur est momentanément indisponible."}';
+    }
+    location @api_trop_lente {
+        default_type application/json;
+        return 504 '{"detail": "Le serveur ne répond pas."}';
     }
 
     location /config.js {

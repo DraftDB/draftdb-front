@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv = vi.hoisted(() => ({
     API_URL: '',
-    USER_ID: '',
 }));
 
 vi.mock('@/lib/env', () => mockEnv);
 
+import { JETON, sessionDeTest } from '@/test/session';
+import { setAuthSession } from '@/lib/auth/auth-session';
 import { DatabaseType } from '@/lib/domain/database-type';
 import type { DBTable } from '@/lib/domain/db-table';
 import { ApiError } from '../http-client';
@@ -122,7 +123,7 @@ describe('ouvrirProjet', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test';
-        mockEnv.USER_ID = 'user-1';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -132,7 +133,7 @@ describe('ouvrirProjet', () => {
         vi.unstubAllGlobals();
     });
 
-    it('envoie un GET sans corps sur /api/projets/{id} avec X-User-Id', async () => {
+    it('envoie un GET sans corps sur /api/projets/{id} avec le jeton', async () => {
         fetchMock.mockResolvedValue(jsonResponse(makeResponse()));
         const controller = new AbortController();
 
@@ -146,19 +147,10 @@ describe('ouvrirProjet', () => {
         expect(url).toBe(`http://api.test/api/projets/${PROJET_ID}`);
         expect(init.method).toBe('GET');
         expect(init.body).toBeUndefined();
-        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         expect(init.headers['Content-Type']).toBeUndefined();
         expect(init.signal).toBe(controller.signal);
         expect(response.numero_sequence).toBe(7);
-    });
-
-    it('préfère l’identifiant de localStorage à VITE_USER_ID', async () => {
-        localStorage.setItem('draftdb_user_id', 'user-ls');
-        fetchMock.mockResolvedValue(jsonResponse(makeResponse()));
-
-        await ouvrirProjet(PROJET_ID);
-
-        expect(fetchMock.mock.calls[0][1].headers['X-User-Id']).toBe('user-ls');
     });
 
     it.each([

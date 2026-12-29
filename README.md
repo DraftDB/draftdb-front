@@ -40,6 +40,10 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 
 | Fonctionnalité | Accès dans l'interface | Appel au back |
 | --- | --- | --- |
+| **Créer un compte** (CU 0.1) | Page `/inscription` | `POST /api/auth/inscription` |
+| **Se connecter, se déconnecter** (CU 0.2) | Page `/connexion`, menu du compte | `POST /api/auth/connexion`, `rafraichir` et `deconnexion` |
+| **Changer son mot de passe** (CU 0.3) | Menu du compte → « Mon compte » (`/compte`) | `PUT /api/auth/mot-de-passe` |
+| **Lister ses projets** | Menu du compte → « Mes projets » (`/projets`) | `GET /api/projets` |
 | **Créer un projet** (CU 1.1) | « Nouveau » (barre latérale), « Nouveau... » (menu Actions) | `POST /api/projets` |
 | **Ouvrir un projet** (CU 1.6) | URL `/diagrams/<id_projet>`, « Ouvrir », dernier projet ouvert | `GET /api/projets/{id}` |
 | **Ajouter une table ou une vue** (CU 2.1) | Barre latérale, clic droit sur le canevas | `POST /api/projets/{id}/tables` |
@@ -63,6 +67,7 @@ Le mode dépend de la variable `VITE_API_URL`, lue au moment du build (ou du lan
 | --- | --- | --- |
 | Condition | `VITE_API_URL` vide ou absente | `VITE_API_URL` renseignée (`/` suffit) |
 | Stockage | Navigateur uniquement (IndexedDB) | Back DraftDB, plus une copie dans le navigateur |
+| Compte | Aucun, aucun écran de compte | Obligatoire : sans connexion, l'application mène à `/connexion` |
 | Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout, modification et suppression de table, création et suppression de relation, vérification de cohérence, import de dump et versions passent par le serveur |
 
 ## Installer les outils (une seule fois)
@@ -152,7 +157,7 @@ L'application est disponible sur `http://localhost:5173`. Sans fichier d'environ
    npm run dev                  # les requêtes /api sont transmises au back par le proxy Vite
    ```
 
-Le back doit répondre sur `http://localhost:8000` (valeur par défaut de `API_PROXY_TARGET`). L'identité utilisée est celle de `VITE_USER_ID` : par défaut, le concepteur des données de test.
+Le back doit répondre sur `http://localhost:8000` (valeur par défaut de `API_PROXY_TARGET`). L'application s'ouvre sur la page de connexion : créer un compte, ou utiliser un compte de développement des données de test (`responsable`, `relecteur` ou `etranger`, voir le README du back).
 
 ## Configuration
 
@@ -164,9 +169,6 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 | --- | --- | --- |
 | `VITE_API_URL` | Active le mode API. Garder `/` : les appels passent par le proxy (même origine), car le back n'active pas CORS. | `/` |
 | `API_PROXY_TARGET` | Cible du proxy Vite pour `/api` (`npm run dev` et `npm run preview`). Non exposée au navigateur. | `http://localhost:8000` |
-| `VITE_USER_ID` | **Provisoire**, en attendant l'authentification. UUID envoyé dans l'en-tête `X-User-Id`. Il doit exister dans la table `utilisateur` du back, sinon le back renvoie 401. | `00000000-0000-0000-0000-000000000001` (concepteur du seed) |
-
-L'identité peut être changée sans rebuild en définissant `localStorage['draftdb_user_id']` dans le navigateur. Cette valeur passe avant `VITE_USER_ID`. Le relecteur du seed a l'UUID `00000000-0000-0000-0000-000000000002`.
 
 ### Options héritées de ChartDB
 
@@ -182,20 +184,31 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 - Après la réponse du serveur, l'éditeur s'ouvre sur `/diagrams/<id_projet>` avec un schéma vide. **L'UUID du projet sert d'identifiant au diagramme.**
 - Si l'appel échoue (réseau, 401, 422…), rien n'est créé en local et un message d'erreur s'affiche.
 
-### Créer un compte (CU 0.1)
+### Créer un compte, se connecter (CU 0.1 et 0.2)
 
-- En mode API, ouvrir l'application sur `/` mène à la page `/inscription`. « Retour à l'éditeur » permet d'en sortir.
-- En mode API, le formulaire « Nouveau projet » propose **Créer un compte**, qui ouvre la page `/inscription` : **login** (obligatoire, 50 caractères max), **mot de passe** (12 à 128 caractères) et confirmation. La confirmation reste dans le navigateur.
-- L'envoi se fait par `POST /api/auth/inscription` avec `{ login, mot_de_passe }`, sans identification. Réponse attendue : `201 { utilisateur: { id_utilisateur, login }, jeton_acces, jeton_acces_expire_le, refresh_token, refresh_token_expire_le }` (voir `src/lib/api/auth-api.ts`).
-- Après la création, la page `/projets` affiche une liste vide. Le JWT et le refresh token restent en mémoire : ils sont perdus au rechargement de la page. Le refresh token n'est pas encore utilisé.
-- **Le JWT ne sert pas encore aux autres appels** : ils utilisent toujours `X-User-Id`, jusqu'à la connexion (CU 0.2). Un projet créé après l'inscription appartient donc à l'identité provisoire.
+- Toutes les pages demandent un compte, sauf `/connexion` et `/inscription`. Sans connexion, l'application mène à `/connexion?retour=<page demandée>`, et y revient ensuite. Seul un chemin de l'application est accepté comme retour (`src/lib/auth/retour.ts`) ; sinon, on arrive sur « Mes projets ».
+- `/inscription` : **login** (obligatoire, 50 caractères max), **mot de passe** (12 à 128 caractères) et confirmation, qui reste dans le navigateur. Le compte créé est aussitôt connecté.
+- Après plusieurs échecs, le serveur bloque le compte pour un temps : la page affiche l'heure de fin. « Trop de tentatives » sans heure vient de nginx, qui limite le débit : le compte n'est pas bloqué, il suffit d'attendre quelques secondes.
+- **Où sont les jetons.** Le jeton d'accès (JWT, courte durée) reste en mémoire : il n'est jamais écrit dans le navigateur ni dans une URL. Le refresh token est dans un cookie `HttpOnly`, que le JavaScript ne peut pas lire et que le navigateur n'envoie qu'à `/api/auth`. C'est grâce à lui que l'on reste connecté après un rechargement.
+- **Rafraîchissement.** Quand le serveur refuse le jeton d'accès (401), le front en demande un nouveau puis relance la requête, une seule fois. Un seul rafraîchissement part à la fois, tous onglets compris. S'il est refusé, retour à la connexion. Si le serveur est injoignable (réseau, 502, 503, 504), l'utilisateur **reste connecté** ; au chargement, un écran propose « Réessayer ».
+- **Déconnexion** : elle vaut pour tous les onglets. Si le serveur ne répond pas, la session est quand même vidée ici, mais la page de connexion prévient que la connexion reste ouverte côté serveur et propose de réessayer.
+- **Copies locales.** Quand un autre compte que le dernier se connecte, les copies des projets du serveur (id UUID) sont supprimées du navigateur, **avec les modifications restées seulement locales** (positions, couleurs…). Les diagrammes locaux sont gardés. Seul l'identifiant du dernier compte est stocké (`localStorage['draftdb_dernier_compte']`).
+
+### Changer son mot de passe (CU 0.3)
+
+- « Mon compte » demande le mot de passe actuel, le nouveau et sa confirmation. Le nouveau doit être différent de l'actuel.
+- Après le changement, on reste connecté ici ; les autres connexions du compte sont fermées par le serveur.
+
+### Mes projets
+
+- `/projets` liste les projets où le compte est responsable, concepteur ou relecteur, du plus récent au plus ancien. Un clic ouvre le projet ; « Nouveau projet » ouvre la boîte de création.
 
 ### Ouvrir un projet (CU 1.6)
 
 - Quand l'éditeur ouvre un diagramme dont l'id est un UUID, il charge le projet depuis le serveur avec `GET /api/projets/{id_projet}`. Cet appel ne fait que lire. C'est le cas en arrivant sur `/diagrams/<id_projet>`, en ouvrant un diagramme depuis « Ouvrir », ou au lancement, quand le dernier projet ouvert est rechargé. Un id qui n'est pas un UUID s'ouvre depuis la copie locale, comme dans ChartDB.
 - **Le serveur fait foi.** Sa version est écrite dans le navigateur (IndexedDB) d'un seul coup, puis affichée. Les ids et l'ordre des colonnes sont conservés.
 - Si la copie locale est identique à la version du serveur, la mise à jour est silencieuse. Si elle diffère (tables, colonnes, index, relations ; les positions et couleurs ne comptent pas), une boîte propose d'**utiliser la version du serveur** ou de **garder la version locale**. Garder la version locale n'écrit rien.
-- En cas de 401, 403 ou 404, le projet n'est pas ouvert, même s'il existe une copie locale : un message s'affiche et l'application revient à l'accueil.
+- En cas de 403 ou 404, le projet n'est pas ouvert, même s'il existe une copie locale : un message s'affiche et l'application revient à l'accueil. Si la session est finie (401), l'application mène à la connexion, puis revient au projet.
 - Si le serveur est injoignable, la copie locale s'ouvre quand il y en a une, avec un avertissement. Sinon, l'application revient à l'accueil.
 - Le dernier `numero_sequence` reçu est conservé dans `localStorage['draftdb_numero_sequence:<id_projet>']`.
 - La description du projet reçue du serveur est gardée dans `localStorage['draftdb_projet_description:<id_projet>']`, car le diagramme de ChartDB n'a pas de champ description. Son début s'affiche à côté du nom du projet (en entier au survol). Le bouton **« Détails du projet »** de la barre du haut ouvre un panneau : nom, description, type de base, dates de création et de dernière modification, nombre de tables et de relations, identifiant.
@@ -252,7 +265,7 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 ### Versions : points communs (CU 3.1 à 3.3)
 
 - Les trois entrées du menu **Actions** (« Créer une version nommée… », « Consulter une version antérieure… », « Comparer deux versions… ») n'apparaissent qu'en mode API, pour un projet du serveur (id UUID).
-- Les requêtes de versions restent sur la même origine que la page, sans cookies ni redirections. L'identité (`localStorage['draftdb_user_id']`, sinon `VITE_USER_ID`) doit être un UUID : sinon rien n'est envoyé et la boîte affiche « Vous n'êtes pas identifié. ». Chaque requête est abandonnée après 15 secondes, sans relance automatique.
+- Les requêtes de versions restent sur la même origine que la page, sans cookies ni redirections. Elles portent le jeton d'accès (`Authorization: Bearer`) ; sans session, rien n'est envoyé. Chaque requête est abandonnée après 15 secondes. La seule relance automatique suit un rafraîchissement du jeton (401).
 - Les messages d'erreur sont affichés dans la boîte elle-même : 401, 403, 404 (version, projet ou route introuvable), 422 (avec le message du serveur), erreur du serveur, réseau, délai dépassé, réponse non valide.
 
 ### Créer une version nommée (CU 3.1)
@@ -282,7 +295,7 @@ L'identité peut être changée sans rebuild en définissant `localStorage['draf
 
 ### Erreurs
 
-Les erreurs du serveur s'affichent dans une notification (sauf pour les versions, dont les erreurs restent dans la boîte ouverte) : réseau injoignable, 401 (utilisateur inconnu), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide). Pour un 422, le message exact du back est affiché.
+Les erreurs du serveur s'affichent dans une notification (sauf pour les versions, dont les erreurs restent dans la boîte ouverte) : réseau injoignable, 401 (session expirée), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide). Pour un 422, le message exact du back est affiché.
 
 ## Scripts npm
 
@@ -308,7 +321,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-Les tests « full stack » (`full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`) créent des projets réels. Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -325,13 +338,16 @@ Sécurité de l'image :
 - nginx envoie les en-têtes `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` et `Strict-Transport-Security` (voir `default.conf.template`). La CSP n'autorise que les scripts de l'origine : tout nouveau domaine externe (polices, images, API) doit y être ajouté ;
 - `entrypoint.sh` refuse de démarrer si `HIDE_CHARTDB_CLOUD` contient un caractère qui permettrait de sortir de `/config.js` (`"`, `'`, `\`, `<`, `>`, `;`, `$`, `` ` ``, retour à la ligne).
 
-Le mode est choisi **au build**, par les arguments `VITE_API_URL`, `VITE_USER_ID` et `VITE_HIDE_CHARTDB_CLOUD` du `Dockerfile` (recopiés dans le `.env` du build). Sans argument, comme dans la commande ci-dessus, l'image démarre en **mode local**. Pour le mode API :
+Le mode est choisi **au build**, par les arguments `VITE_API_URL` et `VITE_HIDE_CHARTDB_CLOUD` du `Dockerfile` (recopiés dans le `.env` du build). Sans argument, comme dans la commande ci-dessus, l'image démarre en **mode local**. Pour le mode API :
 
 ```bash
 docker build --build-arg VITE_API_URL=/ -t draftdb-front .
+docker run -p 8080:8080 -e BACK_URL=http://api:8000 --network <réseau du back> draftdb-front
 ```
 
-> **Attention :** nginx ne transmet pas `/api` au back (`default.conf.template` n'a pas de `proxy_pass`), et la CSP n'autorise les appels que vers la même origine (`connect-src 'self'`). En mode API, il faut donc placer devant le conteneur un reverse proxy qui sert le front et transmet `/api/` au back, sur la même origine. L'image publiée par la CD (voir plus bas) est construite avec `VITE_API_URL=/` mais sans `VITE_USER_ID` : l'identité doit alors être définie dans le navigateur (`localStorage['draftdb_user_id']`), sinon le back répond 401.
+En mode API, nginx transmet `/api/` au back, dont l'adresse est donnée **au démarrage** par `BACK_URL` (`http://hôte` ou `http://hôte:port`, `http://api:8000` par défaut). Le nom doit être résolu par le DNS du conteneur : le mettre sur le même réseau Docker que le back. nginx limite aussi le débit de la connexion et de l'inscription.
+
+> **HTTPS :** par défaut, le back pose un cookie de connexion `Secure`. En production, il faut donc servir l'application en HTTPS (terminateur TLS devant le conteneur). Pour un essai en HTTP, régler `COOKIE_SECURE=false` sur le back.
 
 ## Intégration continue et livraison
 
@@ -350,14 +366,15 @@ Le job `e2e` joint au run le rapport Playwright et le journal du back (artefact 
 
 ```
 src/
-├── lib/api/          # Mode API : client HTTP commun, projets (dont la description), tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts)
+├── lib/auth/         # Session en mémoire, connexion, rafraîchissement, onglets, copies locales, page de retour
+├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts)
 ├── lib/coherence/    # Repérage des éléments signalés par la vérification de cohérence
 ├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage, règles des versions, différences entre deux schémas)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)
 ├── dialogs/          # Boîtes de dialogue (création de projet, nom de table, import de dump, création, consultation et comparaison de versions…)
 ├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence, useCreateVersion, useVersionHistory, useCompareVersions)
-├── pages/            # Pages routées, dont l'éditeur (editor-page)
+├── pages/            # Pages routées : éditeur (editor-page), connexion, inscription, projets, compte
 ├── components/       # Composants UI (shadcn/ui, Radix UI)
 └── i18n/locales/     # Traductions (en.ts est la référence, fr.ts est à jour)
 ```
@@ -376,7 +393,9 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 
 **Erreur `proxy error` / `ECONNREFUSED` sur `/api`, ou notification d'erreur réseau dans l'éditeur** : le back ne tourne pas sur le port 8000. Le lancer, ou changer `API_PROXY_TARGET` dans `.env.local` et relancer `npm run dev`.
 
-**Erreur 401 « Utilisateur inconnu »** : la base du back n'a pas les données de test, ou `VITE_USER_ID` n'est pas un UUID de la table `utilisateur`. Voir le README du back (`docker compose down -v` puis `docker compose up -d` repart d'une base propre, **en effaçant les données locales**).
+**La connexion réussit, mais un rechargement ramène à `/connexion`** : le navigateur a refusé le cookie. En HTTP, mettre `COOKIE_SECURE=false` dans la configuration du back (voir son README) et le relancer.
+
+**« Login ou mot de passe incorrect » avec un compte de test** : la base du back a été créée avant l'ajout de ces comptes. Voir le README du back (`docker compose down -v` puis `docker compose up -d` repart d'une base propre, **en effaçant les données locales**).
 
 **Le port 5173 est déjà utilisé** : un autre `npm run dev` tourne encore. L'arrêter (Ctrl+C dans son terminal) ; Playwright, lui, exige ce port exact.
 
@@ -388,11 +407,10 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 
 Cette première version n'expose qu'une partie des parcours prévus :
 
-- Il n'y a pas encore de liste des projets du serveur. La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour ouvrir un autre projet, il faut aller sur son URL `/diagrams/<id_projet>`.
+- La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour les autres projets du serveur, passer par « Mes projets ».
+- Un mot de passe oublié ne peut pas être réinitialisé depuis l'application.
 - En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, position et couleur des tables, index, modification d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index, modification d'une relation…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.
 - La vérification de cohérence (CU 2.5) attend une route que le back ne propose pas encore.
-- L'identité est provisoire (`VITE_USER_ID` ou `localStorage['draftdb_user_id']`, envoyée dans l'en-tête `X-User-Id`), en attendant l'authentification.
-- L'image Docker n'a pas de proxy vers le back : en mode API, il faut un reverse proxy devant elle (voir [Docker](#docker)).
 
 ## Contribuer
 

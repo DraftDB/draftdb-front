@@ -11,8 +11,7 @@ pnpm-debug.log*
 
 # Ignore local environment files
 .env
-.env.local
-.env.*.local
+.env.*
 
 # Ignore Dockerfile and Docker Compose files
 Dockerfile
@@ -41,5 +40,8 @@ spec/
 *.lock
 *.tmp
 
-# Ignore coverage output
+# Ignore coverage and Playwright output
 coverage
+stats
+playwright-report
+test-results

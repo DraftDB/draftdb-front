@@ -1,17 +1,58 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-// Utilisateurs du seed du back (db/02_seed.sql)
-export const RESPONSABLE = '00000000-0000-0000-0000-000000000001';
-export const RELECTEUR = '00000000-0000-0000-0000-000000000002';
-export const ETRANGER = '00000000-0000-0000-0000-000000000003';
+export interface Compte {
+    login: string;
+    mot_de_passe: string;
+}
+
+// Comptes de développement du seed du back (db/02_seed.sql).
+export const RESPONSABLE: Compte = {
+    login: 'responsable',
+    mot_de_passe: 'responsable-dev',
+};
+export const RELECTEUR: Compte = {
+    login: 'relecteur',
+    mot_de_passe: 'relecteur-dev-1',
+};
+export const ETRANGER: Compte = {
+    login: 'etranger',
+    mot_de_passe: 'etranger-dev-12',
+};
 export const PROJET_SEED = '00000000-0000-0000-0000-0000000000a1';
 
-/** Remplace l'identification provisoire (en-tête X-User-Id) avant le chargement de l'app. */
-export const sIdentifier = async (page: Page, userId: string) => {
-    await page.addInitScript((id) => {
-        localStorage.setItem('draftdb_user_id', id);
-    }, userId);
+/**
+ * Connecte la page au vrai back, sans passer par le formulaire : la réponse pose
+ * le cookie de connexion dans le contexte du navigateur, et l'application s'en
+ * sert à son chargement. À appeler avant `page.goto`.
+ */
+export const sIdentifier = async (page: Page, compte: Compte) => {
+    const reponse = await page.request.post('/api/auth/connexion', {
+        data: compte,
+    });
+    expect(reponse.status()).toBe(200);
+};
+
+/** Corps « Connexion » du contrat d'API, pour les tests qui simulent le back. */
+export const connexionSimulee = (
+    login = 'alice',
+    id_utilisateur = '00000000-0000-4000-8000-00000000000a'
+) => ({
+    utilisateur: { id_utilisateur, login },
+    jeton_acces: `jeton.de.${login}`,
+    jeton_acces_expire_le: new Date(Date.now() + 5 * 60_000).toISOString(),
+});
+
+/** API simulée : compte déjà connecté, sans aucun projet. */
+export const simulerConnexion = async (page: Page) => {
+    await page.route('**/api/auth/rafraichir', (route) =>
+        route.fulfill({ json: connexionSimulee() })
+    );
+    await page.route('**/api/projets', (route) =>
+        route.request().method() === 'GET'
+            ? route.fulfill({ json: [] })
+            : route.fallback()
+    );
 };
 
 /** Crée un projet par le formulaire et attend l'éditeur. Renvoie l'identifiant du projet. */

@@ -6,6 +6,7 @@ import { DiagramName } from './diagram-name';
 import { LastSaved } from './last-saved';
 import { LanguageNav } from './language-nav/language-nav';
 import { Menu } from './menu/menu';
+import { CompteMenu } from '@/components/compte-menu/compte-menu';
 
 export interface TopNavbarProps {}
 
@@ -50,6 +51,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = () => {
                 <LastSaved />
                 {renderStars()}
                 <LanguageNav />
+                <CompteMenu />
             </div>
         </nav>
     );

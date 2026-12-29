@@ -15,29 +15,21 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const mockEnv = vi.hoisted(() => ({
     API_URL: '/',
-    USER_ID: 'user-provisoire',
 }));
 vi.mock('@/lib/env', () => mockEnv);
 
 import { i18n } from '@/i18n/i18n';
+import { AuthGuard, PublicGuard } from '@/components/auth-guard/auth-guard';
 import { clearAuthSession, getAuthSession } from '@/lib/auth/auth-session';
+import { reponseConnexion } from '@/test/session';
 import { ProjetsPage } from '@/pages/projets-page/projets-page';
 import { InscriptionPage } from '../inscription-page';
 
 const PASSWORD = 'motdepasse-12';
 const jsonResponse = (body: unknown, status: number) =>
     new Response(JSON.stringify(body), { status });
-const created = () =>
-    jsonResponse(
-        {
-            utilisateur: { id_utilisateur: 'u1', login: 'alice' },
-            jeton_acces: 'jwt-secret',
-            jeton_acces_expire_le: '2030-01-01T00:15:00Z',
-            refresh_token: 'refresh-secret',
-            refresh_token_expire_le: '2030-01-31T00:00:00Z',
-        },
-        201
-    );
+const created = () => jsonResponse(reponseConnexion('jwt-secret'), 201);
+const projets = () => jsonResponse([], 200);
 
 const fetchMock = vi.fn();
 
@@ -47,8 +39,15 @@ const renderApp = () =>
             <MemoryRouter initialEntries={['/inscription']}>
                 <Routes>
                     <Route path="/" element={<p>éditeur</p>} />
-                    <Route path="/inscription" element={<InscriptionPage />} />
-                    <Route path="/projets" element={<ProjetsPage />} />
+                    <Route element={<PublicGuard />}>
+                        <Route
+                            path="/inscription"
+                            element={<InscriptionPage />}
+                        />
+                    </Route>
+                    <Route element={<AuthGuard />}>
+                        <Route path="/projets" element={<ProjetsPage />} />
+                    </Route>
                 </Routes>
             </MemoryRouter>
         </HelmetProvider>
@@ -88,7 +87,9 @@ describe('inscription, de la saisie à la liste des projets', () => {
     });
 
     it('201 : connecté, redirigé vers une liste vide, rien de stocké', async () => {
-        fetchMock.mockResolvedValue(created());
+        fetchMock
+            .mockResolvedValueOnce(created())
+            .mockResolvedValueOnce(projets());
         renderApp();
         await submit();
 
@@ -99,18 +100,20 @@ describe('inscription, de la saisie à la liste des projets', () => {
         expect(getAuthSession()).toEqual({
             compte: { id: 'u1', login: 'alice' },
             accessToken: 'jwt-secret',
-            refreshToken: 'refresh-secret',
+            expiresAt: Date.UTC(2030, 0, 1),
         });
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(fetchMock.mock.calls.map(([route]) => route)).toEqual([
+            '/api/auth/inscription',
+            '/api/projets',
+        ]);
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('/api/auth/inscription');
         expect(JSON.parse(init.body)).toEqual({
             login: 'alice',
             mot_de_passe: PASSWORD,
         });
-        expect(init.headers).not.toHaveProperty('X-User-Id');
+        expect(init.headers).not.toHaveProperty('Authorization');
         expect(storageContent()).not.toContain('jwt-secret');
-        expect(storageContent()).not.toContain('refresh-secret');
         expect(document.cookie).not.toContain('secret');
         expect(storageContent()).not.toContain(PASSWORD);
     });
@@ -120,7 +123,8 @@ describe('inscription, de la saisie à la liste des projets', () => {
             .mockResolvedValueOnce(
                 jsonResponse({ detail: 'Ce login est déjà pris' }, 422)
             )
-            .mockResolvedValueOnce(created());
+            .mockResolvedValueOnce(created())
+            .mockResolvedValueOnce(projets());
         renderApp();
         await submit('bob');
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import { ETRANGER, PROJET_SEED, RESPONSABLE, sIdentifier } from './helpers';
 
 // Tests contre le VRAI back et la vraie base PostgreSQL (aucune simulation).
 // Prérequis, dans le dépôt draftdb-back :
@@ -10,18 +10,8 @@ import type { Page } from '@playwright/test';
 
 test.skip(!process.env.E2E_BACK, 'Back non démarré (définir E2E_BACK=1).');
 
-// Utilisateurs du seed du back (db/02_seed.sql)
-const RESPONSABLE = '00000000-0000-0000-0000-000000000001';
-const ETRANGER = '00000000-0000-0000-0000-000000000003';
-const PROJET_SEED = '00000000-0000-0000-0000-0000000000a1';
-
-const sIdentifier = (id: string) => (page: Page) =>
-    page.addInitScript((userId) => {
-        localStorage.setItem('draftdb_user_id', userId);
-    }, id);
-
 test('un responsable crée un projet sur le vrai back', async ({ page }) => {
-    await sIdentifier(RESPONSABLE)(page);
+    await sIdentifier(page, RESPONSABLE);
 
     await page.goto('/');
     await page
@@ -35,7 +25,7 @@ test('un responsable crée un projet sur le vrai back', async ({ page }) => {
 test('un non-participant ne peut pas ouvrir le projet du seed', async ({
     page,
 }) => {
-    await sIdentifier(ETRANGER)(page);
+    await sIdentifier(page, ETRANGER);
 
     await page.goto(`/diagrams/${PROJET_SEED}`);
 

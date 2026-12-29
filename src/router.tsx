@@ -4,9 +4,33 @@ import { createBrowserRouter } from 'react-router-dom';
 import type { TemplatePageLoaderData } from './pages/template-page/template-page';
 import type { TemplatesPageLoaderData } from './pages/templates-page/templates-page';
 import { getTemplatesAndAllTags } from './templates-data/template-utils';
-import { ouvrirSurInscription } from './lib/accueil-inscription';
+import { AuthGuard, PublicGuard } from './components/auth-guard/auth-guard';
 
-const routes: RouteObject[] = [
+/** Seules pages accessibles sans compte (mode API). */
+const publicRoutes: RouteObject[] = [
+    {
+        path: 'connexion',
+        async lazy() {
+            const { ConnexionPage } =
+                await import('./pages/connexion-page/connexion-page');
+            return {
+                element: <ConnexionPage />,
+            };
+        },
+    },
+    {
+        path: 'inscription',
+        async lazy() {
+            const { InscriptionPage } =
+                await import('./pages/inscription-page/inscription-page');
+            return {
+                element: <InscriptionPage />,
+            };
+        },
+    },
+];
+
+const protectedRoutes: RouteObject[] = [
     ...['', 'diagrams/:diagramId'].map((path) => ({
         path,
         async lazy() {
@@ -131,22 +155,22 @@ const routes: RouteObject[] = [
         },
     },
     {
-        path: 'inscription',
-        async lazy() {
-            const { InscriptionPage } =
-                await import('./pages/inscription-page/inscription-page');
-            return {
-                element: <InscriptionPage />,
-            };
-        },
-    },
-    {
         path: 'projets',
         async lazy() {
             const { ProjetsPage } =
                 await import('./pages/projets-page/projets-page');
             return {
                 element: <ProjetsPage />,
+            };
+        },
+    },
+    {
+        path: 'compte',
+        async lazy() {
+            const { ComptePage } =
+                await import('./pages/compte-page/compte-page');
+            return {
+                element: <ComptePage />,
             };
         },
     },
@@ -162,7 +186,7 @@ const routes: RouteObject[] = [
     },
 ];
 
-// Avant la création du routeur, qui lit l'adresse de la page.
-ouvrirSurInscription();
-
-export const router = createBrowserRouter(routes);
+export const router = createBrowserRouter([
+    { element: <PublicGuard />, children: publicRoutes },
+    { element: <AuthGuard />, children: protectedRoutes },
+]);

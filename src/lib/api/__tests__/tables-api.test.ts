@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv = vi.hoisted(() => ({
     API_URL: '',
-    USER_ID: '',
 }));
 
 vi.mock('@/lib/env', () => mockEnv);
 
+import { JETON, sessionDeTest } from '@/test/session';
+import { setAuthSession } from '@/lib/auth/auth-session';
 import type { DBTable } from '@/lib/domain/db-table';
 import type { DBIndex } from '@/lib/domain/db-index';
 import { ApiError } from '../http-client';
@@ -196,7 +197,7 @@ describe('postTable', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test';
-        mockEnv.USER_ID = 'user-1';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -206,7 +207,7 @@ describe('postTable', () => {
         vi.unstubAllGlobals();
     });
 
-    it('envoie un POST sur /api/projets/{id}/tables avec X-User-Id et le corps', async () => {
+    it('envoie un POST sur /api/projets/{id}/tables avec le jeton et le corps', async () => {
         fetchMock.mockResolvedValue(
             jsonResponse(
                 { table: makeTable(), numero_sequence: 1, avertissement: null },
@@ -220,7 +221,7 @@ describe('postTable', () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('http://api.test/api/projets/diag-1/tables');
         expect(init.method).toBe('POST');
-        expect(init.headers['X-User-Id']).toBe('user-1');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         expect(init.headers['Content-Type']).toBe('application/json');
         const sent = JSON.parse(init.body);
         expect(sent.id).toBe('t1');
@@ -427,7 +428,7 @@ describe('deleteTable', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test/';
-        mockEnv.USER_ID = '42';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -437,7 +438,7 @@ describe('deleteTable', () => {
         vi.unstubAllGlobals();
     });
 
-    it('1er appel : DELETE confirme_suppression=false, sans corps, X-User-Id ; le vrai 409 est reconnu', async () => {
+    it('1er appel : DELETE confirme_suppression=false, sans corps, le jeton ; le vrai 409 est reconnu', async () => {
         const body = confirmationBody({
             cles_etrangeres: [fk],
             index: [{ id: 'i1', name: 'idx_orders' }],
@@ -454,7 +455,7 @@ describe('deleteTable', () => {
         );
         expect(init.method).toBe('DELETE');
         expect(init.body).toBeUndefined();
-        expect(init.headers['X-User-Id']).toBe('42');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         // L'erreur vient de apiRequest : ApiError.code est lu depuis detail.code.
         expect(error.status).toBe(409);
         expect(error.code).toBe('CONFIRMATION_REQUISE');
@@ -661,7 +662,7 @@ describe('patchTable', () => {
 
     beforeEach(() => {
         mockEnv.API_URL = 'http://api.test/';
-        mockEnv.USER_ID = '42';
+        setAuthSession(sessionDeTest());
         localStorage.clear();
         fetchMock.mockReset();
         vi.stubGlobal('fetch', fetchMock);
@@ -678,7 +679,7 @@ describe('patchTable', () => {
         avertissements: [],
     };
 
-    it('renommer_table : PATCH sur la table, corps { nature, name }, X-User-Id, pas de query', async () => {
+    it('renommer_table : PATCH sur la table, corps { nature, name }, le jeton, pas de query', async () => {
         fetchMock.mockResolvedValue(jsonResponse(okResponse));
 
         const response = await patchTable('proj 1', 't1', {
@@ -689,7 +690,7 @@ describe('patchTable', () => {
         const [url, init] = fetchMock.mock.calls[0];
         expect(url).toBe('http://api.test/api/projets/proj%201/tables/t1');
         expect(init.method).toBe('PATCH');
-        expect(init.headers['X-User-Id']).toBe('42');
+        expect(init.headers.Authorization).toBe(`Bearer ${JETON}`);
         expect(JSON.parse(init.body)).toEqual({
             nature: 'renommer_table',
             name: 'clients',
