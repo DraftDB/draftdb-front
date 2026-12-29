@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import type { DBTable } from '@/lib/domain/db-table';
 import { deepCopy, generateId } from '@/lib/utils';
 import { defaultTableColor, defaultAreaColor, viewColor } from '@/lib/colors';
@@ -44,10 +50,16 @@ import {
     deleteRelation,
     describeRelationApiError,
     describeRelationDeleteApiError,
+    describeRelationUpdateApiError,
+    isRelationBodyUnchanged,
     isRelationNotFound,
+    orientRelationshipForServer,
     postRelation,
+    putRelation,
+    toRelationUpdateBody,
     uniqueRelationName,
     type PostRelationResponse,
+    type PutRelationResponse,
 } from '@/lib/api/relations-api';
 import {
     deleteTable,
@@ -1733,9 +1745,16 @@ export const ChartDBProvider: React.FC<
                     }
 
                     // Pas d'annulation, comme les autres écritures du mode API.
-                    await addRelationship(relationship, {
-                        updateHistory: false,
-                    });
+                    // Une relation 1:1 est gardée dans le sens du serveur (clé
+                    // étrangère en source) : le PUT du CU 2.4 compare les tables
+                    // et colonnes à celles enregistrées.
+                    await addRelationship(
+                        relationship.sourceCardinality ===
+                            relationship.targetCardinality
+                            ? orientRelationshipForServer(relationship)
+                            : relationship,
+                        { updateHistory: false }
+                    );
                     notifyWarnings(
                         warningsOf(response),
                         'api_errors.relation_create.warnings_title'
@@ -1996,13 +2015,139 @@ export const ChartDBProvider: React.FC<
             ]
         );
 
+    // Dernier état des relations confirmé par l'état React ou par le serveur.
+    // Le PUT envoie la relation entière : il part de cet état au moment où la
+    // tâche s'exécute, pas de celui du clic, pour que deux modifications
+    // successives ne s'écrasent pas (CU 2.4, P2).
+    const confirmedRelationshipsRef = useRef<DBRelationship[]>(relationships);
+    useEffect(() => {
+        confirmedRelationshipsRef.current = relationships;
+    }, [relationships]);
+
+    const notifyRelationUpdateError = useCallback((error: unknown) => {
+        const description = describeRelationUpdateApiError(error);
+        toast({
+            variant: 'destructive',
+            title: i18n.t(description.titleKey),
+            description:
+                description.serverMessage ?? i18n.t(description.descriptionKey),
+        });
+    }, []);
+
+    // Champs que le serveur connaît : le reste (schémas, date) reste local.
+    const hasServerFields = (patch: Partial<DBRelationship>): boolean =>
+        [
+            'name',
+            'sourceCardinality',
+            'targetCardinality',
+            'sourceTableId',
+            'sourceFieldId',
+            'targetTableId',
+            'targetFieldId',
+        ].some((key) => key in patch);
+
+    // Mode API (CU 2.4, suite) : la relation ne change qu'après le 200.
+    const updateRelationshipWithApi = useCallback(
+        async (
+            id: string,
+            patch: Partial<DBRelationship>
+        ): Promise<boolean> => {
+            let response: PutRelationResponse | undefined;
+            let applied: DBRelationship | undefined;
+            try {
+                const outcome = await enqueuePatch(async () => {
+                    const prev = confirmedRelationshipsRef.current.find(
+                        (r) => r.id === id
+                    );
+                    if (!prev) {
+                        return 'missing' as const;
+                    }
+                    const next: DBRelationship = { ...prev, ...patch };
+                    const body = toRelationUpdateBody(prev, next);
+                    if (isRelationBodyUnchanged(prev, body)) {
+                        return 'unchanged' as const;
+                    }
+                    const result = await putRelation(diagramId, id, body);
+                    applied = {
+                        ...next,
+                        name: result.relation?.name ?? next.name,
+                    };
+                    const appliedRelationship = applied;
+                    confirmedRelationshipsRef.current =
+                        confirmedRelationshipsRef.current.map((r) =>
+                            r.id === id ? appliedRelationship : r
+                        );
+                    setRelationships((current) =>
+                        current.map((r) =>
+                            r.id === id ? appliedRelationship : r
+                        )
+                    );
+                    response = result;
+                    return 'applied' as const;
+                });
+                if (outcome === 'missing' || outcome === 'unchanged') {
+                    return false;
+                }
+            } catch (error) {
+                if (isRelationNotFound(error)) {
+                    // Absente du schéma du serveur : retirée aussi ici.
+                    confirmedRelationshipsRef.current =
+                        confirmedRelationshipsRef.current.filter(
+                            (r) => r.id !== id
+                        );
+                    await removeRelationshipsLocally([id], {
+                        updateHistory: false,
+                    });
+                }
+                notifyRelationUpdateError(error);
+                return false;
+            }
+
+            const updatedAt = new Date();
+            setDiagramUpdatedAt(updatedAt);
+            if (applied) {
+                const { id: appliedId, ...attributes } = applied;
+                void appliedId;
+                await Promise.all([
+                    db.updateDiagram({
+                        id: diagramId,
+                        attributes: { updatedAt },
+                    }),
+                    db.updateRelationship({ id, attributes }),
+                ]);
+            }
+            if (response) {
+                notifyWarnings(
+                    warningsOf(response),
+                    'api_errors.relation_update.warnings_title'
+                );
+            }
+            return true;
+        },
+        [
+            db,
+            diagramId,
+            enqueuePatch,
+            notifyRelationUpdateError,
+            notifyWarnings,
+            removeRelationshipsLocally,
+            setRelationships,
+        ]
+    );
+
     const updateRelationship: ChartDBContext['updateRelationship'] =
         useCallback(
             async (
                 id: string,
                 relationship: Partial<DBRelationship>,
                 options = { updateHistory: true }
-            ) => {
+            ): Promise<boolean> => {
+                // Mode API : le serveur accepte avant l'application locale,
+                // sans historique (aucune route ne défait une modification).
+                if (isApiConfigured() && hasServerFields(relationship)) {
+                    return updateRelationshipWithApi(id, relationship);
+                }
+
                 const prevRelationship = getRelationship(id);
                 setRelationships((relationships) =>
                     relationships.map((r) =>
@@ -2031,8 +2176,10 @@ export const ChartDBProvider: React.FC<
                     });
                     resetRedoStack();
                 }
+                return true;
             },
             [
+                updateRelationshipWithApi,
                 db,
                 setRelationships,
                 addUndoAction,

@@ -41,15 +41,30 @@ export const RelationshipListItemHeader: React.FC<
     );
     const inputRef = React.useRef<HTMLInputElement>(null);
 
-    const editRelationshipName = useCallback(() => {
-        if (!editMode) return;
-        if (relationshipName.trim() && relationshipName !== relationship.name) {
-            updateRelationship(relationship.id, {
-                name: relationshipName.trim(),
-            });
+    // Le nom du panneau suit celui de la relation (refus du serveur, autre
+    // modification) tant qu'il n'est pas en cours de saisie.
+    React.useEffect(() => {
+        if (!editMode) {
+            setRelationshipName(relationship.name);
         }
+    }, [relationship.name, editMode]);
 
+    const editRelationshipName = useCallback(async () => {
+        if (!editMode) return;
+        const newName = relationshipName.trim();
         setEditMode(false);
+        if (!newName || newName === relationship.name) {
+            setRelationshipName(relationship.name);
+            return;
+        }
+        // En mode API, la relation n'est renommée qu'après l'accord du
+        // serveur : en cas de refus, l'ancien nom revient.
+        const accepted = await updateRelationship(relationship.id, {
+            name: newName,
+        });
+        if (accepted === false) {
+            setRelationshipName(relationship.name);
+        }
     }, [
         relationshipName,
         relationship.id,

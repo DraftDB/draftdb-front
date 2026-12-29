@@ -930,6 +930,23 @@ export const fr: LanguageTranslation = {
                 unknown:
                     "Une erreur inattendue s'est produite. Rien n'a été modifié.",
             },
+            relation_update: {
+                title: 'Impossible de modifier la relation',
+                warnings_title: 'Relation modifiée avec un avertissement',
+                unauthenticated:
+                    "Vous devez être connecté pour modifier le schéma. Rien n'a été modifié.",
+                forbidden:
+                    "Seul un concepteur du projet peut modifier le schéma. Rien n'a été modifié.",
+                not_found:
+                    "La relation n'existe plus sur le serveur. Elle a été retirée de l'éditeur.",
+                validation:
+                    "Le changement a été refusé par le serveur. Rien n'a été modifié.",
+                network: "Le serveur est injoignable. Rien n'a été modifié.",
+                unavailable:
+                    "Le serveur ne permet pas encore de modifier une relation. Rien n'a été modifié.",
+                unknown:
+                    "Une erreur inattendue s'est produite. Rien n'a été modifié.",
+            },
             relation_delete: {
                 title: 'Impossible de supprimer la relation',
                 unauthenticated:

@@ -17,7 +17,11 @@ import type {
     DBRelationship,
     RelationshipType,
 } from '@/lib/domain/db-relationship';
-import { determineRelationshipType } from '@/lib/domain/db-relationship';
+import {
+    determineCardinalities,
+    determineRelationshipType,
+} from '@/lib/domain/db-relationship';
+import { isApiConfigured } from '@/lib/api/http-client';
 import { useReactFlow } from '@xyflow/react';
 import {
     FileMinus2,
@@ -54,8 +58,21 @@ export const RelationshipListItemContent: React.FC<
         [relationship.sourceCardinality, relationship.targetCardinality]
     );
 
+    // Mode API (CU 2.4) : les quatre types sont proposés, le serveur contrôle.
+    // Mode local : 1:1 et 1:N seulement, comme ChartDB.
+    const apiMode = isApiConfigured();
+
     const updateCardinalities = useCallback(
         (type: RelationshipType) => {
+            if (apiMode) {
+                // Les tables ne sont pas échangées ici : un changement de côté
+                // de la clé étrangère est refusé par le serveur.
+                updateRelationship(
+                    relationship.id,
+                    determineCardinalities(type)
+                );
+                return;
+            }
             // Only one_to_one and one_to_many are allowed
             // The "many" side should always be on target
             if (type === 'one_to_one') {
@@ -70,7 +87,7 @@ export const RelationshipListItemContent: React.FC<
                 });
             }
         },
-        [relationship.id, updateRelationship]
+        [relationship.id, updateRelationship, apiMode]
     );
 
     const handleSwitchTables = useCallback(() => {
@@ -231,6 +248,18 @@ export const RelationshipListItemContent: React.FC<
                                 <SelectItem value="one_to_many">
                                     {t('relationship_type.one_to_many')}
                                 </SelectItem>
+                                {apiMode ? (
+                                    <>
+                                        <SelectItem value="many_to_one">
+                                            {t('relationship_type.many_to_one')}
+                                        </SelectItem>
+                                        <SelectItem value="many_to_many">
+                                            {t(
+                                                'relationship_type.many_to_many'
+                                            )}
+                                        </SelectItem>
+                                    </>
+                                ) : null}
                             </SelectGroup>
                         </SelectContent>
                     </Select>

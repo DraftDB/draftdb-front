@@ -124,6 +124,110 @@ export const postRelation = (
         { method: 'POST', body: toRelationBody(relationship), signal }
     );
 
+/** Corps de PUT /api/projets/{id}/relations/{id_relation} : la relation entière (CU 2.4, suite). */
+export type PutRelationBody = PostRelationBody;
+
+export interface PutRelationResponse {
+    relation: PostRelationBody;
+    numero_sequence: number;
+    /** CLE_ETRANGERE_AJOUTEE, CLE_ETRANGERE_RETIREE, TYPE_INCOMPATIBLE… Liste vide si rien à signaler. */
+    avertissements: RelationAvertissement[];
+}
+
+/** Champs du contrat, tels quels : sans retourner la relation. */
+const pickRelationBody = (relationship: DBRelationship): PostRelationBody => ({
+    id: relationship.id,
+    name: relationship.name,
+    sourceTableId: relationship.sourceTableId,
+    sourceFieldId: relationship.sourceFieldId,
+    targetTableId: relationship.targetTableId,
+    targetFieldId: relationship.targetFieldId,
+    sourceCardinality: relationship.sourceCardinality,
+    targetCardinality: relationship.targetCardinality,
+});
+
+const isSymmetric = (
+    relationship: Pick<
+        DBRelationship,
+        'sourceCardinality' | 'targetCardinality'
+    >
+): boolean => relationship.sourceCardinality === relationship.targetCardinality;
+
+/**
+ * Relation telle que le serveur la connaît. Une relation asymétrique (1:N,
+ * N:1) est orientée clé étrangère en source. Une relation 1:1 ou N:N est déjà
+ * dans le sens du serveur : l'éditeur la garde ainsi après la création
+ * (createRelationship) ou l'ouverture du projet. La retourner à nouveau ferait
+ * croire au serveur à un changement de côté (422).
+ */
+export const toServerRelationBody = (
+    relationship: DBRelationship
+): PutRelationBody =>
+    pickRelationBody(
+        isSymmetric(relationship)
+            ? relationship
+            : orientRelationshipForServer(relationship)
+    );
+
+/**
+ * Corps du PUT (CU 2.4, suite) : la relation entière après changement. Les
+ * tables et colonnes ne sont jamais modifiées par le serveur, il les compare à
+ * celles enregistrées : un changement de côté de la clé étrangère part tel
+ * quel et reçoit un 422.
+ *  - nouvelle relation asymétrique : orientée clé étrangère en source ;
+ *  - nouvelle relation 1:1 ou N:N : tables et colonnes enregistrées (sauf si
+ *    l'éditeur a échangé les extrémités : le serveur doit alors refuser).
+ * L'identifiant est toujours celui de la relation d'origine.
+ */
+export const toRelationUpdateBody = (
+    previous: DBRelationship,
+    next: DBRelationship
+): PutRelationBody => {
+    const stored = toServerRelationBody(previous);
+    let body: PutRelationBody;
+    if (!isSymmetric(next)) {
+        body = pickRelationBody(orientRelationshipForServer(next));
+    } else {
+        const swapped =
+            next.sourceFieldId !== previous.sourceFieldId ||
+            next.sourceTableId !== previous.sourceTableId;
+        const tables = swapped ? pickRelationBody(next) : stored;
+        body = {
+            ...tables,
+            name: next.name,
+            sourceCardinality: next.sourceCardinality,
+            targetCardinality: next.targetCardinality,
+        };
+    }
+    return { ...body, id: previous.id };
+};
+
+/** Le corps envoyé ne change rien à la relation enregistrée : aucun appel. */
+export const isRelationBodyUnchanged = (
+    previous: DBRelationship,
+    body: PutRelationBody
+): boolean => {
+    const stored = toServerRelationBody(previous);
+    return (Object.keys(stored) as (keyof PutRelationBody)[]).every(
+        (key) => stored[key] === body[key]
+    );
+};
+
+/**
+ * PUT /api/projets/{id}/relations/{id_relation} (CU 2.4, suite) : modifie le
+ * nom et les cardinalités. La relation entière est envoyée.
+ */
+export const putRelation = (
+    projetId: string,
+    relationId: string,
+    body: PutRelationBody,
+    signal?: AbortSignal
+): Promise<PutRelationResponse> =>
+    apiRequest<PutRelationResponse>(
+        `/api/projets/${encodeURIComponent(projetId)}/relations/${encodeURIComponent(relationId)}`,
+        { method: 'PUT', body, signal }
+    );
+
 /** Réponse de DELETE /api/projets/{id}/relations/{id_relation}. */
 export interface DeleteRelationResponse {
     id_relation: string;
@@ -266,6 +370,52 @@ export const describeRelationApiError = (
         kind,
         titleKey: 'api_errors.relation_create.title',
         descriptionKey: `api_errors.relation_create.${kind}`,
+        serverMessage:
+            kind === 'validation' ? getServerMessage(error) : undefined,
+    };
+};
+
+export type RelationUpdateApiErrorKind =
+    | 'network'
+    | 'unauthenticated'
+    | 'forbidden'
+    | 'not_found'
+    | 'validation'
+    | 'unavailable'
+    | 'unknown';
+
+export interface RelationUpdateApiErrorDescription {
+    kind: RelationUpdateApiErrorKind;
+    titleKey: 'api_errors.relation_update.title';
+    descriptionKey: `api_errors.relation_update.${RelationUpdateApiErrorKind}`;
+    /** Motif exact du back (nom déjà utilisé, tables différentes…), seulement pour un 422. */
+    serverMessage?: string;
+}
+
+/** Cas d'erreur du PUT d'après le statut HTTP : 0, 401, 403, 404, 422, route absente. */
+export const describeRelationUpdateApiError = (
+    error: unknown
+): RelationUpdateApiErrorDescription => {
+    let kind: RelationUpdateApiErrorKind = 'unknown';
+    if (error instanceof ApiError) {
+        if (error.status === 0) {
+            kind = 'network';
+        } else if (error.status === 401) {
+            kind = 'unauthenticated';
+        } else if (error.status === 403) {
+            kind = 'forbidden';
+        } else if (error.status === 422) {
+            kind = 'validation';
+        } else if (isRelationRouteMissing(error)) {
+            kind = 'unavailable';
+        } else if (error.status === 404) {
+            kind = 'not_found';
+        }
+    }
+    return {
+        kind,
+        titleKey: 'api_errors.relation_update.title',
+        descriptionKey: `api_errors.relation_update.${kind}`,
         serverMessage:
             kind === 'validation' ? getServerMessage(error) : undefined,
     };
