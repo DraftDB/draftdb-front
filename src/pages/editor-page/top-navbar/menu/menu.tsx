@@ -59,6 +59,7 @@ export const Menu: React.FC<MenuProps> = () => {
         openCreateVersionDialog,
         openConsultVersionDialog,
         openCompareVersionsDialog,
+        openInviteParticipantDialog,
         openExportSQLDialog,
         openImportDatabaseDialog,
         openExportImageDialog,
@@ -108,7 +109,8 @@ export const Menu: React.FC<MenuProps> = () => {
     const compareVersions = () => {
         openCompareVersionsDialog();
     };
-    const canManageVersions = isApiConfigured() && isUuid(diagramId);
+    // Versions et invitations : seulement pour un projet du serveur.
+    const estProjetServeur = isApiConfigured() && isUuid(diagramId);
 
     const exportSVG = useCallback(() => {
         exportImage('svg', {
@@ -195,7 +197,7 @@ export const Menu: React.FC<MenuProps> = () => {
                             }
                         </MenubarShortcut>
                     </MenubarItem>
-                    {canManageVersions ? (
+                    {estProjetServeur ? (
                         <>
                             {/* Les futurs CU de versions viennent ici, au-dessus */}
                             <MenubarSeparator />
@@ -207,6 +209,10 @@ export const Menu: React.FC<MenuProps> = () => {
                             </MenubarItem>
                             <MenubarItem onClick={compareVersions}>
                                 {t('menu.actions.compare_versions')}
+                            </MenubarItem>
+                            <MenubarSeparator />
+                            <MenubarItem onClick={openInviteParticipantDialog}>
+                                {t('invite_participant_dialog.menu_item')}
                             </MenubarItem>
                         </>
                     ) : null}

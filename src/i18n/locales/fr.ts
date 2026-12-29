@@ -756,6 +756,43 @@ export const fr: LanguageTranslation = {
             keep_local: 'Garder ma version locale',
         },
 
+        invite_participant_dialog: {
+            menu_item: 'Inviter un participant…',
+            title: 'Inviter un participant',
+            description:
+                'Saisissez le login exact de la personne. Elle accède aussitôt au projet.',
+            login_label: 'Login',
+            roles_label: 'Rôles',
+            roles_help: {
+                concepteur: 'Peut modifier le schéma.',
+                relecteur: 'Peut approuver ou refuser une version.',
+            },
+            close: 'Fermer',
+            invite: 'Inviter',
+            inviting: 'Invitation…',
+            added: 'Participant ajouté : {{login}}',
+            added_title: "Ajoutés depuis l'ouverture de cette fenêtre",
+            field_errors: {
+                login_required: 'Saisissez le login de la personne.',
+                login_too_long:
+                    'Le login ne peut pas dépasser {{max}} caractères.',
+            },
+            errors: {
+                unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
+                forbidden:
+                    'Seul le responsable du projet peut inviter un participant.',
+                utilisateur_inconnu: 'Ce login ne correspond à aucun compte.',
+                not_found:
+                    'Le projet est introuvable, ou le serveur ne propose pas encore cette fonction.',
+                deja_participant: 'Cette personne participe déjà au projet.',
+                aucun_role: 'Choisissez au moins un rôle.',
+                validation: 'Le serveur a refusé cette invitation.',
+                network:
+                    "Le serveur n'a pas répondu. L'invitation a peut-être été enregistrée : vous pouvez réessayer, une personne déjà ajoutée ne le sera pas deux fois.",
+                unknown: "Une erreur inattendue s'est produite. Réessayez.",
+            },
+        },
+
         create_version_dialog: {
             title: 'Créer une version nommée',
             description:

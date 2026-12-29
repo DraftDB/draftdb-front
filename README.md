@@ -52,6 +52,7 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas | `POST /api/projets/{id}/relations` |
 | **Supprimer une relation** (suite du CU 2.4) | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné | `DELETE /api/projets/{id}/relations/{id_relation}` |
 | **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule ; route pas encore livrée par le back) |
+| **Inviter un participant** (CU 1.2) | Menu Actions → « Inviter un participant… » | `POST /api/projets/{id}/participants` (responsable du projet seulement ; route à confirmer par le back) |
 | **Importer un dump SQL** (CU 1.5) | Menu Actions → « Importer Base de Données » → « Dump SQL (serveur) » | `POST /api/projets/{id}/import` |
 | **Créer une version nommée** (CU 3.1) | Menu Actions → « Créer une version nommée… » | `POST /api/projets/{id}/versions` (responsable du projet seulement) |
 | **Consulter une version antérieure** (CU 3.2) | Menu Actions → « Consulter une version antérieure… » | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}` |
@@ -203,6 +204,17 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 
 - `/projets` liste les projets où le compte est responsable, concepteur ou relecteur, du plus récent au plus ancien. Un clic ouvre le projet ; « Nouveau projet » ouvre la boîte de création.
 
+### Inviter un participant (CU 1.2)
+
+> **Contrat à confirmer par le back.** Le front suit la spec du CU 1.2. Le format de la réponse 201 n'est pas encore connu : son corps n'est pas lu.
+
+- Menu **Actions → « Inviter un participant… »**, visible en mode API pour un projet du serveur (id UUID). On saisit le **login** exact de la personne (50 caractères max) et on coche un ou deux rôles : **concepteur**, **relecteur**. Sans login ou sans rôle, le champ manquant est signalé et rien n'est envoyé.
+- `POST /api/projets/{id}/participants` avec `{ login, est_concepteur, est_relecteur }` et le jeton d'accès (`Authorization: Bearer`). Un seul envoi à la fois, abandonné après 15 secondes. La boîte ne peut pas être fermée pendant l'envoi.
+- La personne est ajoutée sans avoir à accepter : elle voit le projet à sa prochaine ouverture de « Mes projets ».
+- Après un ajout, la boîte reste ouverte et affiche la personne sous « Ajoutés depuis l'ouverture de cette fenêtre ». Cette liste n'est pas celle de toute l'équipe et se vide à chaque ouverture.
+- Seul le **responsable du projet** peut inviter. L'entrée du menu est visible pour tous, car l'éditeur ne connaît pas le rôle du compte : le serveur répond 403 aux autres, et la boîte l'explique.
+- Les erreurs s'affichent dans la boîte et la saisie est gardée. Login inconnu (404 `UTILISATEUR_INCONNU`) et personne déjà présente (409) apparaissent sous le login. Si le serveur ne répond pas, on peut réessayer sans risque de doublon.
+
 ### Ouvrir un projet (CU 1.6)
 
 - Quand l'éditeur ouvre un diagramme dont l'id est un UUID, il charge le projet depuis le serveur avec `GET /api/projets/{id_projet}`. Cet appel ne fait que lire. C'est le cas en arrivant sur `/diagrams/<id_projet>`, en ouvrant un diagramme depuis « Ouvrir », ou au lancement, quand le dernier projet ouvert est rechargé. Un id qui n'est pas un UUID s'ouvre depuis la copie locale, comme dans ChartDB.
@@ -295,7 +307,7 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 
 ### Erreurs
 
-Les erreurs du serveur s'affichent dans une notification (sauf pour les versions, dont les erreurs restent dans la boîte ouverte) : réseau injoignable, 401 (session expirée), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide). Pour un 422, le message exact du back est affiché.
+Les erreurs du serveur s'affichent dans une notification (sauf pour les versions et l'invitation d'un participant, dont les erreurs restent dans la boîte ouverte) : réseau injoignable, 401 (session expirée), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide), sauf pour une invitation, où il signale une personne déjà présente. Pour un 422, le message exact du back est affiché.
 
 ## Scripts npm
 
@@ -367,13 +379,13 @@ Le job `e2e` joint au run le rapport Playwright et le journal du back (artefact 
 ```
 src/
 ├── lib/auth/         # Session en mémoire, connexion, rafraîchissement, onglets, copies locales, page de retour
-├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts)
+├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts)
 ├── lib/coherence/    # Repérage des éléments signalés par la vérification de cohérence
 ├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage, règles des versions, différences entre deux schémas)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)
-├── dialogs/          # Boîtes de dialogue (création de projet, nom de table, import de dump, création, consultation et comparaison de versions…)
-├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence, useCreateVersion, useVersionHistory, useCompareVersions)
+├── dialogs/          # Boîtes de dialogue (création de projet, invitation d'un participant, nom de table, import de dump, création, consultation et comparaison de versions…)
+├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence, useCreateVersion, useInviteParticipant, useVersionHistory, useCompareVersions)
 ├── pages/            # Pages routées : éditeur (editor-page), connexion, inscription, projets, compte
 ├── components/       # Composants UI (shadcn/ui, Radix UI)
 └── i18n/locales/     # Traductions (en.ts est la référence, fr.ts est à jour)
@@ -408,6 +420,7 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 Cette première version n'expose qu'une partie des parcours prévus :
 
 - La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour les autres projets du serveur, passer par « Mes projets ».
+- La liste complète des participants d'un projet n'est pas affichée : le front ne connaît aucune route pour la lire. Changer les rôles d'un participant (CU 1.3) n'est pas encore possible.
 - Un mot de passe oublié ne peut pas être réinitialisé depuis l'application.
 - En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, position et couleur des tables, index, modification d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index, modification d'une relation…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.
 - La vérification de cohérence (CU 2.5) attend une route que le back ne propose pas encore.

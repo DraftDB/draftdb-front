@@ -740,6 +740,42 @@ export const en = {
             keep_local: 'Keep my local version',
         },
 
+        invite_participant_dialog: {
+            menu_item: 'Invite a participant…',
+            title: 'Invite a participant',
+            description:
+                'Enter the exact login of the person. They get access to the project right away.',
+            login_label: 'Login',
+            roles_label: 'Roles',
+            roles_help: {
+                concepteur: 'Can edit the schema.',
+                relecteur: 'Can approve or reject a version.',
+            },
+            close: 'Close',
+            invite: 'Invite',
+            inviting: 'Inviting…',
+            added: 'Participant added: {{login}}',
+            added_title: 'Added since this window was opened',
+            field_errors: {
+                login_required: 'Enter the login of the person.',
+                login_too_long: 'The login cannot exceed {{max}} characters.',
+            },
+            errors: {
+                unauthenticated: 'Your session has expired. Sign in again.',
+                forbidden: 'Only the project manager can invite a participant.',
+                utilisateur_inconnu: 'This login does not match any account.',
+                not_found:
+                    'The project cannot be found, or the server does not offer this function yet.',
+                deja_participant:
+                    'This person is already a participant of the project.',
+                aucun_role: 'Choose at least one role.',
+                validation: 'The server refused this invitation.',
+                network:
+                    'The server did not respond. The invitation may have been saved: you can try again, a person who was already added will not be added twice.',
+                unknown: 'An unexpected error occurred. Please try again.',
+            },
+        },
+
         create_version_dialog: {
             title: 'Create a named version',
             description:
