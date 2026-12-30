@@ -2,7 +2,7 @@ import { baseUrl } from '@/lib/api/http-core';
 import { rafraichirSession } from '@/lib/auth/auth-service';
 import { getAuthSession } from '@/lib/auth/auth-session';
 import { lireMessage } from './messages';
-import type { MessageTempsReel } from './messages';
+import type { MessageEnvoye, MessageTempsReel } from './messages';
 
 /**
  * Canal temps réel d'un projet (contrat § 3.16) : ouverture, authentification et
@@ -21,6 +21,12 @@ export interface OptionsCanal {
     surFin: (motif: MotifFin) => void;
 }
 
+export interface Canal {
+    /** Sans effet pendant une coupure : ces messages ne sont pas garantis. */
+    envoyer: (message: MessageEnvoye) => void;
+    fermer: () => void;
+}
+
 const JETON_REFUSE = 4401;
 const FINS: Partial<Record<number, MotifFin>> = {
     4403: 'acces_retire',
@@ -32,6 +38,8 @@ const DELAI_MIN_MS = 1_000;
 const DELAI_MAX_MS = 30_000;
 /** Durée à partir de laquelle une connexion est jugée bonne. */
 const STABLE_MS = 10_000;
+/** Octets en attente au-delà desquels le réseau ne suit plus. */
+const TAMPON_MAX = 16_384;
 
 const adresse = (idProjet: string): string => {
     const url = new URL(
@@ -42,13 +50,13 @@ const adresse = (idProjet: string): string => {
     return url.href;
 };
 
-/** Ouvre le canal et le garde ouvert. Renvoie la fonction qui le ferme. */
+/** Ouvre le canal et le garde ouvert. */
 export const ouvrirCanal = ({
     idProjet,
     surEtat,
     surMessage,
     surFin,
-}: OptionsCanal): (() => void) => {
+}: OptionsCanal): Canal => {
     let socket: WebSocket | undefined;
     let minuteur: ReturnType<typeof setTimeout> | undefined;
     let echecs = 0;
@@ -169,5 +177,16 @@ export const ouvrirCanal = ({
     window.addEventListener('offline', reessayerPlusTard);
     changerEtat('connexion');
     connecter();
-    return arreter;
+    return {
+        envoyer: (message) => {
+            if (
+                etat === 'en_direct' &&
+                socket?.readyState === WebSocket.OPEN &&
+                socket.bufferedAmount < TAMPON_MAX
+            ) {
+                socket.send(JSON.stringify(message));
+            }
+        },
+        fermer: arreter,
+    };
 };

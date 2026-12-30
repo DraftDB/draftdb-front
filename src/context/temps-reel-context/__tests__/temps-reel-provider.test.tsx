@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
     toast: vi.fn(),
     appliquerOperation: vi.fn(),
     synchroniserSchema: vi.fn(),
+    schemaEnPause: false,
+    numeroSchema: () => 42,
 }));
 vi.mock('@/lib/env', () => mocks.env);
 vi.mock('@/hooks/use-chartdb', () => ({
@@ -16,6 +18,8 @@ vi.mock('@/hooks/use-chartdb', () => ({
         diagramId: mocks.diagramId,
         appliquerOperation: mocks.appliquerOperation,
         synchroniserSchema: mocks.synchroniserSchema,
+        schemaEnPause: mocks.schemaEnPause,
+        numeroSchema: mocks.numeroSchema,
         getTable: (id: string) => (id === 't' ? { name: 'client' } : null),
     }),
 }));
@@ -30,6 +34,7 @@ vi.mock('react-i18next', () => {
     };
 });
 
+import { useCollaboration } from '@/hooks/use-collaboration';
 import { useTempsReel } from '@/hooks/use-temps-reel';
 import { clearAuthSession, setAuthSession } from '@/lib/auth/auth-session';
 import { authOk, connecteServeur, FauxWebSocket } from '@/test/faux-websocket';
@@ -43,6 +48,13 @@ const Temoin: React.FC = () => {
     const { etat, personnes, versionParticipants } = useTempsReel();
     const logins = personnes.map(({ login }) => login).join(',');
     return <p>{`${etat}|${logins}|${versionParticipants}`}</p>;
+};
+let collaboration: ReturnType<typeof useCollaboration>;
+let rendus = 0;
+const TemoinGestes: React.FC = () => {
+    collaboration = useCollaboration();
+    rendus += 1;
+    return null;
 };
 const Destination: React.FC = () => {
     const { pathname, state } = useLocation();
@@ -58,6 +70,7 @@ const arbre = (url = '/') => (
                     element={
                         <TempsReelProvider>
                             <Temoin />
+                            <TemoinGestes />
                         </TempsReelProvider>
                     }
                 />
@@ -95,6 +108,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.env.API_URL = '/';
     mocks.diagramId = PROJET;
+    mocks.schemaEnPause = false;
     FauxWebSocket.installer();
     mocks.appliquerOperation.mockReturnValue(true);
     setAuthSession(sessionDeTest());
@@ -362,5 +376,84 @@ describe('TempsReelProvider : schéma', () => {
         connecter();
         recevoir(operation({}));
         expect(mocks.toast).not.toHaveBeenCalled();
+    });
+});
+
+describe('TempsReelProvider : gestes, curseurs et sélections', () => {
+    const ZOE = { id_connexion: 'c2', id_utilisateur: 'u2' };
+    const tables = [{ id: 't', x: 1, y: 2 }];
+    const envoyes = () => FauxWebSocket.dernier.envoyes.slice(1);
+
+    it('ceux des autres arrivent sans redessiner l’éditeur, et partent avec eux', () => {
+        render(arbre());
+        connecter();
+        const avant = rendus;
+        recevoir({ type: 'deplacement', ...ZOE, numero_sequence: 3, tables });
+        recevoir({ type: 'curseur', ...ZOE, x: 5, y: 6 });
+        recevoir({ type: 'presence', ...ZOE, id_element: 't' });
+        const { gestes, curseurs, selections } = collaboration;
+        expect(gestes.lire().get('t')).toMatchObject({ x: 1, numero: 3 });
+        expect(curseurs.lire()).toHaveLength(1);
+        expect(selections.lire().get('t')).toEqual(['u2']);
+        expect(rendus).toBe(avant);
+
+        recevoir({ type: 'connexion_fermee', id_connexion: 'c2' });
+        expect(gestes.lire().size).toBe(0);
+        expect(curseurs.lire()).toEqual([]);
+        expect(selections.lire().size).toBe(0);
+    });
+
+    it('coupure : plus aucun geste ni curseur affiché', () => {
+        render(arbre());
+        connecter();
+        recevoir({ type: 'curseur', ...ZOE, x: 5, y: 6 });
+        act(() => FauxWebSocket.dernier.couper());
+        expect(collaboration.curseurs.lire()).toEqual([]);
+    });
+
+    it('les miens partent ; seul en ligne, la sélection seulement', () => {
+        vi.useFakeTimers();
+        render(arbre());
+        // Le canevas l'annonce avant la connexion.
+        collaboration.selectionner('t');
+        act(() => FauxWebSocket.dernier.accepter());
+        recevoir(authOk([connecteServeur('c1', 'u1', 'alice')]));
+        collaboration.deplacer(tables);
+        collaboration.pointer({ x: 1, y: 1 });
+        vi.advanceTimersByTime(200);
+        expect(envoyes()).toEqual([{ type: 'presence', id_element: 't' }]);
+
+        recevoir({
+            type: 'connexion_ouverte',
+            connexion: connecteServeur('c2', 'u2', 'zoe'),
+        });
+        collaboration.deplacer(tables);
+        vi.advanceTimersByTime(200);
+        expect(envoyes()[1]).toEqual({
+            type: 'deplacement',
+            numero_sequence: 42,
+            tables,
+        });
+        vi.useRealTimers();
+    });
+
+    it('déplacement interdit aux relecteurs seuls, sauf schéma en pause', () => {
+        const { rerender } = render(arbre());
+        expect(collaboration.deplacementInterdit).toBe(false);
+        connecter({ est_concepteur: false, est_relecteur: true });
+        expect(collaboration.deplacementInterdit).toBe(true);
+        recevoir({
+            type: 'roles_modifies',
+            participant: participant('u1', { est_relecteur: true }),
+        });
+        expect(collaboration.deplacementInterdit).toBe(false);
+        recevoir({
+            type: 'roles_modifies',
+            participant: participant('u1', { est_concepteur: false }),
+        });
+        expect(collaboration.deplacementInterdit).toBe(true);
+        mocks.schemaEnPause = true;
+        rerender(arbre());
+        expect(collaboration.deplacementInterdit).toBe(false);
     });
 });

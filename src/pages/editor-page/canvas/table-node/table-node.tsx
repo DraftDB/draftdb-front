@@ -53,6 +53,8 @@ import { useDiff } from '@/context/diff-context/use-diff';
 import { TableNodeStatus } from './table-node-status/table-node-status';
 import { TableEditMode } from './table-edit-mode/table-edit-mode';
 import { useCanvas } from '@/hooks/use-canvas';
+import { useCollaboration } from '@/hooks/use-collaboration';
+import { SelectionDistante } from './selection-distante';
 
 export const TABLE_RELATIONSHIP_SOURCE_HANDLE_ID_PREFIX = 'table_rel_source_';
 export const TABLE_RELATIONSHIP_TARGET_HANDLE_ID_PREFIX = 'table_rel_target_';
@@ -87,6 +89,7 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
         },
     }) => {
         const { updateTable, relationships, readonly } = useChartDB();
+        const { deplacementInterdit } = useCollaboration();
         const edges = useStore((store) => store.edges) as EdgeType[];
         const {
             openTableFromSidebar,
@@ -462,13 +465,14 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                     }}
                 >
                     <NodeResizer
-                        isVisible={focused}
+                        isVisible={focused && !deplacementInterdit}
                         lineClassName="!border-none !w-2"
                         minWidth={MIN_TABLE_SIZE}
                         maxWidth={MAX_TABLE_SIZE}
                         shouldResize={(event) => event.dy === 0}
                         handleClassName="!hidden"
                     />
+                    <SelectionDistante idTable={table.id} />
                     {/* Center handle for floating edge creation */}
                     {!readonly ? (
                         <Handle

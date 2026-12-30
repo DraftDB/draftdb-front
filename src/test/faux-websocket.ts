@@ -22,6 +22,7 @@ export class FauxWebSocket {
     }
 
     readyState = FauxWebSocket.CONNECTING;
+    bufferedAmount = 0;
     envoyes: unknown[] = [];
     onopen: (() => void) | null = null;
     onmessage: ((event: { data: unknown }) => void) | null = null;

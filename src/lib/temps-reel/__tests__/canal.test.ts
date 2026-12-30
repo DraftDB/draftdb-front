@@ -13,14 +13,16 @@ import { clearAuthSession, setAuthSession } from '@/lib/auth/auth-session';
 import { authOk, FauxWebSocket } from '@/test/faux-websocket';
 import { JETON, sessionDeTest } from '@/test/session';
 import { ouvrirCanal } from '../canal';
+import type { Canal } from '../canal';
 
 const surEtat = vi.fn();
 const surMessage = vi.fn();
 const surFin = vi.fn();
-let fermer = () => {};
+let canal: Canal | undefined;
+const fermer = () => canal?.fermer();
 
 const ouvrir = () => {
-    fermer = ouvrirCanal({ idProjet: 'p 1', surEtat, surMessage, surFin });
+    canal = ouvrirCanal({ idProjet: 'p 1', surEtat, surMessage, surFin });
 };
 const nb = () => FauxWebSocket.ouverts.length;
 const connecter = () => {
@@ -251,6 +253,24 @@ describe('jeton refusé (4401)', () => {
         await attendre(60_000);
         expect(nb()).toBe(1);
     });
+});
+
+it('envoyer : seulement une fois authentifié, jamais pendant une coupure', async () => {
+    const curseur = { type: 'curseur', x: 1, y: 2 } as const;
+    ouvrir();
+    const socket = FauxWebSocket.dernier;
+    canal?.envoyer(curseur);
+    socket.accepter();
+    canal?.envoyer(curseur);
+    expect(socket.envoyes).toHaveLength(1);
+    socket.recevoir(authOk());
+    canal?.envoyer(curseur);
+    expect(socket.envoyes[1]).toEqual(curseur);
+    socket.bufferedAmount = 100_000;
+    canal?.envoyer(curseur);
+    socket.couper();
+    canal?.envoyer(curseur);
+    expect(socket.envoyes).toHaveLength(2);
 });
 
 describe('fin', () => {

@@ -91,6 +91,8 @@ import {
 } from './table-node/table-node-dependency-indicator';
 import type { DatabaseType } from '@/lib/domain/database-type';
 import { useCanvas } from '@/hooks/use-canvas';
+import { useCollaboration } from '@/hooks/use-collaboration';
+import { CurseursDistants } from './curseurs-distants';
 import type { AreaNodeType } from './area-node/area-node';
 import { AreaNode } from './area-node/area-node';
 import type { Area } from '@/lib/domain/area';
@@ -314,7 +316,17 @@ export const Canvas: React.FC<CanvasProps> = ({
         updateNote,
         highlightedCustomType,
         highlightCustomTypeId,
+        numeroSchema,
+        numeroDisposition,
     } = useChartDB();
+    const {
+        gestes,
+        deplacer,
+        relacher,
+        pointer,
+        selectionner,
+        deplacementInterdit,
+    } = useCollaboration();
     const { showSidePanel } = useLayout();
     const { effectiveTheme } = useTheme();
     const { scrollAction, showDBViews, showMiniMapOnCanvas } = useLocalConfig();
@@ -368,6 +380,42 @@ export const Canvas: React.FC<CanvasProps> = ({
     );
     const [edges, setEdges, onEdgesChange] =
         useEdgesState<EdgeType>(initialEdges);
+
+    // Table qu'un autre est en train de déplacer : sa place du moment. Un
+    // message plus vieux que la disposition affichée ne compte plus.
+    const placeDuGeste = useCallback(
+        (idTable: string) => {
+            const geste = gestes.lire().get(idTable);
+            return geste &&
+                numeroSchema() !== undefined &&
+                geste.numero >= numeroDisposition(idTable)
+                ? { x: geste.x, y: geste.y }
+                : undefined;
+        },
+        [gestes, numeroSchema, numeroDisposition]
+    );
+    useEffect(
+        () =>
+            gestes.abonner(() =>
+                setNodes((precedents) => {
+                    let change = false;
+                    const suivants = precedents.map((node) => {
+                        if (node.type !== 'table' || node.dragging) {
+                            return node;
+                        }
+                        const { x, y } =
+                            placeDuGeste(node.id) ?? node.data.table;
+                        if (node.position.x === x && node.position.y === y) {
+                            return node;
+                        }
+                        change = true;
+                        return { ...node, position: { x, y } };
+                    });
+                    return change ? suivants : precedents;
+                })
+            ),
+        [gestes, placeDuGeste, setNodes]
+    );
 
     const [snapToGridEnabled, setSnapToGridEnabled] = useState(false);
 
@@ -515,6 +563,14 @@ export const Canvas: React.FC<CanvasProps> = ({
     }, [nodes, setSelectedTableIds, selectedTableIds]);
 
     useEffect(() => {
+        selectionner(
+            selectedTableIds.find((id) =>
+                tables.some((table) => table.id === id)
+            ) ?? null
+        );
+    }, [selectedTableIds, tables, selectionner]);
+
+    useEffect(() => {
         const selectedEdgesIds = edges
             .filter((edge) => edge.selected)
             .map((edge) => edge.id);
@@ -653,9 +709,12 @@ export const Canvas: React.FC<CanvasProps> = ({
                         );
                     }
 
+                    const geste = placeDuGeste(table.id);
                     return {
                         ...node,
+                        ...(geste ? { position: geste } : {}),
                         ...enMain(table.id),
+                        ...(deplacementInterdit ? { draggable: false } : {}),
                         data: {
                             ...node.data,
                             isOverlapping,
@@ -672,6 +731,11 @@ export const Canvas: React.FC<CanvasProps> = ({
                         filterLoading,
                     }),
                     ...enMain(area.id),
+                    // Elle emporterait ses tables.
+                    ...(deplacementInterdit &&
+                    tables.some(({ parentAreaId }) => parentAreaId === area.id)
+                        ? { draggable: false }
+                        : {}),
                 })),
                 ...notes.map((note) => ({
                     ...noteToNoteNode(note),
@@ -706,6 +770,8 @@ export const Canvas: React.FC<CanvasProps> = ({
         showDBViews,
         shouldForceShowTable,
         relationships,
+        placeDuGeste,
+        deplacementInterdit,
     ]);
 
     // Surgical update for relationship creation target highlighting
@@ -1177,6 +1243,26 @@ export const Canvas: React.FC<CanvasProps> = ({
                 changesToApply = [...changesToApply, ...additionalChanges];
             }
 
+            // Temps réel : les autres voient le geste.
+            const tablesEnMain = changesToApply.flatMap((change) =>
+                change.type === 'position' &&
+                change.dragging &&
+                change.position &&
+                getNode(change.id)?.type === 'table'
+                    ? [{ id: change.id, ...change.position }]
+                    : []
+            );
+            if (tablesEnMain.length > 0) {
+                deplacer(tablesEnMain);
+            }
+            const lachees = changesToApply.filter(
+                (change) =>
+                    change.type === 'position' && change.dragging === false
+            ) as NodePositionChange[];
+            if (lachees.length > 0) {
+                relacher();
+            }
+
             // First, detect area changes
             const {
                 positionChanges: areaPositionChanges,
@@ -1415,9 +1501,29 @@ export const Canvas: React.FC<CanvasProps> = ({
                 }
             }
 
-            return onNodesChange(changesToApply);
+            // Les tables d'une zone lâchée ne sont plus en main non plus.
+            const idsLaches = new Set(lachees.map(({ id }) => id));
+            return onNodesChange([
+                ...changesToApply,
+                ...tables
+                    .filter(
+                        ({ id, parentAreaId }) =>
+                            parentAreaId &&
+                            idsLaches.has(parentAreaId) &&
+                            !idsLaches.has(id)
+                    )
+                    .map(
+                        ({ id }): NodePositionChange => ({
+                            id,
+                            type: 'position',
+                            dragging: false,
+                        })
+                    ),
+            ]);
         },
         [
+            deplacer,
+            relacher,
             onNodesChange,
             updateTablesState,
             updateOverlappingGraphOnChangesDebounced,
@@ -1771,6 +1877,15 @@ export const Canvas: React.FC<CanvasProps> = ({
                 id="canvas"
                 ref={containerRef}
                 onMouseMove={handleMouseMove}
+                // React Flow arrête `mousemove` pendant un glisser.
+                onPointerMove={(event) =>
+                    pointer(
+                        screenToFlowPosition(
+                            { x: event.clientX, y: event.clientY },
+                            { snapToGrid: false }
+                        )
+                    )
+                }
             >
                 <ReactFlow
                     onlyRenderVisibleElements
@@ -1806,6 +1921,7 @@ export const Canvas: React.FC<CanvasProps> = ({
                     deleteKeyCode={['Backspace', 'Delete']}
                     multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
                 >
+                    <CurseursDistants />
                     <Controls
                         position="top-left"
                         showZoom={false}

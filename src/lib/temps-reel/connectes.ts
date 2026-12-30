@@ -36,6 +36,9 @@ export const appliquerMessage = (
             return connexions.filter(({ id }) => id !== message.id);
         case 'participant_ajoute':
         case 'operation_appliquee':
+        case 'deplacement':
+        case 'curseur':
+        case 'presence':
             return connexions;
     }
 };

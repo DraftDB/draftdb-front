@@ -7,15 +7,21 @@ import { useChartDB } from '@/hooks/use-chartdb';
 import { isApiConfigured, isUuid } from '@/lib/api/http-core';
 import { ouvrirCanal } from '@/lib/temps-reel/canal';
 import type { EtatCanal, MotifFin } from '@/lib/temps-reel/canal';
+import { creerEmission } from '@/lib/temps-reel/emission';
+import type { Emission } from '@/lib/temps-reel/emission';
+import { creerEphemeres } from '@/lib/temps-reel/ephemeres';
 import {
     appliquerMessage,
     regrouperParPersonne,
 } from '@/lib/temps-reel/connectes';
 import type {
     Connecte,
+    MessageEphemere,
     MessageTempsReel,
     Operation,
 } from '@/lib/temps-reel/messages';
+import { collaborationContext } from '../collaboration-context/collaboration-context';
+import type { CollaborationContext } from '../collaboration-context/collaboration-context';
 import { tempsReelContext, tempsReelInitialValue } from './temps-reel-context';
 import type { AccesPerduState } from './temps-reel-context';
 
@@ -31,11 +37,17 @@ const DEBUT: Seance = {
     versionParticipants: 0,
 };
 
+const estEphemere = (
+    type: MessageTempsReel['type']
+): type is MessageEphemere['type'] =>
+    type === 'deplacement' || type === 'curseur' || type === 'presence';
+
 /** `auth_ok` compris : les annonces faites pendant une coupure sont perdues. */
 const changeLesParticipants = ({ type }: MessageTempsReel): boolean =>
     type !== 'connexion_ouverte' &&
     type !== 'connexion_fermee' &&
-    type !== 'operation_appliquee';
+    type !== 'operation_appliquee' &&
+    !estEphemere(type);
 
 /**
  * Ce que quelqu'un d'autre vient de changer dans les droits de ce compte, en
@@ -63,8 +75,14 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
     children,
 }) => {
     // En mode API, l'UUID du projet est l'identifiant du diagramme.
-    const { diagramId, getTable, appliquerOperation, synchroniserSchema } =
-        useChartDB();
+    const {
+        diagramId,
+        getTable,
+        appliquerOperation,
+        synchroniserSchema,
+        numeroSchema,
+        schemaEnPause,
+    } = useChartDB();
     const { compte } = useAuth();
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -147,6 +165,12 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
         navigate('/projets', { replace: true, state });
     };
 
+    const ephemeres = useMemo(() => creerEphemeres(idCompte), [idCompte]);
+    const emissionRef = useRef<Emission | null>(null);
+    // Le canevas peut l'annoncer avant l'ouverture du canal.
+    const selectionRef = useRef<string | null>(null);
+    const seulRef = useRef(true);
+
     useEffect(() => {
         if (!cle) {
             return;
@@ -159,13 +183,36 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 ),
             }));
         let connexions: Connecte[] = [];
-        return ouvrirCanal({
+        const canal = ouvrirCanal({
             idProjet: diagramId,
-            surEtat: (etat) => modifier((seance) => ({ ...seance, etat })),
+            surEtat: (etat) => {
+                if (etat !== 'en_direct') {
+                    ephemeres.vider();
+                }
+                modifier((seance) => ({ ...seance, etat }));
+            },
             surMessage: (message) => {
+                if (estEphemere(message.type)) {
+                    // Hors de l'état React : trop fréquents.
+                    ephemeres.recevoir(message as MessageEphemere);
+                    return;
+                }
                 const avant = connexions;
                 const apres = appliquerMessage(avant, message);
                 connexions = apres;
+                seulRef.current = apres.length < 2;
+                if (message.type === 'auth_ok') {
+                    ephemeres.reinitialiser(
+                        apres.map(({ idConnexion, id, idElement }) => ({
+                            idConnexion,
+                            idUtilisateur: id,
+                            idElement,
+                        }))
+                    );
+                    emission.reprendre();
+                } else if (message.type === 'connexion_fermee') {
+                    ephemeres.retirer(message.idConnexion);
+                }
                 modifier((seance) => ({
                     ...seance,
                     connexions: apres,
@@ -178,7 +225,20 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
             },
             surFin: (motif) => surFinRef.current(motif),
         });
-    }, [cle, diagramId]);
+        const emission = creerEmission({
+            envoyer: canal.envoyer,
+            numero: numeroSchema,
+        });
+        emission.selectionner(selectionRef.current);
+        emissionRef.current = emission;
+        return () => {
+            emissionRef.current = null;
+            seulRef.current = true;
+            emission.arreter();
+            canal.fermer();
+            ephemeres.vider();
+        };
+    }, [cle, diagramId, ephemeres, numeroSchema]);
 
     // La séance d'un autre projet ou d'un autre compte ne s'affiche jamais.
     const seance = vue.cle === cle ? vue.seance : DEBUT;
@@ -197,9 +257,39 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
         [cle, seance, idCompte]
     );
 
+    const moi = seance.connexions.find(({ id }) => id === idCompte);
+    const deplacementInterdit =
+        !!cle && !schemaEnPause && !!moi && !moi.estConcepteur;
+    const collaboration = useMemo(
+        (): CollaborationContext => ({
+            gestes: ephemeres.gestes,
+            curseurs: ephemeres.curseurs,
+            selections: ephemeres.selections,
+            deplacer: (tables) => {
+                if (!seulRef.current) {
+                    emissionRef.current?.deplacer(tables);
+                }
+            },
+            relacher: () => emissionRef.current?.relacher(),
+            pointer: (point) => {
+                if (!seulRef.current) {
+                    emissionRef.current?.pointer(point);
+                }
+            },
+            selectionner: (idElement) => {
+                selectionRef.current = idElement;
+                emissionRef.current?.selectionner(idElement);
+            },
+            deplacementInterdit,
+        }),
+        [ephemeres, deplacementInterdit]
+    );
+
     return (
         <tempsReelContext.Provider value={valeur}>
-            {children}
+            <collaborationContext.Provider value={collaboration}>
+                {children}
+            </collaborationContext.Provider>
         </tempsReelContext.Provider>
     );
 };

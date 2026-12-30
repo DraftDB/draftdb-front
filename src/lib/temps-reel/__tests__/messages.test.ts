@@ -28,6 +28,7 @@ describe('lireMessage', () => {
             connexions: [
                 {
                     idConnexion: 'c1',
+                    idElement: null,
                     id: 'u1',
                     login: 'alice',
                     estConcepteur: true,
@@ -52,6 +53,30 @@ describe('lireMessage', () => {
             type: 'connexion_fermee',
             idConnexion: 'c2',
         });
+    });
+
+    it('gestes, curseurs et sélections des autres', () => {
+        const auteur = { id_connexion: 'c2', id_utilisateur: 'u2' };
+        const lu = { idConnexion: 'c2', idUtilisateur: 'u2' };
+        const tables = [{ id: 't', x: 1.5, y: 2 }];
+        expect(
+            lire({
+                type: 'deplacement',
+                ...auteur,
+                numero_sequence: 42,
+                tables,
+            })
+        ).toEqual({ type: 'deplacement', ...lu, numero: 42, tables });
+        expect(lire({ type: 'curseur', ...auteur, x: 1, y: 2 })).toEqual({
+            type: 'curseur',
+            ...lu,
+            x: 1,
+            y: 2,
+        });
+        expect(lire({ type: 'presence', ...auteur, id_element: null })).toEqual(
+            { type: 'presence', ...lu, idElement: null }
+        );
+        expect(lire({ type: 'curseur', ...auteur, x: 'a', y: 2 })).toBeNull();
     });
 
     it('invitation, rôles, transmission et retrait', () => {
