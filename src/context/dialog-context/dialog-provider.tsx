@@ -8,7 +8,7 @@ import { OpenDiagramDialog } from '@/dialogs/open-diagram-dialog/open-diagram-di
 import { CreateVersionDialog } from '@/dialogs/create-version-dialog/create-version-dialog';
 import { ConsultVersionDialog } from '@/dialogs/consult-version-dialog/consult-version-dialog';
 import { CompareVersionsDialog } from '@/dialogs/compare-versions-dialog/compare-versions-dialog';
-import { InviteParticipantDialog } from '@/dialogs/invite-participant-dialog/invite-participant-dialog';
+import { ParticipantsDialog } from '@/dialogs/participants-dialog/participants-dialog';
 import type { ExportSQLDialogProps } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportSQLDialog } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { DatabaseType } from '@/lib/domain/database-type';
@@ -67,8 +67,7 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
     const [openCompareVersionsDialog, setOpenCompareVersionsDialog] =
         useState(false);
 
-    const [openInviteParticipantDialog, setOpenInviteParticipantDialog] =
-        useState(false);
+    const [openParticipantsDialog, setOpenParticipantsDialog] = useState(false);
 
     const [openCreateRelationshipDialog, setOpenCreateRelationshipDialog] =
         useState(false);
@@ -210,10 +209,8 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                     setOpenCompareVersionsDialog(true),
                 closeCompareVersionsDialog: () =>
                     setOpenCompareVersionsDialog(false),
-                openInviteParticipantDialog: () =>
-                    setOpenInviteParticipantDialog(true),
-                closeInviteParticipantDialog: () =>
-                    setOpenInviteParticipantDialog(false),
+                openParticipantsDialog: () => setOpenParticipantsDialog(true),
+                closeParticipantsDialog: () => setOpenParticipantsDialog(false),
                 openExportSQLDialog: openExportSQLDialogHandler,
                 closeExportSQLDialog: () => setOpenExportSQLDialog(false),
                 openCreateRelationshipDialog:
@@ -259,9 +256,7 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             <CompareVersionsDialog
                 dialog={{ open: openCompareVersionsDialog }}
             />
-            <InviteParticipantDialog
-                dialog={{ open: openInviteParticipantDialog }}
-            />
+            <ParticipantsDialog dialog={{ open: openParticipantsDialog }} />
             <ExportSQLDialog
                 dialog={{ open: openExportSQLDialog }}
                 {...exportSQLDialogParams}

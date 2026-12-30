@@ -10,7 +10,12 @@ import { JETON, sessionDeTest } from '@/test/session';
 import { setAuthSession } from '@/lib/auth/auth-session';
 import {
     describeInvitationApiError,
+    describeParticipantsApiError,
     inviterParticipant,
+    listerParticipants,
+    modifierRoles,
+    retirerParticipant,
+    transmettreResponsable,
     validateInvitation,
 } from '../participants-api';
 
@@ -209,5 +214,146 @@ describe('describeInvitationApiError', () => {
 
         expect((await erreur()).kind).toBe('network');
         expect(timeout).toHaveBeenCalledWith(15_000);
+    });
+});
+
+describe('listerParticipants', () => {
+    it('lit la liste du serveur, dans son ordre', async () => {
+        repond(200, {
+            id_responsable: 'u1',
+            participants: [
+                {
+                    id_utilisateur: 'u1',
+                    login: 'zoe',
+                    est_concepteur: true,
+                    est_relecteur: false,
+                    est_responsable: true,
+                    date_invitation: '2026-12-28T14:52:07.099686Z',
+                },
+                {
+                    id_utilisateur: 'u2',
+                    login: 'bob',
+                    est_concepteur: false,
+                    est_relecteur: true,
+                    est_responsable: false,
+                    date_invitation: '2026-12-28T14:58:09.787423Z',
+                },
+            ],
+        });
+
+        await expect(listerParticipants(PROJET)).resolves.toEqual([
+            {
+                id: 'u1',
+                login: 'zoe',
+                estConcepteur: true,
+                estRelecteur: false,
+                estResponsable: true,
+            },
+            {
+                id: 'u2',
+                login: 'bob',
+                estConcepteur: false,
+                estRelecteur: true,
+                estResponsable: false,
+            },
+        ]);
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe(`/api/projets/${PROJET}/participants`);
+        expect(init?.method).toBe('GET');
+    });
+
+    it('refuse une réponse sans participants', async () => {
+        repond(200, {});
+
+        const error = await listerParticipants(PROJET).catch((e: unknown) => e);
+
+        expect(describeParticipantsApiError(error).kind).toBe('unknown');
+    });
+});
+
+describe('écritures sur les participants', () => {
+    it.each([
+        [
+            'modifierRoles',
+            (id: string) =>
+                modifierRoles(PROJET, id, {
+                    estConcepteur: false,
+                    estRelecteur: true,
+                }),
+            'PATCH',
+            'participants/a%2F..%2Fb',
+            { est_concepteur: false, est_relecteur: true },
+        ],
+        [
+            'retirerParticipant',
+            (id: string) => retirerParticipant(PROJET, id),
+            'DELETE',
+            'participants/a%2F..%2Fb',
+            undefined,
+        ],
+        [
+            'transmettreResponsable',
+            (id: string) => transmettreResponsable(PROJET, id),
+            'PUT',
+            'responsable',
+            { id_utilisateur: 'a/../b', confirme_transmission: true },
+        ],
+    ])('%s : requête exacte', async (_nom, appeler, method, fin, body) => {
+        repond(200, {});
+
+        await expect(appeler('a/../b')).resolves.toBeUndefined();
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(url).toBe(`/api/projets/${PROJET}/${fin}`);
+        expect(init?.method).toBe(method);
+        expect(
+            init?.body === undefined ? undefined : JSON.parse(String(init.body))
+        ).toEqual(body);
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
+});
+
+describe('describeParticipantsApiError', () => {
+    const decrire = async () =>
+        describeParticipantsApiError(
+            await retirerParticipant(PROJET, 'u2').catch((e: unknown) => e)
+        );
+
+    it.each([
+        [401, { detail: 'Jeton refusé' }, 'unauthenticated'],
+        [403, { detail: 'Interdit' }, 'forbidden'],
+        [404, metier('PARTICIPANT_INTROUVABLE'), 'participant_introuvable'],
+        [422, metier('NON_PARTICIPANT'), 'participant_introuvable'],
+        [404, { detail: 'Projet introuvable.' }, 'not_found'],
+        [409, metier('RESPONSABLE_NON_RETIRABLE'), 'responsable_non_retirable'],
+        [409, metier('AUTRE'), 'unknown'],
+        [500, undefined, 'unknown'],
+        [502, undefined, 'network'],
+        [503, undefined, 'network'],
+        [504, undefined, 'network'],
+    ])('%i → %s (%#)', async (status, body, kind) => {
+        repond(status, body);
+
+        expect(await decrire()).toEqual({
+            kind,
+            descriptionKey: `participants_dialog.errors.${kind}`,
+            serverMessage: undefined,
+        });
+    });
+
+    it('autre 422 : garde le motif du serveur', async () => {
+        repond(422, metier('AUCUN_ROLE'));
+
+        expect(await decrire()).toMatchObject({
+            kind: 'validation',
+            serverMessage: 'motif AUCUN_ROLE',
+        });
+    });
+
+    it('réseau coupé', async () => {
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+        expect((await decrire()).kind).toBe('network');
     });
 });

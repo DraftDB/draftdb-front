@@ -4,11 +4,10 @@ import { ApiError, apiRequest, getServerMessage } from './http-client';
 import { isServeurIndisponible } from './http-core';
 
 /**
- * Invitation d'un participant (CU 1.2) :
- * `POST /api/projets/{id_projet}/participants`.
+ * Participants d'un projet (CU 1.2 à 1.4) : liste, invitation, rôles, retrait et
+ * transmission du rôle de responsable.
  *
- * ATTENTION : le format de la réponse 201 (§ 5.1.8 du dossier) n'est pas encore
- * connu. Son corps n'est donc pas lu : un statut de succès suffit.
+ * Le corps des réponses aux écritures n'est pas lu : la liste est relue ensuite.
  */
 
 const TIMEOUT_MS = 15_000;
@@ -142,6 +141,161 @@ export const describeInvitationApiError = (
         kind,
         champ: CHAMPS[kind] ?? 'general',
         descriptionKey: `invite_participant_dialog.errors.${kind}`,
+        serverMessage: kind === 'validation' ? getMotif(error) : undefined,
+    };
+};
+
+// ---------------------------------------------------------------------------
+// Liste et gestion des participants (CU 1.2 à 1.4)
+// ---------------------------------------------------------------------------
+
+export interface RolesParticipant {
+    estConcepteur: boolean;
+    estRelecteur: boolean;
+}
+
+export interface Participant extends RolesParticipant {
+    id: string;
+    login: string;
+    estResponsable: boolean;
+}
+
+// Les champs inconnus sont ignorés.
+const listeParticipantsSchema = z.object({
+    participants: z.array(
+        z
+            .object({
+                id_utilisateur: z.string(),
+                login: z.string(),
+                est_concepteur: z.boolean(),
+                est_relecteur: z.boolean(),
+                est_responsable: z.boolean(),
+            })
+            .transform(
+                (participant): Participant => ({
+                    id: participant.id_utilisateur,
+                    login: participant.login,
+                    estConcepteur: participant.est_concepteur,
+                    estRelecteur: participant.est_relecteur,
+                    estResponsable: participant.est_responsable,
+                })
+            )
+    ),
+});
+
+const cheminProjet = (idProjet: string): string =>
+    `/api/projets/${encodeURIComponent(idProjet)}`;
+
+const cheminParticipant = (idProjet: string, idUtilisateur: string): string =>
+    `${cheminProjet(idProjet)}/participants/${encodeURIComponent(idUtilisateur)}`;
+
+/** Participants du projet, le responsable en premier (ordre du back). */
+export const listerParticipants = async (
+    idProjet: string,
+    { signal }: { signal?: AbortSignal } = {}
+): Promise<Participant[]> => {
+    const delai = AbortSignal.timeout(TIMEOUT_MS);
+    const reponse = await apiRequest<unknown>(
+        `${cheminProjet(idProjet)}/participants`,
+        { signal: signal ? AbortSignal.any([signal, delai]) : delai }
+    );
+    return listeParticipantsSchema.parse(reponse).participants;
+};
+
+/** Remplace les deux rôles du participant (CU 1.3). */
+export const modifierRoles = async (
+    idProjet: string,
+    idUtilisateur: string,
+    { estConcepteur, estRelecteur }: RolesParticipant
+): Promise<void> => {
+    await apiRequest<unknown>(cheminParticipant(idProjet, idUtilisateur), {
+        method: 'PATCH',
+        body: { est_concepteur: estConcepteur, est_relecteur: estRelecteur },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+};
+
+/** Retire une personne du projet (CU 1.4). À confirmer avant l'appel. */
+export const retirerParticipant = async (
+    idProjet: string,
+    idUtilisateur: string
+): Promise<void> => {
+    await apiRequest<unknown>(cheminParticipant(idProjet, idUtilisateur), {
+        method: 'DELETE',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+};
+
+/**
+ * Transmet le rôle de responsable (CU 1.3). À confirmer avant l'appel : la
+ * demande part déjà confirmée, sans passer par le 409 du back.
+ */
+export const transmettreResponsable = async (
+    idProjet: string,
+    idUtilisateur: string
+): Promise<void> => {
+    await apiRequest<unknown>(`${cheminProjet(idProjet)}/responsable`, {
+        method: 'PUT',
+        body: { id_utilisateur: idUtilisateur, confirme_transmission: true },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+};
+
+export type ParticipantsApiErrorKind =
+    | 'unauthenticated'
+    | 'forbidden'
+    | 'participant_introuvable'
+    | 'responsable_non_retirable'
+    | 'not_found'
+    | 'validation'
+    | 'network'
+    | 'unknown';
+
+export interface ParticipantsApiErrorDescription {
+    kind: ParticipantsApiErrorKind;
+    descriptionKey: `participants_dialog.errors.${ParticipantsApiErrorKind}`;
+    /** Motif exact du back, renseigné seulement pour `validation`. */
+    serverMessage?: string;
+}
+
+const getParticipantsApiErrorKind = (
+    error: unknown
+): ParticipantsApiErrorKind => {
+    if (isServeurIndisponible(error)) {
+        return 'network';
+    }
+    if (!(error instanceof ApiError)) {
+        return 'unknown';
+    }
+    switch (error.status) {
+        case 401:
+            return 'unauthenticated';
+        case 403:
+            return 'forbidden';
+        case 404:
+            return error.code === 'PARTICIPANT_INTROUVABLE'
+                ? 'participant_introuvable'
+                : 'not_found';
+        case 409:
+            return error.code === 'RESPONSABLE_NON_RETIRABLE'
+                ? 'responsable_non_retirable'
+                : 'unknown';
+        case 422:
+            return error.code === 'NON_PARTICIPANT'
+                ? 'participant_introuvable'
+                : 'validation';
+        default:
+            return 'unknown';
+    }
+};
+
+export const describeParticipantsApiError = (
+    error: unknown
+): ParticipantsApiErrorDescription => {
+    const kind = getParticipantsApiErrorKind(error);
+    return {
+        kind,
+        descriptionKey: `participants_dialog.errors.${kind}`,
         serverMessage: kind === 'validation' ? getMotif(error) : undefined,
     };
 };

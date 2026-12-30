@@ -15,6 +15,7 @@ type OptionalTranslationKeys =
     | 'coherence_panel'
     | 'create_version_dialog'
     | 'invite_participant_dialog'
+    | 'participants_dialog'
     | 'projet_details'
     | 'inscription_page'
     | 'connexion_page'
