@@ -60,6 +60,7 @@ const signalDeLecture = (appel: number): AbortSignal =>
 interface Props {
     projectId: string;
     actif: boolean;
+    version?: number;
 }
 
 const monter = (
@@ -69,8 +70,8 @@ const monter = (
     /** Tous les rendus, pour repérer un état affiché même un instant. */
     const rendus: { projectId: string; etat: EtatParticipants }[] = [];
     const rendu = renderHook(
-        ({ projectId, actif }: Props) => {
-            const valeur = useParticipants(projectId, actif);
+        ({ projectId, actif, version }: Props) => {
+            const valeur = useParticipants(projectId, actif, version);
             rendus.push({ projectId, etat: valeur.etat });
             return valeur;
         },
@@ -97,6 +98,59 @@ describe('useParticipants', () => {
     });
 
     describe('lecture', () => {
+        it('annonce du serveur : la liste est relue, sans repasser par « chargement »', async () => {
+            const { result, rerender, rendus } = await monterPret();
+            const debut = rendus.length;
+            lister.mockResolvedValueOnce(LISTE_2);
+            rerender({ projectId: 'p1', actif: true, version: 1 });
+            await waitFor(() =>
+                expect(result.current.etat).toEqual(pret(LISTE_2))
+            );
+            expect(lister).toHaveBeenCalledTimes(2);
+            expect(
+                rendus.slice(debut).map(({ etat }) => etat.statut)
+            ).not.toContain('chargement');
+        });
+
+        it('annonce pendant que la boîte est fermée : une seule lecture, à l’ouverture', async () => {
+            lister.mockResolvedValue(LISTE_1);
+            const { result, rerender } = monter({
+                projectId: 'p1',
+                actif: false,
+                version: 0,
+            });
+            rerender({ projectId: 'p1', actif: false, version: 1 });
+            expect(lister).not.toHaveBeenCalled();
+            rerender({ projectId: 'p1', actif: true, version: 2 });
+            await waitFor(() =>
+                expect(result.current.etat).toEqual(pret(LISTE_1))
+            );
+            expect(lister).toHaveBeenCalledTimes(1);
+        });
+
+        it('annonce pendant une écriture : la dernière liste lue gagne', async () => {
+            const { result, rerender } = await monterPret();
+            const ecriture = differe<void>();
+            const lectureAnnonce = differe<Participant[]>();
+            vi.mocked(modifierRoles).mockReturnValueOnce(ecriture.promise);
+            lister.mockReturnValueOnce(lectureAnnonce.promise);
+            let fin!: Promise<ActionParticipantOutcome>;
+            act(() => {
+                fin = result.current.modifierRoles('u2', ROLES);
+            });
+            rerender({ projectId: 'p1', actif: true, version: 1 });
+            expect(lister).toHaveBeenCalledTimes(2);
+
+            lister.mockResolvedValueOnce(LISTE_2);
+            await act(async () => {
+                ecriture.resolve();
+                await fin;
+            });
+            await act(async () => lectureAnnonce.resolve(LISTE_1));
+            expect(result.current.etat).toEqual(pret(LISTE_2));
+            expect(result.current.isPending).toBe(false);
+        });
+
         it("n'appelle rien tant que la boîte est fermée, puis charge", async () => {
             lister.mockResolvedValue(LISTE_1);
             const { result, rerender } = monter({

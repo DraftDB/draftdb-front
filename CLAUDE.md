@@ -38,7 +38,7 @@ npm run preview      # prévisualiser le build
 npm run test:e2e     # tests Playwright (Firefox), dossier e2e/ ; test:e2e:ui pour l'interface interactive
 ```
 E2E (Playwright, dossier `e2e/`) : `creer-projet.spec.ts` simule l'API ; `full-stack.spec.ts`, `tables.spec.ts`,
-`participants.spec.ts` et `import-dump.spec.ts` visent le vrai back et ne tournent qu'avec `E2E_BACK=1` (back sur le port 8000 + PostgreSQL du
+`participants.spec.ts`, `temps-reel.spec.ts` et `import-dump.spec.ts` visent le vrai back et ne tournent qu'avec `E2E_BACK=1` (back sur le port 8000 + PostgreSQL du
 dépôt back). Premier lancement : `npx playwright install firefox`. `helpers.ts` : identification, création de projet, etc.
 Docker : `docker build -t draftdb . && docker run -p 8080:8080 draftdb` (nginx sans root, port 8080).
 

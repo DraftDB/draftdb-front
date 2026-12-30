@@ -34,7 +34,7 @@ export class ApiError extends Error {
 export const isServeurIndisponible = (error: unknown): boolean =>
     error instanceof ApiError && [0, 502, 503, 504].includes(error.status);
 
-const baseUrl = (): string => (API_URL ?? '').trim().replace(/\/+$/, '');
+export const baseUrl = (): string => (API_URL ?? '').trim().replace(/\/+$/, '');
 
 /** Vrai si API_URL n'est pas vide, "/" compris. */
 export const isApiConfigured = (): boolean => (API_URL ?? '').trim() !== '';

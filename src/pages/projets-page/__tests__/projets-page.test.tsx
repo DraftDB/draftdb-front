@@ -34,12 +34,24 @@ const Destination: React.FC = () => {
     return <p>{`${pathname} ${JSON.stringify(state)}`}</p>;
 };
 
-const renderPage = () =>
+const EtatNavigation: React.FC = () => (
+    <p data-testid="etat">{JSON.stringify(useLocation().state)}</p>
+);
+
+const renderPage = (state?: unknown) =>
     render(
         <HelmetProvider>
-            <MemoryRouter initialEntries={['/projets']}>
+            <MemoryRouter initialEntries={[{ pathname: '/projets', state }]}>
                 <Routes>
-                    <Route path="/projets" element={<ProjetsPage />} />
+                    <Route
+                        path="/projets"
+                        element={
+                            <>
+                                <ProjetsPage />
+                                <EtatNavigation />
+                            </>
+                        }
+                    />
                     <Route path="*" element={<Destination />} />
                 </Routes>
             </MemoryRouter>
@@ -139,5 +151,25 @@ describe('ProjetsPage', () => {
         renderPage();
         expect(screen.getByText('/ null')).toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each(['acces_retire', 'projet_introuvable'])(
+        'accès perdu dans l’éditeur (%s) : dit pourquoi',
+        async (accesPerdu) => {
+            repondre([]);
+            renderPage({ accesPerdu });
+            expect(await screen.findByRole('alert')).toHaveTextContent(
+                `temps_reel.${accesPerdu}.title`
+            );
+            // Effacé de l'historique : recharger la page ne le répète pas.
+            expect(screen.getByTestId('etat')).toHaveTextContent('null');
+        }
+    );
+
+    it('arrivée normale : aucun bandeau', async () => {
+        repondre([projet]);
+        renderPage();
+        await screen.findByText('Boutique');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });

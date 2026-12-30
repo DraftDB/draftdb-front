@@ -16,6 +16,7 @@ type OptionalTranslationKeys =
     | 'create_version_dialog'
     | 'invite_participant_dialog'
     | 'participants_dialog'
+    | 'temps_reel'
     | 'projet_details'
     | 'inscription_page'
     | 'connexion_page'
