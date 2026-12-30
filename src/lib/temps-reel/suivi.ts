@@ -17,6 +17,8 @@ export interface OptionsSuivi {
 }
 
 export interface Suivi {
+    /** Dernière opération comprise dans l'état affiché. */
+    numero: () => number;
     recevoir: (numero: number, appliquer: () => void) => void;
     /** Le serveur en est à ce numéro : relit le projet s'il est en avance. */
     synchroniser: (numero: number) => void;
@@ -132,6 +134,7 @@ export const creerSuivi = ({ numero, relire }: OptionsSuivi): Suivi => {
     };
 
     return {
+        numero: () => local,
         recevoir: (numeroRecu, appliquer) => {
             if (arrete || numeroRecu <= local) {
                 return;

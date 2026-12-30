@@ -33,6 +33,11 @@ export const RedoUndoStackProvider: React.FC<React.PropsWithChildren> = ({
             setUndoStack([]);
         }, [setUndoStack]);
 
+    const filtrer: RedoUndoStackContext['filtrer'] = useCallback((garder) => {
+        setRedoStack((prev) => prev.filter(garder));
+        setUndoStack((prev) => prev.filter(garder));
+    }, []);
+
     const hasRedo = redoStack.length > 0;
     const hasUndo = undoStack.length > 0;
 
@@ -45,6 +50,7 @@ export const RedoUndoStackProvider: React.FC<React.PropsWithChildren> = ({
                 addUndoAction,
                 resetRedoStack,
                 resetUndoStack,
+                filtrer,
                 hasRedo,
                 hasUndo,
             }}

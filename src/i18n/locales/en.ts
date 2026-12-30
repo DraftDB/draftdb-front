@@ -865,7 +865,7 @@ export const en = {
             description:
                 'Freeze the current state of the schema under a name, to find it again later.',
             local_changes_warning:
-                'The version freezes the state saved on the server. Changes made only in this browser (columns, relationships, renaming, positions…) are not included.',
+                'The version freezes the state saved on the server. Changes made only in this browser (indexes, comments, areas, notes…) are not included.',
             name_label: 'Name',
             name_placeholder: 'e.g. Release 1.0',
             description_label: 'Description',

@@ -2,10 +2,12 @@ import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import {
     ajouterTable,
+    appeler,
     creerProjet,
     demanderSuppressionTable,
     DIALOGUE_CONFLIT,
     ETRANGER,
+    noeud,
     ouvrirImportDump,
     RESPONSABLE,
     sIdentifier,
@@ -15,30 +17,9 @@ import {
 
 test.skip(!process.env.E2E_BACK, 'Back non démarré (définir E2E_BACK=1).');
 
-/** Requête faite par ce compte sans l'éditeur, comme depuis un autre poste. */
-const appeler = async (
-    page: Page,
-    methode: 'get' | 'post' | 'patch',
-    chemin: string,
-    data?: object
-) => {
-    const session = await page.request.post('/api/auth/rafraichir');
-    const { jeton_acces } = await session.json();
-    const reponse = await page.request[methode](chemin, {
-        headers: { Authorization: `Bearer ${jeton_acces}` },
-        data,
-    });
-    expect(reponse.ok()).toBe(true);
-    return reponse.json();
-};
-
 /** Identifiant au format de l'éditeur : 25 caractères. */
 const idElement = () => crypto.randomUUID().replaceAll('-', '').slice(0, 25);
 
-const noeud = (page: Page, nom: string) =>
-    page.locator('.react-flow__node').filter({
-        has: page.getByText(nom, { exact: true }),
-    });
 const aretes = (page: Page) => page.locator('.react-flow__edge');
 const enDirect = (page: Page) =>
     page.getByRole('button', {

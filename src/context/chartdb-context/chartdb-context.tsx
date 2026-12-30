@@ -131,10 +131,13 @@ export interface ChartDBContext {
 
     // Schéma en direct (EX-02)
     /**
-     * Suit le projet depuis cette opération. Sans numéro, ce qui est affiché
-     * n'est pas la version du serveur : le schéma en direct est en pause.
+     * Suit le projet depuis cette version du serveur. Sans elle, l'éditeur
+     * montre autre chose : le schéma en direct est en pause.
      */
-    suivreSchema: (id: string, numero: number | undefined) => void;
+    suivreSchema: (
+        id: string,
+        version: { numero: number; tables: DBTable[] } | undefined
+    ) => void;
     /** Arrête le suivi, avec un message : l'éditeur diverge du serveur. */
     mettreSchemaEnPause: () => void;
     /** false : pas de suivi, l'opération n'est pas prise en charge. */
@@ -142,6 +145,10 @@ export interface ChartDBContext {
     /** Relit le projet si le serveur a dépassé l'état affiché. */
     synchroniserSchema: (numero: number) => void;
     schemaEnPause: boolean;
+    /** Dernière opération affichée ; undefined si le schéma n'est pas suivi. */
+    numeroSchema: () => number | undefined;
+    /** Opération qui a posé la disposition affichée de cette table. */
+    numeroDisposition: (idTable: string) => number;
 
     // Database type operations
     updateDatabaseType: (databaseType: DatabaseType) => Promise<void>;
@@ -429,6 +436,8 @@ export const chartDBContext = createContext<ChartDBContext>({
     deleteDiagram: emptyFn,
     updateDiagramData: emptyFn,
     suivreSchema: emptyFn,
+    numeroSchema: () => undefined,
+    numeroDisposition: () => 0,
     mettreSchemaEnPause: emptyFn,
     appliquerOperation: () => false,
     synchroniserSchema: emptyFn,

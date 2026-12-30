@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { CanvasProvider } from '@/context/canvas-context/canvas-provider';
+import { HorsCollaboration } from '@/context/collaboration-context/hors-collaboration';
 import { ChartDBProvider } from '@/context/chartdb-context/chartdb-provider';
 import { HistoryProvider } from '@/context/history-context/history-provider';
 import {
@@ -56,19 +57,21 @@ export const ReadonlyDiagram: React.FC<ReadonlyDiagramProps> = ({
         <storageContext.Provider value={storageInitialValue}>
             <ChartDBProvider diagram={diagram} readonly>
                 <HistoryProvider>
-                    <ReactFlowProvider>
-                        <CanvasProvider>
-                            {/* React Flow exige un parent à taille définie :
+                    <HorsCollaboration>
+                        <ReactFlowProvider>
+                            <CanvasProvider>
+                                {/* React Flow exige un parent à taille définie :
                                 la zone absolue remplit le cadre du parent
                                 (qui doit être `relative` avec une hauteur). */}
-                            <div className="absolute inset-0">
-                                <Canvas
-                                    initialTables={diagram.tables ?? []}
-                                    miniMap={false}
-                                />
-                            </div>
-                        </CanvasProvider>
-                    </ReactFlowProvider>
+                                <div className="absolute inset-0">
+                                    <Canvas
+                                        initialTables={diagram.tables ?? []}
+                                        miniMap={false}
+                                    />
+                                </div>
+                            </CanvasProvider>
+                        </ReactFlowProvider>
+                    </HorsCollaboration>
                 </HistoryProvider>
             </ChartDBProvider>
         </storageContext.Provider>

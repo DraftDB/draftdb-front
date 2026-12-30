@@ -11,6 +11,10 @@ import logoDark from '@/assets/logo-dark.png';
 import logoLight from '@/assets/logo-light.png';
 import type { EffectiveTheme } from '../theme-context/theme-context';
 
+/** Curseurs et sélections des autres : pas sur l'image. */
+const aExporter = (element: Node): boolean =>
+    !(element instanceof HTMLElement && 'horsExport' in element.dataset);
+
 export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
     children,
 }) => {
@@ -264,6 +268,7 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
                             pixelRatio: scale,
                             skipFonts: true,
                             fontEmbedCSS,
+                            filter: aExporter,
                         });
                         downloadImage(dataUrl, type);
                         return;
@@ -288,6 +293,7 @@ export const ExportImageProvider: React.FC<React.PropsWithChildren> = ({
                             pixelRatio: scale,
                             skipFonts: true,
                             fontEmbedCSS,
+                            filter: aExporter,
                         }
                     );
 

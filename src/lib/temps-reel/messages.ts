@@ -9,6 +9,8 @@ import type { Participant } from '@/lib/api/participants-api';
 /** Une connexion à la séance : un onglet, et non une personne. */
 export interface Connecte extends Participant {
     idConnexion: string;
+    /** Élément sélectionné dans cet onglet. */
+    idElement: string | null;
 }
 
 /** Modification validée du schéma (RG-16 : une par numéro). */
@@ -24,7 +26,35 @@ export interface Operation {
     apres: Record<string, unknown> | null;
 }
 
+interface Auteur {
+    idConnexion: string;
+    idUtilisateur: string;
+}
+
+/** Relayé sans être enregistré, ni garanti. */
+export type MessageEphemere = Auteur &
+    (
+        | {
+              type: 'deplacement';
+              numero: number;
+              tables: { id: string; x: number; y: number }[];
+          }
+        | { type: 'curseur'; x: number; y: number }
+        | { type: 'presence'; idElement: string | null }
+    );
+
+/** Ce que l'éditeur envoie, au format du serveur. */
+export type MessageEnvoye =
+    | {
+          type: 'deplacement';
+          numero_sequence: number;
+          tables: { id: string; x: number; y: number }[];
+      }
+    | { type: 'curseur'; x: number; y: number }
+    | { type: 'presence'; id_element: string | null };
+
 export type MessageTempsReel =
+    | MessageEphemere
     /** Premier message du serveur : toutes les connexions, la nôtre comprise. */
     | { type: 'auth_ok'; numero: number; connexions: Connecte[] }
     | { type: 'operation_appliquee'; operation: Operation }
@@ -57,13 +87,20 @@ const toParticipant = (
 
 const participantSchema = participantServeur.transform(toParticipant);
 const connecteSchema = z
-    .object({ ...champsParticipant, id_connexion: z.string() })
+    .object({
+        ...champsParticipant,
+        id_connexion: z.string(),
+        id_element: z.string().nullable().default(null),
+    })
     .transform(
         (serveur): Connecte => ({
             idConnexion: serveur.id_connexion,
+            idElement: serveur.id_element,
             ...toParticipant(serveur),
         })
     );
+
+const auteur = { id_connexion: z.string(), id_utilisateur: z.string() };
 
 // Les champs inconnus sont ignorés.
 const messageSchema = z
@@ -104,6 +141,25 @@ const messageSchema = z
         z.object({
             type: z.literal('participant_retire'),
             id_utilisateur: z.string(),
+        }),
+        z.object({
+            type: z.literal('deplacement'),
+            ...auteur,
+            numero_sequence: z.number(),
+            tables: z.array(
+                z.object({ id: z.string(), x: z.number(), y: z.number() })
+            ),
+        }),
+        z.object({
+            type: z.literal('curseur'),
+            ...auteur,
+            x: z.number(),
+            y: z.number(),
+        }),
+        z.object({
+            type: z.literal('presence'),
+            ...auteur,
+            id_element: z.string().nullable(),
         }),
     ])
     .transform((message): MessageTempsReel => {
@@ -147,6 +203,29 @@ const messageSchema = z
                 };
             case 'participant_retire':
                 return { type: message.type, id: message.id_utilisateur };
+            case 'deplacement':
+                return {
+                    type: message.type,
+                    idConnexion: message.id_connexion,
+                    idUtilisateur: message.id_utilisateur,
+                    numero: message.numero_sequence,
+                    tables: message.tables,
+                };
+            case 'curseur':
+                return {
+                    type: message.type,
+                    idConnexion: message.id_connexion,
+                    idUtilisateur: message.id_utilisateur,
+                    x: message.x,
+                    y: message.y,
+                };
+            case 'presence':
+                return {
+                    type: message.type,
+                    idConnexion: message.id_connexion,
+                    idUtilisateur: message.id_utilisateur,
+                    idElement: message.id_element,
+                };
             default:
                 return message;
         }

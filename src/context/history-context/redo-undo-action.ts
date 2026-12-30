@@ -9,7 +9,7 @@ import type { Area } from '@/lib/domain/area';
 import type { DBCustomType } from '@/lib/domain/db-custom-type';
 import type { Note } from '@/lib/domain/note';
 
-type Action = keyof ChartDBContext;
+type Action = keyof ChartDBContext | 'modifierTables';
 
 type RedoUndoActionBase<T extends Action, RD, UD> = {
     action: T;
@@ -27,6 +27,13 @@ type RedoUndoActionUpdateTable = RedoUndoActionBase<
     'updateTable',
     { tableId: string; table: Partial<DBTable> },
     { tableId: string; table: Partial<DBTable> }
+>;
+
+/** Les seules propriétés changées : le reste des tables n'est pas remis. */
+type RedoUndoActionModifierTables = RedoUndoActionBase<
+    'modifierTables',
+    { tables: PartialExcept<DBTable, 'id'>[] },
+    { tables: PartialExcept<DBTable, 'id'>[] }
 >;
 
 type RedoUndoActionAddTables = RedoUndoActionBase<
@@ -213,6 +220,7 @@ export type RedoUndoAction =
     | RedoUndoActionUpdateTable
     | RedoUndoActionUpdateDiagramName
     | RedoUndoActionUpdateTablesState
+    | RedoUndoActionModifierTables
     | RedoUndoActionAddField
     | RedoUndoActionRemoveField
     | RedoUndoActionUpdateField

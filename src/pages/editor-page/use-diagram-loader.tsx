@@ -173,7 +173,12 @@ export const useDiagramLoader = () => {
             // Une copie locale peut différer du serveur : rien à y appliquer.
             const versionServeur =
                 result.kind === 'opened' && result.source === 'server';
-            suivreSchema(id, versionServeur ? numero : undefined);
+            suivreSchema(
+                id,
+                versionServeur && numero !== undefined && diagram
+                    ? { numero, tables: diagram.tables ?? [] }
+                    : undefined
+            );
             if (result.kind === 'opened' && !versionServeur) {
                 toast({
                     title: t('temps_reel.schema_en_pause.title'),

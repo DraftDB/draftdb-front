@@ -51,6 +51,8 @@ export interface ApiRequestOptions {
     body?: unknown;
     query?: Record<string, string | number | boolean | undefined | null>;
     signal?: AbortSignal;
+    /** La requête survit à la fermeture de la page (corps de 64 Kio au plus). */
+    keepalive?: boolean;
 }
 
 export interface SendRequestOptions extends ApiRequestOptions {
@@ -108,7 +110,14 @@ const buildError = (status: number, payload: unknown): ApiError => {
 
 export async function sendRequest<T>(
     path: string,
-    { method = 'GET', body, query, signal, jeton }: SendRequestOptions = {}
+    {
+        method = 'GET',
+        body,
+        query,
+        signal,
+        keepalive,
+        jeton,
+    }: SendRequestOptions = {}
 ): Promise<T> {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query ?? {})) {
@@ -136,6 +145,7 @@ export async function sendRequest<T>(
             headers,
             body: body !== undefined ? JSON.stringify(body) : undefined,
             signal,
+            keepalive,
             // Le refresh token est dans un cookie HttpOnly de /api/auth.
             credentials: path.startsWith(AUTH_PREFIX) ? 'same-origin' : 'omit',
         });

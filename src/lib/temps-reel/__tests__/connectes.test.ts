@@ -9,6 +9,7 @@ const connecte = (
     estResponsable = false
 ): Connecte => ({
     idConnexion,
+    idElement: null,
     id,
     login,
     estConcepteur: true,

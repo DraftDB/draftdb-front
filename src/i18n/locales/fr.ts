@@ -884,7 +884,7 @@ export const fr: LanguageTranslation = {
             description:
                 "Figez l'état actuel du schéma sous un nom, pour le retrouver plus tard.",
             local_changes_warning:
-                "La version fige l'état enregistré sur le serveur. Les modifications faites seulement dans ce navigateur (colonnes, relations, renommages, positions…) n'y figurent pas.",
+                "La version fige l'état enregistré sur le serveur. Les modifications faites seulement dans ce navigateur (index, commentaires, zones, notes…) n'y figurent pas.",
             name_label: 'Nom',
             name_placeholder: 'Ex. : Livraison 1.0',
             description_label: 'Description',

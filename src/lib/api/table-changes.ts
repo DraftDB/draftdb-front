@@ -18,7 +18,7 @@ export interface PlannedChange<T> {
 export interface ChangePlan<T> {
     /** Changements à envoyer, dans l'ordre. Une requête chacun (P2, RG-16). */
     changes: PlannedChange<T>[];
-    /** Propriétés sans route serveur (position, couleur, commentaire…). */
+    /** Propriétés que cette route ne prend pas (position, couleur, commentaire…). */
     localOnly: Partial<T>;
 }
 
@@ -50,8 +50,8 @@ const omitKeys = <T extends object>(
 
 /**
  * Changements d'une table (CU 2.2) : seul le nom a une route (renommer_table).
- * Position, couleur, schéma, commentaire… restent locaux : ce ne sont pas des
- * opérations numérotées.
+ * Position, largeur et couleur partent à part (`disposition-api.ts`) ; schéma,
+ * commentaire… restent locaux.
  */
 export const planTableChanges = (
     table: DBTable,

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { historyContext } from './history-context';
 import { useChartDB } from '@/hooks/use-chartdb';
 import { useRedoUndoStack } from '@/hooks/use-redo-undo-stack';
+import { remettre } from './modifications-tables';
 import type { RedoUndoActionHandlers } from './redo-undo-action';
 
 export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
@@ -65,6 +66,11 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
                 return updateTablesState(() => tables, {
                     updateHistory: false,
                     forceOverride: true,
+                });
+            },
+            modifierTables: ({ redoData, undoData }) => {
+                return updateTablesState(remettre(undoData, redoData), {
+                    updateHistory: false,
                 });
             },
             addField: ({ redoData: { tableId, field } }) => {
@@ -283,6 +289,11 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
                     addDependencies(dependencies, { updateHistory: false }),
                 ]);
             },
+            modifierTables: ({ redoData, undoData }) => {
+                return updateTablesState(remettre(redoData, undoData), {
+                    updateHistory: false,
+                });
+            },
             addIndex: ({ undoData: { tableId, indexId } }) => {
                 return removeIndex(tableId, indexId, { updateHistory: false });
             },
@@ -392,6 +403,7 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
 
         await handler?.({
             undoData: action.undoData,
+            redoData: action.redoData,
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any);
     };
@@ -406,6 +418,7 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
         addUndoAction(action);
 
         await handler?.({
+            undoData: action.undoData,
             redoData: action.redoData,
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any);

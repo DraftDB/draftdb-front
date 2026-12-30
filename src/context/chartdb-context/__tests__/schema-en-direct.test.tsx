@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
     postRelation: vi.fn(),
     deleteRelation: vi.fn(),
     putRelation: vi.fn(),
+    patchDisposition: vi.fn(),
     toast: vi.fn(),
     hasDiff: false,
 }));
@@ -44,6 +45,9 @@ vi.mock('@/lib/api/relations-api', async (original) => ({
     deleteRelation: mocks.deleteRelation,
     putRelation: mocks.putRelation,
 }));
+vi.mock('@/lib/api/disposition-api', () => ({
+    patchDisposition: mocks.patchDisposition,
+}));
 vi.mock('@/components/toast/use-toast', () => ({ toast: mocks.toast }));
 vi.mock('i18next', () => ({ default: { t: (key: string) => key } }));
 vi.mock('react-i18next', () => ({
@@ -61,6 +65,7 @@ import {
     storageContext,
     storageInitialValue,
 } from '@/context/storage-context/storage-context';
+import type { RedoUndoAction } from '@/context/history-context/redo-undo-action';
 import type { StorageContext } from '@/context/storage-context/storage-context';
 import { ApiError } from '@/lib/api/http-client';
 import { useChartDB } from '@/hooks/use-chartdb';
@@ -167,6 +172,7 @@ const pile = {
     addUndoAction: vi.fn(),
     resetRedoStack: vi.fn(),
     resetUndoStack: vi.fn(),
+    filtrer: vi.fn<(garder: (action: RedoUndoAction) => boolean) => void>(),
     hasRedo: false,
     hasUndo: false,
 };
@@ -191,7 +197,7 @@ const op = (numero: number, autres: Partial<Operation>): Operation => ({
 });
 const enApres = (valeur: object) => valeur as Record<string, unknown>;
 const renommage = (numero: number, name: string) =>
-    op(numero, { idEntite: 't', apres: enApres(table('t', { name })) });
+    op(numero, { idEntite: 't', apres: enApres(table('t', { name, x: 300 })) });
 
 const monter = (numero: number | undefined = 10) => {
     const depart = projet([table('t', { x: 300 }), table('c')]);
@@ -201,7 +207,12 @@ const monter = (numero: number | undefined = 10) => {
     });
     act(() => {
         result.current.loadDiagramFromData(depart);
-        result.current.suivreSchema(PROJET, numero);
+        result.current.suivreSchema(
+            PROJET,
+            numero === undefined
+                ? undefined
+                : { numero, tables: depart.tables ?? [] }
+        );
     });
     vi.clearAllMocks();
     return { result, rerender, unmount };
@@ -211,11 +222,17 @@ const recevoir = (result: Editeur, operation: Operation) =>
     act(async () => {
         result.current.appliquerOperation(PROJET, operation);
     });
+const deplacer = (result: Editeur, place: Partial<DBTable>) =>
+    result.current.updateTablesState((tables) =>
+        tables.map((t) => (t.id === 't' ? { ...t, ...place } : t))
+    );
 const noms = (result: Editeur) => result.current.tables.map(({ name }) => name);
 
 beforeEach(() => {
     vi.resetAllMocks();
     mocks.hasDiff = false;
+    // Sans réponse, sauf dans les tests qui en donnent une.
+    mocks.patchDisposition.mockReturnValue(new Promise(() => {}));
 });
 afterEach(() => vi.useRealTimers());
 
@@ -281,11 +298,15 @@ describe('modifications des autres', () => {
         expect(copie.relationships?.map(({ id }) => id)).toEqual(['r2']);
     });
 
-    it('l’historique d’annulation est vidé', async () => {
+    it('l’historique d’annulation est vidé, sauf les déplacements', async () => {
         const { result } = monter();
         await recevoir(result, renommage(11, 'client'));
-        expect(pile.resetUndoStack).toHaveBeenCalled();
-        expect(pile.resetRedoStack).toHaveBeenCalled();
+        const [[garder]] = pile.filtrer.mock.calls;
+        const restent = ['updateIndex', 'modifierTables', 'updateArea'].filter(
+            (action) => garder({ action } as RedoUndoAction)
+        );
+        // Déplacements : les annuler ne touche pas au travail des autres.
+        expect(restent).toEqual(['modifierTables', 'updateArea']);
     });
 
     it('import : le projet est relu et remplace tout', async () => {
@@ -307,12 +328,12 @@ describe('modifications des autres', () => {
         expect(result.current.relationships).toEqual([]);
     });
 
-    it('serveur en avance au retour du canal : relu, position gardée', async () => {
+    it('serveur en avance au retour du canal : relu, positions comprises', async () => {
         const { result } = monter();
         mocks.ouvrirProjet.mockResolvedValue(
             reponseOuverture(
                 15,
-                projet([table('t', { name: 'client' }), table('c')])
+                projet([table('t', { name: 'client', x: 70 }), table('c')])
             )
         );
         await act(async () => result.current.synchroniserSchema(10));
@@ -320,11 +341,11 @@ describe('modifications des autres', () => {
         await act(async () => result.current.synchroniserSchema(15));
         expect(result.current.getTable('t')).toMatchObject({
             name: 'client',
-            x: 300,
+            x: 70,
         });
         expect(copie.tables?.find(({ id }) => id === 't')).toMatchObject({
             name: 'client',
-            x: 300,
+            x: 70,
         });
     });
 
@@ -578,7 +599,7 @@ describe('autre projet ouvert pendant une écriture', () => {
         copie = structuredClone(autre);
         act(() => {
             result.current.loadDiagramFromData(autre);
-            result.current.suivreSchema(AUTRE, 10);
+            result.current.suivreSchema(AUTRE, { numero: 10, tables: [] });
         });
         await act(async () => {
             repondre();
@@ -601,26 +622,193 @@ describe('annulation', () => {
         expect(mocks.toast).not.toHaveBeenCalled();
     });
 
-    it('déplacement encore en cours d’écriture : son état d’avant n’est pas empilé', async () => {
+    it('écriture locale en cours : son état d’avant n’est pas empilé', async () => {
         const { result } = monter();
+        const index = {
+            id: 'i',
+            name: 'i',
+            unique: false,
+            fieldIds: ['t_a'],
+            createdAt: 1,
+        };
         await act(async () => {
-            const deplacement = result.current.updateTablesState((tables) =>
-                tables.map((t) => ({ ...t, x: 50 }))
-            );
+            const ajout = result.current.addIndex('t', index);
             result.current.appliquerOperation(PROJET, renommage(11, 'client'));
-            await deplacement;
-        });
-        expect(result.current.getTable('t')).toMatchObject({
-            name: 'client',
-            x: 50,
+            await ajout;
         });
         expect(pile.addUndoAction).not.toHaveBeenCalled();
-        await act(() =>
-            result.current.updateTablesState((tables) =>
-                tables.map((t) => ({ ...t, x: 60 }))
-            )
-        );
+        await act(() => result.current.addIndex('t', { ...index, id: 'j' }));
         expect(pile.addUndoAction).toHaveBeenCalledTimes(1);
+    });
+
+    it('déplacement : seules les propriétés changées sont empilées', async () => {
+        const { result } = monter();
+        await act(async () => {
+            const geste = deplacer(result, { x: 50, y: 5 });
+            result.current.appliquerOperation(PROJET, renommage(11, 'client'));
+            await geste;
+        });
+        expect(pile.addUndoAction).toHaveBeenCalledExactlyOnceWith({
+            action: 'modifierTables',
+            undoData: { tables: [{ id: 't', x: 300, y: 0 }] },
+            redoData: { tables: [{ id: 't', x: 50, y: 5 }] },
+        });
+    });
+
+    it('rien n’a bougé : rien à annuler, rien à envoyer', async () => {
+        const { result } = monter();
+        await act(() => deplacer(result, { x: 300 }));
+        expect(pile.addUndoAction).not.toHaveBeenCalled();
+        expect(mocks.patchDisposition).not.toHaveBeenCalled();
+    });
+});
+
+describe('disposition', () => {
+    const deplacee = (numero: number, id: string, x: number, y = 0) =>
+        op(numero, {
+            cible: 'projet',
+            apres: {
+                disposition: [{ id, x, y, width: null, color: '#111111' }],
+            },
+        });
+    const place = (result: Editeur, id = 't') => {
+        const affichee = result.current.getTable(id);
+        const copiee = copie.tables?.find((t) => t.id === id);
+        expect(copiee?.x).toBe(affichee?.x);
+        return affichee?.x;
+    };
+
+    it('déplacement d’un autre : à l’écran et dans la copie, historique gardé', async () => {
+        const { result } = monter();
+        await recevoir(result, deplacee(11, 'c', 80));
+        expect(place(result, 'c')).toBe(80);
+        expect(place(result)).toBe(300);
+        expect(pile.filtrer).not.toHaveBeenCalled();
+        expect(pile.resetUndoStack).not.toHaveBeenCalled();
+        expect(result.current.numeroSchema()).toBe(11);
+        expect(result.current.numeroDisposition('c')).toBe(11);
+        expect(result.current.numeroDisposition('t')).toBe(10);
+    });
+
+    it('le mien : une requête, et un renommage reçu pendant l’envoi ne le défait pas', async () => {
+        const { result } = monter();
+        let repondre: (reponse: object) => void = () => {};
+        mocks.patchDisposition.mockReturnValue(
+            new Promise((resolve) => {
+                repondre = resolve;
+            })
+        );
+        await act(() => deplacer(result, { x: 50 }));
+        expect(mocks.patchDisposition).toHaveBeenCalledExactlyOnceWith(PROJET, [
+            { id: 't', x: 50 },
+        ]);
+        await recevoir(result, renommage(11, 'client'));
+        expect(place(result)).toBe(50);
+        // Un autre l'a déplacée après moi : son message arrive avant ma réponse.
+        await recevoir(result, deplacee(12, 't', 50));
+        await recevoir(result, deplacee(13, 't', 90));
+        await act(async () =>
+            repondre({
+                numero: 12,
+                tables: [{ id: 't', x: 50, y: 0, width: null, color: null }],
+            })
+        );
+        expect(place(result)).toBe(90);
+        expect(noms(result)[0]).toBe('client');
+    });
+
+    it('flèche maintenue : le premier pas part aussitôt, le reste ensemble', async () => {
+        const { result } = monter();
+        vi.useFakeTimers();
+        let numero = 10;
+        mocks.patchDisposition.mockImplementation(async () => ({
+            numero: (numero += 1),
+            tables: [],
+        }));
+        for (let x = 1; x <= 30; x += 1) {
+            await act(async () => {
+                await deplacer(result, { x });
+                await vi.advanceTimersByTimeAsync(33);
+            });
+        }
+        await act(() => vi.advanceTimersByTimeAsync(1_000));
+        expect(
+            mocks.patchDisposition.mock.calls.map(([, tables]) => tables)
+        ).toEqual([[{ id: 't', x: 1 }], [{ id: 't', x: 30 }]]);
+    });
+
+    it('page fermée juste après un changement de largeur : il part', async () => {
+        const { result } = monter();
+        await act(() => deplacer(result, { width: 400 }));
+        expect(mocks.patchDisposition).not.toHaveBeenCalled();
+        window.dispatchEvent(new Event('pagehide'));
+        expect(mocks.patchDisposition).toHaveBeenCalledTimes(1);
+    });
+
+    it('réponse seule (canal coupé) : le numéro avance', async () => {
+        const { result } = monter();
+        mocks.patchDisposition.mockResolvedValue({
+            numero: 11,
+            tables: [{ id: 't', x: 50, y: 0, width: null, color: null }],
+        });
+        await act(() => deplacer(result, { x: 50 }));
+        expect(result.current.numeroSchema()).toBe(11);
+        expect(place(result)).toBe(50);
+    });
+
+    it('refus : la table revient à sa place, avec un message', async () => {
+        const { result } = monter();
+        mocks.patchDisposition.mockRejectedValue(
+            new ApiError({ status: 403, message: 'non' })
+        );
+        await act(() => deplacer(result, { x: 50 }));
+        // La copie locale suit l'écran, un peu après.
+        await vi.waitFor(() => expect(place(result)).toBe(300));
+        expect(mocks.toast).toHaveBeenCalledExactlyOnceWith({
+            variant: 'destructive',
+            title: 'api_errors.table_update.title',
+            description: 'api_errors.table_update.forbidden',
+        });
+        expect(mocks.ouvrirProjet).not.toHaveBeenCalled();
+    });
+
+    it('panne : le projet est relu, car le serveur a pu écrire', async () => {
+        const { result } = monter();
+        mocks.patchDisposition.mockRejectedValue(
+            new ApiError({ status: 0, message: 'réseau' })
+        );
+        mocks.ouvrirProjet.mockResolvedValue(
+            reponseOuverture(11, projet([table('t', { x: 50 }), table('c')]))
+        );
+        await act(() => deplacer(result, { x: 50 }));
+        expect(place(result)).toBe(50);
+    });
+
+    it('couleur et largeur partent aussi, après un temps de calme', async () => {
+        const { result } = monter();
+        vi.useFakeTimers();
+        await act(() =>
+            result.current.updateTable('t', { color: '#abcdef', width: 300 })
+        );
+        expect(mocks.patchDisposition).not.toHaveBeenCalled();
+        await act(() => vi.advanceTimersByTimeAsync(400));
+        expect(mocks.patchDisposition).toHaveBeenCalledWith(PROJET, [
+            { id: 't', color: '#abcdef', width: 300 },
+        ]);
+    });
+
+    it('en pause ou en aperçu DBML : rien n’est envoyé', async () => {
+        const { result, rerender } = monter();
+        mocks.hasDiff = true;
+        rerender();
+        await act(() => deplacer(result, { x: 50 }));
+        mocks.hasDiff = false;
+        rerender();
+        act(() => result.current.mettreSchemaEnPause());
+        await act(() => deplacer(result, { x: 60 }));
+        expect(mocks.patchDisposition).not.toHaveBeenCalled();
+        expect(result.current.getTable('t')?.x).toBe(60);
+        expect(result.current.numeroSchema()).toBeUndefined();
     });
 });
 
@@ -630,7 +818,10 @@ it('retour à un état d’avant (fin d’édition DBML) : le projet est relu', 
     const ajout = table('n');
     await recevoir(result, op(11, { action: 'ajout', apres: enApres(ajout) }));
     mocks.ouvrirProjet.mockResolvedValue(
-        reponseOuverture(11, projet([table('t'), table('c'), ajout]))
+        reponseOuverture(
+            11,
+            projet([table('t', { x: 300 }), table('c'), ajout])
+        )
     );
     await act(async () => result.current.loadDiagramFromData(avant));
     expect(noms(result)).toEqual(['t', 'c', 'n']);
@@ -718,7 +909,9 @@ describe('pause', () => {
         await act(async () => result.current.synchroniserSchema(50));
         expect(mocks.ouvrirProjet).not.toHaveBeenCalled();
         expect(noms(result)[0]).toBe('t');
-        act(() => result.current.suivreSchema(PROJET, 11));
+        act(() =>
+            result.current.suivreSchema(PROJET, { numero: 11, tables: [] })
+        );
         expect(result.current.schemaEnPause).toBe(false);
     });
 

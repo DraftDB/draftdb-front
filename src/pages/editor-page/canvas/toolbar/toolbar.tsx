@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/card/card';
 import {
     ZoomIn,
@@ -40,6 +40,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
     const { getZoom, zoomIn, zoomOut, fitView } = useReactFlow();
     const [zoom, setZoom] = useState<string>(convertToPercentage(getZoom()));
     const { setShowFilter, reorderTables } = useCanvas();
+    const reorderRef = useRef(reorderTables);
+    useEffect(() => {
+        reorderRef.current = reorderTables;
+    }, [reorderTables]);
     const { hasActiveFilter } = useDiagramFilter();
     const { showAlert } = useAlert();
     const serree = useStore(({ width }) => width < LARGEUR_BARRE);
@@ -85,9 +89,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ readonly }) => {
             description: t('reorder_diagram_alert.description'),
             actionLabel: t('reorder_diagram_alert.reorder'),
             closeLabel: t('reorder_diagram_alert.cancel'),
-            onAction: reorderTables,
+            // Les tables ont pu bouger pendant la question.
+            onAction: () => reorderRef.current(),
         });
-    }, [t, showAlert, reorderTables]);
+    }, [t, showAlert]);
 
     return (
         <div className="px-1">
