@@ -145,3 +145,26 @@ export const rouvrirProjet = async (page: Page) => {
 };
 
 export { DIALOGUE_CONFLIT };
+
+/** Requête faite par ce compte sans l'éditeur, comme depuis un autre poste. */
+export const appeler = async (
+    page: Page,
+    methode: 'get' | 'post' | 'patch',
+    chemin: string,
+    data?: object
+) => {
+    const session = await page.request.post('/api/auth/rafraichir');
+    const { jeton_acces } = await session.json();
+    const reponse = await page.request[methode](chemin, {
+        headers: { Authorization: `Bearer ${jeton_acces}` },
+        data,
+    });
+    expect(reponse.ok()).toBe(true);
+    return reponse.json();
+};
+
+/** Table du canevas portant ce nom. */
+export const noeud = (page: Page, nom: string) =>
+    page.locator('.react-flow__node').filter({
+        has: page.getByText(nom, { exact: true }),
+    });
