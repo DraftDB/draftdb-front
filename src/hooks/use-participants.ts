@@ -31,10 +31,16 @@ const CHARGEMENT: EtatParticipants = { statut: 'chargement' };
  *   compte : la suivante, la fermeture ou un autre projet l'annulent ;
  * - une seule écriture à la fois, verrou tenu jusqu'à la fin de la relecture
  *   qui la suit, qu'elle ait réussi ou non ;
+ * - `version` change quand le serveur annonce un changement (temps réel) : la
+ *   liste affichée est relue ;
  * - une écriture partie n'est jamais annulée : le serveur l'appliquerait
  *   peut-être quand même.
  */
-export function useParticipants(projectId: string, actif: boolean) {
+export function useParticipants(
+    projectId: string,
+    actif: boolean,
+    version = 0
+) {
     const [vue, setVue] = useState({
         projet: projectId,
         actif,
@@ -123,6 +129,17 @@ export function useParticipants(projectId: string, actif: boolean) {
             lectureRef.current = null;
         };
     }, [actif, projectId, recharger]);
+
+    // Après l'effet d'ouverture : boîte fermée, ou ouverte en même temps, il n'y
+    // a rien de plus à relire.
+    const lueRef = useRef({ actif, version });
+    useEffect(() => {
+        const precedente = lueRef.current;
+        lueRef.current = { actif, version };
+        if (actif && precedente.actif && precedente.version !== version) {
+            void recharger();
+        }
+    }, [actif, version, recharger]);
 
     const ecrire = useCallback(
         async (

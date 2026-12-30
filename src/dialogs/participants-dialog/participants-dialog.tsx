@@ -16,6 +16,7 @@ import { useDialog } from '@/hooks/use-dialog';
 import { useInviteParticipant } from '@/hooks/use-invite-participant';
 import { useParticipants } from '@/hooks/use-participants';
 import type { ActionParticipantOutcome } from '@/hooks/use-participants';
+import { useTempsReel } from '@/hooks/use-temps-reel';
 import type {
     InvitationApiErrorDescription,
     InvitationForm,
@@ -39,6 +40,7 @@ export const ParticipantsDialog: React.FC<ParticipantsDialogProps> = ({
     // En mode API, l'UUID du projet est l'identifiant du diagramme.
     const { diagramId } = useChartDB();
     const { compte } = useAuth();
+    const { versionParticipants } = useTempsReel();
     const { t } = useTranslation();
     const {
         etat,
@@ -47,7 +49,7 @@ export const ParticipantsDialog: React.FC<ParticipantsDialogProps> = ({
         modifierRoles,
         retirer,
         transmettre,
-    } = useParticipants(diagramId, open);
+    } = useParticipants(diagramId, open, versionParticipants);
     const { isPending: invitationEnCours, submit } =
         useInviteParticipant(diagramId);
 

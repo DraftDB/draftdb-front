@@ -2,6 +2,7 @@ import { Logo } from '@/components/logo/logo';
 import { LienGithub } from '@/components/logo/lien-github';
 import React from 'react';
 import { DiagramName } from './diagram-name';
+import { PersonnesEnLigne } from './personnes-en-ligne';
 import { LastSaved } from './last-saved';
 import { LanguageNav } from './language-nav/language-nav';
 import { Menu } from './menu/menu';
@@ -22,6 +23,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = () => {
                 <DiagramName />
             </div>
             <div className="hidden shrink-0 items-center justify-end gap-2 sm:flex xl:flex-1">
+                <PersonnesEnLigne />
                 <LastSaved />
                 {/* Déjà dans la barre latérale : on gagne la place ici. */}
                 <LienGithub className="hidden lg:inline-flex" />
