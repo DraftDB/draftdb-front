@@ -741,8 +741,6 @@ export const en = {
         },
 
         invite_participant_dialog: {
-            menu_item: 'Invite a participant…',
-            title: 'Invite a participant',
             description:
                 'Enter the exact login of the person. They get access to the project right away.',
             login_label: 'Login',
@@ -751,11 +749,9 @@ export const en = {
                 concepteur: 'Can edit the schema.',
                 relecteur: 'Can approve or reject a version.',
             },
-            close: 'Close',
             invite: 'Invite',
             inviting: 'Inviting…',
             added: 'Participant added: {{login}}',
-            added_title: 'Added since this window was opened',
             field_errors: {
                 login_required: 'Enter the login of the person.',
                 login_too_long: 'The login cannot exceed {{max}} characters.',
@@ -773,6 +769,46 @@ export const en = {
                 network:
                     'The server did not respond. The invitation may have been saved: you can try again, a person who was already added will not be added twice.',
                 unknown: 'An unexpected error occurred. Please try again.',
+            },
+        },
+
+        participants_dialog: {
+            menu_item: 'Participants…',
+            title: 'Participants',
+            description: 'The people who have access to this project.',
+            vous: '(you)',
+            loading: 'Loading participants…',
+            retry: 'Try again',
+            close: 'Close',
+            role_de: '{{role}}: {{login}}',
+            dernier_role: 'At least one role is required.',
+            actions_de: 'Actions for {{login}}',
+            cancel: 'Cancel',
+            retirer: {
+                action: 'Remove from project',
+                title: 'Remove {{login}} from the project?',
+                description:
+                    'This person will immediately lose access to the project. Their contributions are kept, and you can invite them again.',
+            },
+            transmettre: {
+                action: 'Transfer the project manager role',
+                title: 'Transfer the project manager role to {{login}}?',
+                description:
+                    'You will no longer be able to manage participants or create versions. You will remain a designer on the project.',
+            },
+            errors: {
+                unauthenticated: 'Your session has expired. Sign in again.',
+                forbidden:
+                    "You don't have, or no longer have, the required rights on this project.",
+                participant_introuvable:
+                    'This person is no longer a participant in the project.',
+                responsable_non_retirable:
+                    "The project manager can't be removed: transfer the role first.",
+                not_found: 'The project could not be found.',
+                validation: 'The server rejected this change.',
+                network:
+                    "The server didn't respond. Check the list before trying again.",
+                unknown: 'An unexpected error occurred. Try again.',
             },
         },
 

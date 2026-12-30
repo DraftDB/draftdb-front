@@ -33,9 +33,9 @@ export interface DialogContext {
 
     openCompareVersionsDialog: () => void;
     closeCompareVersionsDialog: () => void;
-    // Invite participant dialog (API mode)
-    openInviteParticipantDialog: () => void;
-    closeInviteParticipantDialog: () => void;
+    // Participants dialog (API mode)
+    openParticipantsDialog: () => void;
+    closeParticipantsDialog: () => void;
 
     // Export SQL dialog
     openExportSQLDialog: (params: Omit<ExportSQLDialogProps, 'dialog'>) => void;
@@ -107,8 +107,8 @@ export const dialogContext = createContext<DialogContext>({
     closeConsultVersionDialog: emptyFn,
     openCompareVersionsDialog: emptyFn,
     closeCompareVersionsDialog: emptyFn,
-    openInviteParticipantDialog: emptyFn,
-    closeInviteParticipantDialog: emptyFn,
+    openParticipantsDialog: emptyFn,
+    closeParticipantsDialog: emptyFn,
     openExportSQLDialog: emptyFn,
     closeExportSQLDialog: emptyFn,
     closeCreateRelationshipDialog: emptyFn,

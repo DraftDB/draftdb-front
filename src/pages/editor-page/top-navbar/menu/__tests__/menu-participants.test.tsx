@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
     openImportDumpDialog: vi.fn(),
     openImportDatabaseDialog: vi.fn(),
     openImportDiagramDialog: vi.fn(),
-    openInviteParticipantDialog: vi.fn(),
+    openParticipantsDialog: vi.fn(),
     openCreateVersionDialog: vi.fn(),
     diagramId: '',
 }));
@@ -36,7 +36,7 @@ vi.mock('@/hooks/use-dialog', () => ({
         openExportDiagramDialog: vi.fn(),
         openImportDiagramDialog: mocks.openImportDiagramDialog,
         openImportDumpDialog: mocks.openImportDumpDialog,
-        openInviteParticipantDialog: mocks.openInviteParticipantDialog,
+        openParticipantsDialog: mocks.openParticipantsDialog,
         openCreateVersionDialog: mocks.openCreateVersionDialog,
     }),
 }));
@@ -92,7 +92,7 @@ import { Menu } from '../menu';
 const user = userEvent.setup({ pointerEventsCheck: 0 });
 
 const PROJET = '3f2b8c1e-0000-4000-8000-000000000001';
-const ENTREE = 'invite_participant_dialog.menu_item';
+const ENTREE = 'participants_dialog.menu_item';
 
 const ouvrirActions = async () => {
     render(<Menu />);
@@ -100,7 +100,7 @@ const ouvrirActions = async () => {
     await screen.findByText('menu.actions.new');
 };
 
-describe('Menu > Inviter un participant', () => {
+describe('Menu > Participants', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.apiConfigured = true;
@@ -119,12 +119,12 @@ describe('Menu > Inviter un participant', () => {
         expect(screen.queryByText(ENTREE)).toBeNull();
     });
 
-    it('projet du serveur : l’entrée ouvre la boîte d’invitation', async () => {
+    it('projet du serveur : l’entrée ouvre la boîte Participants', async () => {
         await ouvrirActions();
 
         await user.click(screen.getByText(ENTREE));
 
-        expect(mocks.openInviteParticipantDialog).toHaveBeenCalledTimes(1);
+        expect(mocks.openParticipantsDialog).toHaveBeenCalledTimes(1);
         expect(mocks.openCreateVersionDialog).not.toHaveBeenCalled();
     });
 });

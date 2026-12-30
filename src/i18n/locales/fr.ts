@@ -757,8 +757,6 @@ export const fr: LanguageTranslation = {
         },
 
         invite_participant_dialog: {
-            menu_item: 'Inviter un participant…',
-            title: 'Inviter un participant',
             description:
                 'Saisissez le login exact de la personne. Elle accède aussitôt au projet.',
             login_label: 'Login',
@@ -767,11 +765,9 @@ export const fr: LanguageTranslation = {
                 concepteur: 'Peut modifier le schéma.',
                 relecteur: 'Peut approuver ou refuser une version.',
             },
-            close: 'Fermer',
             invite: 'Inviter',
             inviting: 'Invitation…',
             added: 'Participant ajouté : {{login}}',
-            added_title: "Ajoutés depuis l'ouverture de cette fenêtre",
             field_errors: {
                 login_required: 'Saisissez le login de la personne.',
                 login_too_long:
@@ -789,6 +785,46 @@ export const fr: LanguageTranslation = {
                 validation: 'Le serveur a refusé cette invitation.',
                 network:
                     "Le serveur n'a pas répondu. L'invitation a peut-être été enregistrée : vous pouvez réessayer, une personne déjà ajoutée ne le sera pas deux fois.",
+                unknown: "Une erreur inattendue s'est produite. Réessayez.",
+            },
+        },
+
+        participants_dialog: {
+            menu_item: 'Participants…',
+            title: 'Participants',
+            description: 'Les personnes qui ont accès à ce projet.',
+            vous: '(vous)',
+            loading: 'Chargement des participants…',
+            retry: 'Réessayer',
+            close: 'Fermer',
+            role_de: '{{role}} : {{login}}',
+            dernier_role: 'Il faut au moins un rôle.',
+            actions_de: 'Actions pour {{login}}',
+            cancel: 'Annuler',
+            retirer: {
+                action: 'Retirer du projet',
+                title: 'Retirer {{login}} du projet ?',
+                description:
+                    "Cette personne perdra aussitôt l'accès au projet. Ses contributions sont conservées, et vous pourrez l'inviter de nouveau.",
+            },
+            transmettre: {
+                action: 'Transmettre le rôle de responsable',
+                title: 'Transmettre le rôle de responsable à {{login}} ?',
+                description:
+                    'Vous ne pourrez plus gérer les participants ni créer de version. Vous resterez concepteur du projet.',
+            },
+            errors: {
+                unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
+                forbidden:
+                    "Vous n'avez pas ou plus les droits nécessaires sur ce projet.",
+                participant_introuvable:
+                    'Cette personne ne participe plus au projet.',
+                responsable_non_retirable:
+                    "Le responsable ne peut pas être retiré : transmettez d'abord son rôle.",
+                not_found: 'Le projet est introuvable.',
+                validation: 'Le serveur a refusé cette modification.',
+                network:
+                    "Le serveur n'a pas répondu. Vérifiez la liste avant de réessayer.",
                 unknown: "Une erreur inattendue s'est produite. Réessayez.",
             },
         },

@@ -59,7 +59,7 @@ export const Menu: React.FC<MenuProps> = () => {
         openCreateVersionDialog,
         openConsultVersionDialog,
         openCompareVersionsDialog,
-        openInviteParticipantDialog,
+        openParticipantsDialog,
         openExportSQLDialog,
         openImportDatabaseDialog,
         openExportImageDialog,
@@ -211,8 +211,8 @@ export const Menu: React.FC<MenuProps> = () => {
                                 {t('menu.actions.compare_versions')}
                             </MenubarItem>
                             <MenubarSeparator />
-                            <MenubarItem onClick={openInviteParticipantDialog}>
-                                {t('invite_participant_dialog.menu_item')}
+                            <MenubarItem onClick={openParticipantsDialog}>
+                                {t('participants_dialog.menu_item')}
                             </MenubarItem>
                         </>
                     ) : null}
