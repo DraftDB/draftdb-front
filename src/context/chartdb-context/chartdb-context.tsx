@@ -15,6 +15,7 @@ import type { Area } from '@/lib/domain/area';
 import type { DBCustomType } from '@/lib/domain/db-custom-type';
 import type { Note } from '@/lib/domain/note';
 import type { TableLinks } from '@/lib/api/tables-api';
+import type { Operation } from '@/lib/temps-reel/messages';
 
 /**
  * Demande la confirmation du concepteur avant la suppression d'une table.
@@ -121,8 +122,26 @@ export interface ChartDBContext {
     deleteDiagram: () => Promise<void>;
     updateDiagramData: (
         diagram: Diagram,
-        options?: { forceUpdateStorage?: boolean }
+        options?: {
+            forceUpdateStorage?: boolean;
+            /** Opération du serveur dont ce diagramme est le résultat. */
+            numeroSequence?: number;
+        }
     ) => Promise<void>;
+
+    // Schéma en direct (EX-02)
+    /**
+     * Suit le projet depuis cette opération. Sans numéro, ce qui est affiché
+     * n'est pas la version du serveur : le schéma en direct est en pause.
+     */
+    suivreSchema: (id: string, numero: number | undefined) => void;
+    /** Arrête le suivi, avec un message : l'éditeur diverge du serveur. */
+    mettreSchemaEnPause: () => void;
+    /** false : pas de suivi, l'opération n'est pas prise en charge. */
+    appliquerOperation: (operation: Operation) => boolean;
+    /** Relit le projet si le serveur a dépassé l'état affiché. */
+    synchroniserSchema: (numero: number) => void;
+    schemaEnPause: boolean;
 
     // Database type operations
     updateDatabaseType: (databaseType: DatabaseType) => Promise<void>;
@@ -409,6 +428,11 @@ export const chartDBContext = createContext<ChartDBContext>({
     clearDiagramData: emptyFn,
     deleteDiagram: emptyFn,
     updateDiagramData: emptyFn,
+    suivreSchema: emptyFn,
+    mettreSchemaEnPause: emptyFn,
+    appliquerOperation: () => false,
+    synchroniserSchema: emptyFn,
+    schemaEnPause: false,
 
     // Database type operations
     updateDatabaseType: emptyFn,

@@ -22,7 +22,11 @@ const ZOE_BIS = connecte('c3', 'u2', 'zoe');
 describe('appliquerMessage', () => {
     it('auth_ok remplace tout', () => {
         expect(
-            appliquerMessage([ZOE], { type: 'auth_ok', connexions: [ALICE] })
+            appliquerMessage([ZOE], {
+                type: 'auth_ok',
+                numero: 0,
+                connexions: [ALICE],
+            })
         ).toEqual([ALICE]);
     });
 

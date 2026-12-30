@@ -201,17 +201,20 @@ export const ImportDumpDialog: React.FC<ImportDumpDialogProps> = ({
             setResult(response);
             let localFailed = false;
             try {
-                await updateDiagramData({
-                    ...currentDiagram,
-                    databaseType: diagram.databaseType,
-                    tables: diagram.tables ?? [],
-                    relationships: diagram.relationships ?? [],
-                    dependencies: diagram.dependencies ?? [],
-                    areas: diagram.areas ?? [],
-                    customTypes: diagram.customTypes ?? [],
-                    notes: diagram.notes ?? [],
-                    updatedAt: new Date(),
-                });
+                await updateDiagramData(
+                    {
+                        ...currentDiagram,
+                        databaseType: diagram.databaseType,
+                        tables: diagram.tables ?? [],
+                        relationships: diagram.relationships ?? [],
+                        dependencies: diagram.dependencies ?? [],
+                        areas: diagram.areas ?? [],
+                        customTypes: diagram.customTypes ?? [],
+                        notes: diagram.notes ?? [],
+                        updatedAt: new Date(),
+                    },
+                    { numeroSequence: response.numero_sequence }
+                );
             } catch {
                 localFailed = true;
             }

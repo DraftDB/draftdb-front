@@ -11,9 +11,23 @@ export interface Connecte extends Participant {
     idConnexion: string;
 }
 
+/** Modification validée du schéma (RG-16 : une par numéro). */
+export interface Operation {
+    numero: number;
+    cible: string;
+    action: string;
+    idEntite: string | null;
+    idAuteur: string;
+    /** `apres` ne dit pas tout : le projet est à relire. */
+    recharger: boolean;
+    /** État après l'opération ; null pour une suppression. */
+    apres: Record<string, unknown> | null;
+}
+
 export type MessageTempsReel =
     /** Premier message du serveur : toutes les connexions, la nôtre comprise. */
-    | { type: 'auth_ok'; connexions: Connecte[] }
+    | { type: 'auth_ok'; numero: number; connexions: Connecte[] }
+    | { type: 'operation_appliquee'; operation: Operation }
     | { type: 'connexion_ouverte'; connexion: Connecte }
     | { type: 'connexion_fermee'; idConnexion: string }
     | { type: 'participant_ajoute' }
@@ -56,7 +70,18 @@ const messageSchema = z
     .discriminatedUnion('type', [
         z.object({
             type: z.literal('auth_ok'),
+            numero_sequence: z.number(),
             connectes: z.array(connecteSchema),
+        }),
+        z.object({
+            type: z.literal('operation_appliquee'),
+            numero_sequence: z.number(),
+            cible: z.string(),
+            action: z.string(),
+            id_entite: z.string().nullable(),
+            id_auteur: z.string(),
+            recharger: z.boolean(),
+            apres: z.record(z.string(), z.unknown()).nullable(),
         }),
         z.object({
             type: z.literal('connexion_ouverte'),
@@ -84,7 +109,24 @@ const messageSchema = z
     .transform((message): MessageTempsReel => {
         switch (message.type) {
             case 'auth_ok':
-                return { type: message.type, connexions: message.connectes };
+                return {
+                    type: message.type,
+                    numero: message.numero_sequence,
+                    connexions: message.connectes,
+                };
+            case 'operation_appliquee':
+                return {
+                    type: message.type,
+                    operation: {
+                        numero: message.numero_sequence,
+                        cible: message.cible,
+                        action: message.action,
+                        idEntite: message.id_entite,
+                        idAuteur: message.id_auteur,
+                        recharger: message.recharger,
+                        apres: message.apres,
+                    },
+                };
             case 'connexion_fermee':
                 return {
                     type: message.type,

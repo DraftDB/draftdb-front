@@ -29,7 +29,9 @@ const DEBUT: Seance = {
 
 /** `auth_ok` compris : les annonces faites pendant une coupure sont perdues. */
 const changeLesParticipants = ({ type }: MessageTempsReel): boolean =>
-    type !== 'connexion_ouverte' && type !== 'connexion_fermee';
+    type !== 'connexion_ouverte' &&
+    type !== 'connexion_fermee' &&
+    type !== 'operation_appliquee';
 
 /**
  * Ce que quelqu'un d'autre vient de changer dans les droits de ce compte, en
