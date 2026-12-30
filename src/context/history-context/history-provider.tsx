@@ -2,16 +2,8 @@ import React, { useMemo } from 'react';
 import { historyContext } from './history-context';
 import { useChartDB } from '@/hooks/use-chartdb';
 import { useRedoUndoStack } from '@/hooks/use-redo-undo-stack';
-import type { DBTable } from '@/lib/domain/db-table';
+import { remettre } from './modifications-tables';
 import type { RedoUndoActionHandlers } from './redo-undo-action';
-
-/** Remet ces propriétés ; une table disparue depuis est ignorée. */
-const remettre =
-    (valeurs: PartialExcept<DBTable, 'id'>[]) =>
-    (tables: DBTable[]): PartialExcept<DBTable, 'id'>[] =>
-        tables.map(
-            ({ id }) => valeurs.find((table) => table.id === id) ?? { id }
-        );
 
 export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
     children,
@@ -76,8 +68,8 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
                     forceOverride: true,
                 });
             },
-            modifierTables: ({ redoData: { tables } }) => {
-                return updateTablesState(remettre(tables), {
+            modifierTables: ({ redoData, undoData }) => {
+                return updateTablesState(remettre(undoData, redoData), {
                     updateHistory: false,
                 });
             },
@@ -297,8 +289,8 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
                     addDependencies(dependencies, { updateHistory: false }),
                 ]);
             },
-            modifierTables: ({ undoData: { tables } }) => {
-                return updateTablesState(remettre(tables), {
+            modifierTables: ({ redoData, undoData }) => {
+                return updateTablesState(remettre(redoData, undoData), {
                     updateHistory: false,
                 });
             },
@@ -411,6 +403,7 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
 
         await handler?.({
             undoData: action.undoData,
+            redoData: action.redoData,
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any);
     };
@@ -425,6 +418,7 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
         addUndoAction(action);
 
         await handler?.({
+            undoData: action.undoData,
             redoData: action.redoData,
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any);

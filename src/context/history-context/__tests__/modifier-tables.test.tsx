@@ -60,15 +60,33 @@ it('annuler puis rétablir : ces propriétés seulement, sur les tables restante
     act(() => result.current.pile.filtrer(survitAuServeur));
     expect(result.current.pile.undoStack).toEqual([action]);
 
-    const actuelles = [table('t', { name: 'client', x: 9 }), table('c')];
+    const actuelles = [
+        table('t', { name: 'client', x: 9, width: 300 }),
+        table('c'),
+    ];
     await act(async () => result.current.histoire.undo());
     const [annuler, options] = mocks.updateTablesState.mock.calls[0];
     expect(annuler(actuelles)).toEqual([
-        { id: 't', x: 0, width: undefined },
+        { id: 't', x: 0, y: 0, width: undefined },
         { id: 'c' },
     ]);
     expect(options).toEqual({ updateHistory: false });
     await act(async () => result.current.histoire.redo());
     const [retablir] = mocks.updateTablesState.mock.calls[1];
-    expect(retablir(actuelles)[0]).toEqual({ id: 't', x: 9, width: 300 });
+    expect(retablir([table('t')])[0]).toEqual({
+        id: 't',
+        x: 9,
+        y: 0,
+        width: 300,
+    });
+    // Un autre l'a déplacée depuis : sa place reste, ma largeur est annulée.
+    expect(annuler([table('t', { x: 9, y: 50, width: 300 })])[0]).toEqual({
+        id: 't',
+        width: undefined,
+    });
+    // Arrondi du serveur : c'est encore mon déplacement.
+    expect(annuler([table('t', { x: 9.004, width: 300 })])[0]).toHaveProperty(
+        'x',
+        0
+    );
 });

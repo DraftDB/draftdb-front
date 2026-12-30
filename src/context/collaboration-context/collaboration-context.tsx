@@ -13,11 +13,15 @@ export interface CollaborationContext
     deplacementInterdit: boolean;
 }
 
-export const collaborationContext = createContext<CollaborationContext>({
+/** Sans personne d'autre : rien n'est envoyé ni montré. */
+export const collaborationNeutre: CollaborationContext = {
     ...creerEphemeres(undefined),
     deplacer: emptyFn,
     relacher: emptyFn,
     pointer: emptyFn,
     selectionner: emptyFn,
     deplacementInterdit: false,
-});
+};
+
+export const collaborationContext =
+    createContext<CollaborationContext>(collaborationNeutre);

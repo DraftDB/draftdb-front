@@ -717,6 +717,34 @@ describe('disposition', () => {
         expect(noms(result)[0]).toBe('client');
     });
 
+    it('flèche maintenue : le premier pas part aussitôt, le reste ensemble', async () => {
+        const { result } = monter();
+        vi.useFakeTimers();
+        let numero = 10;
+        mocks.patchDisposition.mockImplementation(async () => ({
+            numero: (numero += 1),
+            tables: [],
+        }));
+        for (let x = 1; x <= 30; x += 1) {
+            await act(async () => {
+                await deplacer(result, { x });
+                await vi.advanceTimersByTimeAsync(33);
+            });
+        }
+        await act(() => vi.advanceTimersByTimeAsync(1_000));
+        expect(
+            mocks.patchDisposition.mock.calls.map(([, tables]) => tables)
+        ).toEqual([[{ id: 't', x: 1 }], [{ id: 't', x: 30 }]]);
+    });
+
+    it('page fermée juste après un changement de largeur : il part', async () => {
+        const { result } = monter();
+        await act(() => deplacer(result, { width: 400 }));
+        expect(mocks.patchDisposition).not.toHaveBeenCalled();
+        window.dispatchEvent(new Event('pagehide'));
+        expect(mocks.patchDisposition).toHaveBeenCalledTimes(1);
+    });
+
     it('réponse seule (canal coupé) : le numéro avance', async () => {
         const { result } = monter();
         mocks.patchDisposition.mockResolvedValue({

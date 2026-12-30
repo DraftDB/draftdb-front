@@ -94,7 +94,10 @@ const rienACopier = (): ACopier => ({
 const idsAffiches = ({ tables }: Diagram): Set<string> =>
     new Set(tables?.map(({ id }) => id));
 
-/** Redimensionner et choisir une couleur émettent beaucoup de changements. */
+/**
+ * Redimensionner, choisir une couleur ou garder une flèche enfoncée émettent
+ * beaucoup de changements.
+ */
 const DELAI_CALME_MS = 400;
 
 const superposerTout = (
@@ -466,6 +469,13 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
         [afficher]
     );
 
+    const dernierEnvoiRef = useRef(-Infinity);
+    useEffect(() => {
+        const partir = () => suiviRef.current?.dispositions.envoyerMaintenant();
+        window.addEventListener('pagehide', partir);
+        return () => window.removeEventListener('pagehide', partir);
+    }, []);
+
     const enregistrerDisposition: SchemaEnDirect['enregistrerDisposition'] =
         useCallback((avant, apres) => {
             const { apercu, diagramme } = optionsRef.current;
@@ -475,12 +485,16 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
             }
             const changements = changementsDisposition(avant, apres);
             if (changements.length > 0) {
+                const rapproche =
+                    Date.now() - dernierEnvoiRef.current < DELAI_CALME_MS;
+                dernierEnvoiRef.current = Date.now();
                 suivi.dispositions.enregistrer(
                     changements,
-                    changements.some(
-                        ({ width, color }) =>
-                            width !== undefined || color !== undefined
-                    )
+                    rapproche ||
+                        changements.some(
+                            ({ width, color }) =>
+                                width !== undefined || color !== undefined
+                        )
                         ? DELAI_CALME_MS
                         : 0
                 );

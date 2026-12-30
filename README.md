@@ -243,7 +243,7 @@ Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur 
 
 - Au relâchement d'une table, sa place part dans un seul `PATCH /api/projets/{id}/disposition`, comme sa largeur et sa couleur. En cas de refus, elle revient à la place enregistrée, avec un message. « Organiser automatiquement » agit donc pour tout le monde.
 - Pendant le geste, sa position est envoyée aux autres, au plus une fois toutes les 50 ms et sans être enregistrée. Si le geste est abandonné ou la connexion coupée, la table revient à sa place chez eux, en 5 s au plus.
-- Si deux personnes déplacent la même table, le dernier relâchement gagne.
+- Si deux personnes déplacent la même table, le dernier relâchement gagne. `Ctrl+Z` ne ramène pas une table qu'un autre a déplacée depuis.
 - Le curseur des autres s'affiche avec leur nom et leur couleur, et disparaît après 5 s sans bouger. La table qu'ils ont sélectionnée est entourée. Rien de cela n'apparaît sur une image exportée.
 - Un relecteur voit tout mais ne déplace, n'élargit et ne colore aucune table : le serveur réserve la disposition aux concepteurs.
 

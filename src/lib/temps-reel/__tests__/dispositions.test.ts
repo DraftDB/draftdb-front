@@ -216,3 +216,40 @@ it('arrêté (projet quitté) : finit d’envoyer, sans rien afficher', async ()
     expect(surReponse).not.toHaveBeenCalled();
     expect(surEchec).not.toHaveBeenCalled();
 });
+
+it('après un renvoi sans les disparues, la valeur la plus récente gagne', async () => {
+    const d = creer();
+    d.enregistrer([
+        { id: 't', x: 1 },
+        { id: 'c', x: 1 },
+    ]);
+    d.enregistrer([{ id: 't', x: 2 }], 400);
+    await requetes[0].refuser(
+        refus(404, { code: 'TABLE_INTROUVABLE', ids: ['c'] })
+    );
+    d.enregistrer([{ id: 't', x: 3 }], 400);
+    expect(d.superposer(table('t')).x).toBe(3);
+});
+
+it('table encore inconnue (import) : envoyée une fois le projet relu', async () => {
+    const d = creer();
+    d.enregistrer([
+        { id: 'neuve', x: 5 },
+        { id: 'jamais', x: 5 },
+    ]);
+    expect(requetes).toEqual([]);
+    d.initialiser([table('t'), table('neuve')], 20);
+    expect(d.superposer(table('neuve')).x).toBe(5);
+    await attendre();
+    expect(requetes.map((r) => r.changements)).toEqual([
+        [{ id: 'neuve', x: 5 }],
+    ]);
+});
+
+it('envoyerMaintenant : sans attendre la fin du délai', () => {
+    const d = creer();
+    d.enregistrer([{ id: 't', width: 300 }], 400);
+    expect(requetes).toEqual([]);
+    d.envoyerMaintenant();
+    expect(requetes).toHaveLength(1);
+});

@@ -283,3 +283,69 @@ test('organisation automatique et zone', async ({
     await expect.poll(() => place(alice, 'clients')).toEqual(chezLui);
     await chezBob.close();
 });
+
+test('table supprimée par un autre pendant qu’on la tient', async ({
+    page: alice,
+    browser,
+    baseURL,
+}) => {
+    test.setTimeout(60_000);
+    await sIdentifier(alice, RESPONSABLE);
+    const idProjet = await creerProjet(alice);
+    const projet = `/api/projets/${idProjet}`;
+    for (const nom of ['clients', 'commandes']) {
+        await ajouterTable(alice, nom);
+        await expect(noeud(alice, nom)).toHaveCount(1);
+    }
+    await inviter(alice, idProjet, ETRANGER, { est_concepteur: true });
+    const lire = async () => (await appeler(alice, 'get', projet)).diagramme;
+    const [clients, commandes] = (await lire()).tables;
+    await appeler(alice, 'patch', `${projet}/disposition`, {
+        tables: [
+            { id: clients.id, x: 0, y: 0 },
+            { id: commandes.id, x: 0, y: 200 },
+        ],
+    });
+    const { page: bob, contexte: chezBob } = await ouvrir(
+        browser,
+        baseURL,
+        ETRANGER,
+        idProjet
+    );
+    await expect(enLigne(bob, 2)).toBeVisible();
+    await expect(enLigne(alice, 2)).toBeVisible();
+    await toutAfficher(alice);
+    await immobile(alice, 'clients');
+
+    // Alice tient « clients », avec « commandes » dans la même sélection.
+    await noeud(alice, 'commandes').click({ position: { x: 60, y: 12 } });
+    await noeud(alice, 'clients').click({
+        position: { x: 60, y: 12 },
+        modifiers: ['Shift'],
+    });
+    await prendre(alice, 'clients', 80);
+    await expect.poll(() => x(bob, 'commandes')).toBeGreaterThan(40);
+    await appeler(
+        bob,
+        'delete',
+        `${projet}/tables/${clients.id}?confirme_suppression=true`
+    );
+    await expect(noeud(alice, 'clients')).toHaveCount(0);
+    await alice.mouse.move(700, 300, { steps: 4 });
+    await alice.mouse.up();
+
+    // La place de l'autre est enregistrée, et elle suit de nouveau Bob.
+    const gardee = await place(alice, 'commandes');
+    await expect
+        .poll(async () => Math.round((await lire()).tables[0].x))
+        .toBe(gardee.x);
+    await appeler(bob, 'patch', `${projet}/disposition`, {
+        tables: [{ id: commandes.id, x: 10, y: 300 }],
+    });
+    for (const page of [alice, bob]) {
+        await expect
+            .poll(() => place(page, 'commandes'))
+            .toEqual({ x: 10, y: 300 });
+    }
+    await chezBob.close();
+});

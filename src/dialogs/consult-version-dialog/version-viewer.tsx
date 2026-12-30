@@ -5,6 +5,7 @@ import { ReactFlowProvider } from '@xyflow/react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/button/button';
 import { CanvasProvider } from '@/context/canvas-context/canvas-provider';
+import { HorsCollaboration } from '@/context/collaboration-context/hors-collaboration';
 import { ChartDBProvider } from '@/context/chartdb-context/chartdb-provider';
 import { HistoryProvider } from '@/context/history-context/history-provider';
 import {
@@ -110,33 +111,35 @@ export const VersionViewer: React.FC<VersionViewerProps> = ({
                 <storageContext.Provider value={storageInitialValue}>
                     <ChartDBProvider diagram={diagram} readonly>
                         <HistoryProvider>
-                            <ReactFlowProvider>
-                                <CanvasProvider>
-                                    {/* React Flow exige un parent à taille définie :
+                            <HorsCollaboration>
+                                <ReactFlowProvider>
+                                    <CanvasProvider>
+                                        {/* React Flow exige un parent à taille définie :
                                         la zone absolue remplit tout l'écran. */}
-                                    <div
-                                        className="relative min-h-0 w-full flex-1"
-                                        style={{ width: '100vw' }}
-                                    >
                                         <div
-                                            className="absolute inset-0"
-                                            style={{
-                                                position: 'absolute',
-                                                top: 0,
-                                                right: 0,
-                                                bottom: 0,
-                                                left: 0,
-                                            }}
+                                            className="relative min-h-0 w-full flex-1"
+                                            style={{ width: '100vw' }}
                                         >
-                                            <Canvas
-                                                initialTables={
-                                                    diagram.tables ?? []
-                                                }
-                                            />
+                                            <div
+                                                className="absolute inset-0"
+                                                style={{
+                                                    position: 'absolute',
+                                                    top: 0,
+                                                    right: 0,
+                                                    bottom: 0,
+                                                    left: 0,
+                                                }}
+                                            >
+                                                <Canvas
+                                                    initialTables={
+                                                        diagram.tables ?? []
+                                                    }
+                                                />
+                                            </div>
                                         </div>
-                                    </div>
-                                </CanvasProvider>
-                            </ReactFlowProvider>
+                                    </CanvasProvider>
+                                </ReactFlowProvider>
+                            </HorsCollaboration>
                         </HistoryProvider>
                     </ChartDBProvider>
                 </storageContext.Provider>

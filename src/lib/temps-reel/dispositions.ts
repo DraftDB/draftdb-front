@@ -37,6 +37,8 @@ export interface Dispositions {
     retirer: (id: string) => void;
     /** Envoie, tout de suite ou après `delai` ms sans autre changement. */
     enregistrer: (changements: Changement[], delai?: number) => void;
+    /** Le navigateur se ferme : sans attendre la fin du délai. */
+    envoyerMaintenant: () => void;
     /** La table avec la disposition à afficher ; la même si rien ne change. */
     superposer: (table: DBTable) => DBTable;
     /**
@@ -116,6 +118,8 @@ export const creerDispositions = ({
     let enregistrees = new Map<string, Disposition>();
     let numeros = new Map<string, number>();
     let base = 0;
+    /** Tables affichées avant la relecture qui suit un import. */
+    let inconnues: Changement[] = [];
     let envois: Envoi[] = [];
     let enCours = false;
     let arrete = false;
@@ -179,6 +183,37 @@ export const creerDispositions = ({
         }
     };
 
+    const enregistrer: Dispositions['enregistrer'] = (
+        changements,
+        delai = 0
+    ) => {
+        for (const { id, ...valeurs } of changements) {
+            if (!enregistrees.has(id)) {
+                inconnues.push({ id, ...valeurs });
+                continue;
+            }
+            const enAttente = envois.filter(({ parti }) => !parti);
+            // Le dernier : un envoi à refaire contient des valeurs plus vieilles.
+            let envoi =
+                [...enAttente].reverse().find((e) => e.changements.has(id)) ??
+                enAttente.find((e) => e.changements.size < TABLES_MAX);
+            if (!envoi) {
+                envoi = { changements: new Map(), parti: false };
+                envois.push(envoi);
+            }
+            envoi.changements.set(id, {
+                ...envoi.changements.get(id),
+                ...valeurs,
+            });
+        }
+        if (delai === 0) {
+            void vider();
+        } else {
+            clearTimeout(minuteur);
+            minuteur = setTimeout(() => void vider(), delai);
+        }
+    };
+
     return {
         initialiser: (tables, numero) => {
             enregistrees = new Map(
@@ -186,6 +221,13 @@ export const creerDispositions = ({
             );
             numeros = new Map();
             base = numero;
+            const aReprendre = inconnues.filter(({ id }) =>
+                enregistrees.has(id)
+            );
+            inconnues = [];
+            if (aReprendre.length > 0) {
+                enregistrer(aReprendre);
+            }
         },
         poser: (id, disposition, numero) => {
             enregistrees.set(id, disposition);
@@ -196,31 +238,8 @@ export const creerDispositions = ({
         retirer: (id) => {
             enregistrees.delete(id);
         },
-        enregistrer: (changements, delai = 0) => {
-            for (const { id, ...valeurs } of changements) {
-                if (!enregistrees.has(id)) {
-                    continue;
-                }
-                const enAttente = envois.filter(({ parti }) => !parti);
-                let envoi =
-                    enAttente.find((e) => e.changements.has(id)) ??
-                    enAttente.find((e) => e.changements.size < TABLES_MAX);
-                if (!envoi) {
-                    envoi = { changements: new Map(), parti: false };
-                    envois.push(envoi);
-                }
-                envoi.changements.set(id, {
-                    ...envoi.changements.get(id),
-                    ...valeurs,
-                });
-            }
-            if (delai === 0) {
-                void vider();
-            } else {
-                clearTimeout(minuteur);
-                minuteur = setTimeout(() => void vider(), delai);
-            }
-        },
+        enregistrer,
+        envoyerMaintenant: () => void vider(),
         superposer: (table) => {
             const enregistree = enregistrees.get(table.id);
             if (!enregistree) {

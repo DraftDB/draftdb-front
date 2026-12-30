@@ -149,7 +149,7 @@ export { DIALOGUE_CONFLIT };
 /** Requête faite par ce compte sans l'éditeur, comme depuis un autre poste. */
 export const appeler = async (
     page: Page,
-    methode: 'get' | 'post' | 'patch',
+    methode: 'get' | 'post' | 'patch' | 'delete',
     chemin: string,
     data?: object
 ) => {

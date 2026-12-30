@@ -286,7 +286,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     initialTables,
     miniMap = true,
 }) => {
-    const { getEdge, getInternalNode, getNode } = useReactFlow();
+    const { getEdge, getInternalNode, getNode, getNodes } = useReactFlow();
     const updateNodeInternals = useUpdateNodeInternals();
     const [selectedTableIds, setSelectedTableIds] = useState<string[]>([]);
     const [selectedRelationshipIds, setSelectedRelationshipIds] = useState<
@@ -1538,6 +1538,43 @@ export const Canvas: React.FC<CanvasProps> = ({
             getNode,
         ]
     );
+
+    // React Flow ne signale pas la fin d'un geste interrompu : table tenue
+    // supprimée par un autre, deuxième doigt posé. Les tables resteraient en
+    // main, sans être enregistrées ni suivre les autres.
+    const surChangementRef = useRef(onNodesChangeHandler);
+    useEffect(() => {
+        surChangementRef.current = onNodesChangeHandler;
+    }, [onNodesChangeHandler]);
+    useEffect(() => {
+        let minuteur: ReturnType<typeof setTimeout> | undefined;
+        const surAppui = () => clearTimeout(minuteur);
+        const surFin = () => {
+            clearTimeout(minuteur);
+            minuteur = setTimeout(() => {
+                const enMain = getNodes().filter(({ dragging }) => dragging);
+                if (enMain.length > 0) {
+                    surChangementRef.current(
+                        enMain.map(({ id, position }) => ({
+                            id,
+                            type: 'position',
+                            position,
+                            dragging: false,
+                        }))
+                    );
+                }
+            }, 100);
+        };
+        window.addEventListener('pointerdown', surAppui, true);
+        window.addEventListener('pointerup', surFin, true);
+        window.addEventListener('pointercancel', surFin, true);
+        return () => {
+            clearTimeout(minuteur);
+            window.removeEventListener('pointerdown', surAppui, true);
+            window.removeEventListener('pointerup', surFin, true);
+            window.removeEventListener('pointercancel', surFin, true);
+        };
+    }, [getNodes]);
 
     const eventConsumer = useCallback(
         (event: ChartDBEvent) => {

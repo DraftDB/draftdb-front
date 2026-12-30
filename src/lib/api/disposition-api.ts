@@ -19,7 +19,12 @@ export const patchDisposition = async (
 ): Promise<DispositionEnregistree> => {
     const reponse = await apiRequest<PatchDispositionResponse>(
         `/api/projets/${encodeURIComponent(projetId)}/disposition`,
-        { method: 'PATCH', body: { tables } }
+        {
+            method: 'PATCH',
+            body: { tables },
+            // Une largeur ou une couleur part parfois à la fermeture de la page.
+            keepalive: tables.length <= 100,
+        }
     );
     return { numero: reponse.numero_sequence, tables: reponse.tables };
 };
