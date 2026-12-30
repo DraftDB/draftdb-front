@@ -606,6 +606,20 @@ export const Canvas: React.FC<CanvasProps> = ({
         });
 
         setNodes((prevNodes) => {
+            const prevNodesById = new Map(
+                prevNodes.map((node) => [node.id, node])
+            );
+            // Le schéma peut changer à tout moment (temps réel) : ne pas lâcher
+            // ce que l'utilisateur a sélectionné ou déplace.
+            const enMain = (id: string) => {
+                const prevNode = prevNodesById.get(id);
+                return {
+                    ...(prevNode?.selected ? { selected: true } : {}),
+                    ...(prevNode?.dragging
+                        ? { dragging: true, position: prevNode.position }
+                        : {}),
+                };
+            };
             const newNodes = [
                 ...tables.map((table) => {
                     const isOverlapping =
@@ -641,6 +655,7 @@ export const Canvas: React.FC<CanvasProps> = ({
 
                     return {
                         ...node,
+                        ...enMain(table.id),
                         data: {
                             ...node.data,
                             isOverlapping,
@@ -649,15 +664,19 @@ export const Canvas: React.FC<CanvasProps> = ({
                         },
                     };
                 }),
-                ...areas.map((area) =>
-                    areaToAreaNode(area, {
+                ...areas.map((area) => ({
+                    ...areaToAreaNode(area, {
                         tables,
                         filter,
                         databaseType,
                         filterLoading,
-                    })
-                ),
-                ...notes.map((note) => noteToNoteNode(note)),
+                    }),
+                    ...enMain(area.id),
+                })),
+                ...notes.map((note) => ({
+                    ...noteToNoteNode(note),
+                    ...enMain(note.id),
+                })),
                 ...prevNodes.filter(
                     (n) =>
                         n.type === 'temp-cursor' ||
@@ -764,7 +783,7 @@ export const Canvas: React.FC<CanvasProps> = ({
     ]);
 
     useEffect(() => {
-        const checkParentAreas = debounce(() => {
+        const checkParentAreas = () => {
             const visibleTables = nodes
                 .filter((node) => node.type === 'table' && !node.hidden)
                 .map((node) => (node as TableNodeType).data.table);
@@ -813,9 +832,11 @@ export const Canvas: React.FC<CanvasProps> = ({
                     { updateHistory: false }
                 );
             }
-        }, 300);
+        };
 
-        checkParentAreas();
+        const timeout = setTimeout(checkParentAreas, 300);
+        // Sinon un ancien appel réécrirait des tables périmées.
+        return () => clearTimeout(timeout);
     }, [nodes, updateTablesState]);
 
     const onConnectHandler = useCallback(
@@ -1417,8 +1438,13 @@ export const Canvas: React.FC<CanvasProps> = ({
             let newOverlappingGraph: Graph<string> = overlapGraph;
             if (event.action === 'add_tables') {
                 for (const table of event.data.tables) {
+                    const node = getNode(table.id) as TableNodeType | undefined;
+                    if (!node) {
+                        // Pas encore sur le canevas.
+                        continue;
+                    }
                     newOverlappingGraph = findTableOverlapping(
-                        { node: getNode(table.id) as TableNodeType },
+                        { node },
                         {
                             nodes: nodes.filter(
                                 (node) => !node.hidden && node.type === 'table'

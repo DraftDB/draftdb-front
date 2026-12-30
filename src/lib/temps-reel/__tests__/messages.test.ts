@@ -24,6 +24,7 @@ describe('lireMessage', () => {
     it('auth_ok : les connexions, au format du front', () => {
         expect(lire(authOk())).toEqual({
             type: 'auth_ok',
+            numero: 0,
             connexions: [
                 {
                     idConnexion: 'c1',
@@ -77,6 +78,32 @@ describe('lireMessage', () => {
         expect(
             lire({ type: 'participant_retire', id_utilisateur: 'u2' })
         ).toEqual({ type: 'participant_retire', id: 'u2' });
+    });
+
+    it('opération du schéma', () => {
+        expect(
+            lire({
+                type: 'operation_appliquee',
+                numero_sequence: 43,
+                cible: 'table',
+                action: 'suppression',
+                id_entite: 't',
+                id_auteur: 'u2',
+                recharger: false,
+                apres: null,
+            })
+        ).toEqual({
+            type: 'operation_appliquee',
+            operation: {
+                numero: 43,
+                cible: 'table',
+                action: 'suppression',
+                idEntite: 't',
+                idAuteur: 'u2',
+                recharger: false,
+                apres: null,
+            },
+        });
     });
 
     it.each([

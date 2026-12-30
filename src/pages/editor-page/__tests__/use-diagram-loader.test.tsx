@@ -13,6 +13,7 @@ vi.mock('@/lib/env', () => mockEnv);
 const mocks = vi.hoisted(() => ({
     toast: vi.fn(),
     loadDiagram: vi.fn(),
+    suivreSchema: vi.fn(),
     getDiagram: vi.fn(),
     replaceDiagram: vi.fn(),
     listDiagrams: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/hooks/use-chartdb', () => ({
     useChartDB: () => ({
         loadDiagram: mocks.loadDiagram,
+        suivreSchema: mocks.suivreSchema,
         currentDiagram: { id: '' },
     }),
 }));
@@ -263,6 +265,46 @@ describe('useDiagramLoader', () => {
             description: 'api_errors.projet_open.offline_local_copy',
         });
         expect(screen.getByTestId('path').textContent).toBe(`/diagrams/${ID}`);
+    });
+
+    it('version du serveur : schéma suivi depuis son numéro, une fois affiché', async () => {
+        fetchMock.mockResolvedValue(json(serverBody));
+        renderAt(`/diagrams/${ID}`);
+        await waitFor(() =>
+            expect(mocks.suivreSchema).toHaveBeenCalledWith(ID, 3)
+        );
+        expect(mocks.suivreSchema).toHaveBeenCalledTimes(1);
+        expect(mocks.loadDiagram.mock.invocationCallOrder[0]).toBeLessThan(
+            mocks.suivreSchema.mock.invocationCallOrder[0]
+        );
+        expect(mocks.toast).not.toHaveBeenCalled();
+    });
+
+    it('copie locale gardée : schéma en pause, avec un message', async () => {
+        mocks.getDiagram.mockResolvedValue({
+            ...localDiagram,
+            databaseType: DatabaseType.MYSQL,
+        });
+        mocks.confirmOverwrite.mockResolvedValue('local');
+        fetchMock.mockResolvedValue(json(serverBody));
+        renderAt(`/diagrams/${ID}`);
+        await waitFor(() =>
+            expect(mocks.suivreSchema).toHaveBeenCalledWith(ID, undefined)
+        );
+        expect(mocks.toast).toHaveBeenCalledWith({
+            title: 'temps_reel.schema_en_pause.title',
+            description: 'temps_reel.schema_en_pause.description',
+        });
+    });
+
+    it('serveur indisponible : schéma en pause sur la copie locale', async () => {
+        mocks.getDiagram.mockResolvedValue(localDiagram);
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+        renderAt(`/diagrams/${ID}`);
+        await waitFor(() =>
+            expect(mocks.suivreSchema).toHaveBeenCalledWith(ID, undefined)
+        );
+        expect(mocks.toast).toHaveBeenCalledTimes(1);
     });
 
     it('annule le GET si l’utilisateur quitte', async () => {

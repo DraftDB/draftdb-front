@@ -34,7 +34,7 @@ export const useDiagramLoader = () => {
     const [initialDiagram, setInitialDiagram] = useState<Diagram | undefined>();
     const { diagramId } = useParams<{ diagramId: string }>();
     const { config, updateConfig } = useConfig();
-    const { loadDiagram, currentDiagram } = useChartDB();
+    const { loadDiagram, suivreSchema, currentDiagram } = useChartDB();
     const { resetRedoStack, resetUndoStack } = useRedoUndoStack();
     const { showLoader, hideLoader } = useFullScreenLoader();
     const { openCreateDiagramDialog, openOpenDiagramDialog } = useDialog();
@@ -96,9 +96,13 @@ export const useDiagramLoader = () => {
             resetRedoStack();
             resetUndoStack();
 
+            let numero: number | undefined;
             const result = await openProjet(id, {
-                fetchProjet: (projetId, signal) =>
-                    ouvrirProjet(projetId, { signal }),
+                fetchProjet: async (projetId, signal) => {
+                    const reponse = await ouvrirProjet(projetId, { signal });
+                    numero = reponse.numero_sequence;
+                    return reponse;
+                },
                 // Tables et relations comprises : sans elles, la copie locale
                 // d'un projet non vide paraît toujours différente du serveur
                 // et le dialogue de conflit s'ouvre à chaque rechargement.
@@ -166,6 +170,16 @@ export const useDiagramLoader = () => {
             }
 
             const diagram = await loadDiagram(id);
+            // Une copie locale peut différer du serveur : rien à y appliquer.
+            const versionServeur =
+                result.kind === 'opened' && result.source === 'server';
+            suivreSchema(id, versionServeur ? numero : undefined);
+            if (result.kind === 'opened' && !versionServeur) {
+                toast({
+                    title: t('temps_reel.schema_en_pause.title'),
+                    description: t('temps_reel.schema_en_pause.description'),
+                });
+            }
             hideLoader();
             if (!diagram) {
                 openOpenDiagramDialog({ canClose: false });
@@ -248,6 +262,7 @@ export const useDiagramLoader = () => {
         replaceDiagram,
         confirmOverwrite,
         loadDiagram,
+        suivreSchema,
         resetRedoStack,
         resetUndoStack,
         hideLoader,

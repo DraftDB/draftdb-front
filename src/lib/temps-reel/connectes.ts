@@ -35,6 +35,7 @@ export const appliquerMessage = (
         case 'participant_retire':
             return connexions.filter(({ id }) => id !== message.id);
         case 'participant_ajoute':
+        case 'operation_appliquee':
             return connexions;
     }
 };

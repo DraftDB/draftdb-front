@@ -816,11 +816,30 @@ export const en = {
                 connexion: 'Connecting…',
                 en_direct: 'Live',
                 reconnexion: 'Reconnecting…',
+                en_pause: 'Schema paused',
             },
             en_ligne: 'Online',
             bouton: 'People online: {{logins}}. {{etat}}',
             interrompu:
                 'The connection is down: this list may have changed. Trying again.',
+            schema_en_pause: {
+                title: 'Live schema paused',
+                description:
+                    "This editor is not showing the server version, so other people's changes do not appear. Reopen the project and choose the server version to resume.",
+            },
+            table_supprimee: {
+                title: 'Table "{{table}}" deleted',
+                description: '{{login}} just deleted it from the project.',
+                description_anonyme:
+                    'Another participant just deleted it from the project.',
+            },
+            schema_importe: {
+                title: 'Schema replaced by an import',
+                description:
+                    '{{login}} just imported a SQL file into the project.',
+                description_anonyme:
+                    'Another participant just imported a SQL file into the project.',
+            },
             roles_modifies: {
                 title: 'Your roles have changed',
                 description: 'The project manager has just changed your roles.',

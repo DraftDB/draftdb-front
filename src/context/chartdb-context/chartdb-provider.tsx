@@ -5,6 +5,7 @@ import React, {
     useRef,
     useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import type { DBTable } from '@/lib/domain/db-table';
 import { deepCopy, generateId } from '@/lib/utils';
 import { defaultTableColor, defaultAreaColor, viewColor } from '@/lib/colors';
@@ -64,6 +65,7 @@ import {
 import {
     deleteTable,
     describeTableApiError,
+    FIELD_CHAMPS_KEYS,
     getTableLinksFromConfirmation,
     isConfirmationRequired,
     patchTable,
@@ -80,6 +82,8 @@ import {
 import { toast } from '@/components/toast/use-toast';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
+import type { Operation } from '@/lib/temps-reel/messages';
+import { useSchemaEnDirect } from './use-schema-en-direct';
 
 export interface ChartDBProviderProps {
     diagram?: Diagram;
@@ -93,6 +97,31 @@ const warningsOf = (response: {
     response.avertissements ??
     (response.avertissement ? [response.avertissement] : []);
 
+/** Propriétés d'une colonne tenues par le serveur. */
+const CHAMPS_DU_SERVEUR = new Set<string>([
+    'name',
+    'primaryKey',
+    ...FIELD_CHAMPS_KEYS,
+]);
+
+/** Écriture acceptée par le serveur, sous la forme que le canal diffuse. */
+const operationDe = (
+    numero: number,
+    cible: 'table' | 'relation' | 'projet',
+    action: 'ajout' | 'modification' | 'suppression' | 'import',
+    idEntite: string | null,
+    apres: object | null = null
+): Operation => ({
+    numero,
+    cible,
+    action,
+    idEntite,
+    // Seul le canal connaît l'auteur ; l'éditeur n'en a pas besoin.
+    idAuteur: '',
+    recharger: action === 'import',
+    apres: apres as Operation['apres'],
+});
+
 export const ChartDBProvider: React.FC<
     React.PropsWithChildren<ChartDBProviderProps>
 > = ({ children, diagram, readonly: readonlyProp }) => {
@@ -100,8 +129,11 @@ export const ChartDBProvider: React.FC<
     const { hasDiff } = useDiff();
     const storageDB = useStorage();
     const events = useEventEmitter<ChartDBEvent>();
-    const { addUndoAction, resetRedoStack, resetUndoStack } =
-        useRedoUndoStack();
+    const {
+        addUndoAction: empilerAnnulation,
+        resetRedoStack,
+        resetUndoStack,
+    } = useRedoUndoStack();
 
     const [diagramId, setDiagramId] = useState('');
     const [diagramName, setDiagramName] = useState('');
@@ -225,8 +257,92 @@ export const ChartDBProvider: React.FC<
         ]
     );
 
+    const loadDiagramFromData: ChartDBContext['loadDiagramFromData'] =
+        useCallback(
+            (diagram) => {
+                setDiagramId(diagram.id);
+                setDiagramName(diagram.name);
+                setDatabaseType(diagram.databaseType);
+                setDatabaseEdition(diagram.databaseEdition);
+                setTables(diagram.tables ?? []);
+                setRelationships(diagram.relationships ?? []);
+                setDependencies(diagram.dependencies ?? []);
+                setAreas(diagram.areas ?? []);
+                setCustomTypes(diagram.customTypes ?? []);
+                setDiagramCreatedAt(diagram.createdAt);
+                setDiagramUpdatedAt(diagram.updatedAt);
+                setHighlightedCustomTypeId(undefined);
+                setNotes(diagram.notes ?? []);
+
+                events.emit({ action: 'load_diagram', data: { diagram } });
+
+                resetRedoStack();
+                resetUndoStack();
+            },
+            [
+                setDiagramId,
+                setDiagramName,
+                setDatabaseType,
+                setDatabaseEdition,
+                setTables,
+                setRelationships,
+                setDependencies,
+                setAreas,
+                setCustomTypes,
+                setDiagramCreatedAt,
+                setDiagramUpdatedAt,
+                setHighlightedCustomTypeId,
+                events,
+                setNotes,
+                resetRedoStack,
+                resetUndoStack,
+            ]
+        );
+
+    const viderHistorique = useCallback(() => {
+        resetRedoStack();
+        resetUndoStack();
+    }, [resetRedoStack, resetUndoStack]);
+
+    const {
+        suivreSchema,
+        mettreSchemaEnPause,
+        appliquerOperation,
+        synchroniserSchema,
+        schemaEnPause,
+        modifierTable,
+        afficherPuisRelire,
+        generation,
+        attendreCopie,
+    } = useSchemaEnDirect({
+        diagramme: currentDiagram,
+        apercu: hasDiff,
+        storage: storageDB,
+        setTables,
+        setRelationships,
+        setDependencies,
+        remplacer: loadDiagramFromData,
+        viderHistorique,
+        events,
+    });
+
+    // Une modification locale finit d'être écrite après l'arrivée d'une
+    // opération : son état d'avant est périmé, l'annuler déferait l'opération.
+    const generationRef = useRef(generation);
+    generationRef.current = generation;
+    const addUndoAction: typeof empilerAnnulation = useCallback(
+        (action) => {
+            if (generationRef.current === generation) {
+                empilerAnnulation(action);
+            }
+        },
+        [empilerAnnulation, generation]
+    );
+
     const clearDiagramData: ChartDBContext['clearDiagramData'] =
         useCallback(async () => {
+            // Le serveur garde le schéma : seul cet éditeur est vidé.
+            mettreSchemaEnPause();
             const updatedAt = new Date();
             setTables([]);
             setRelationships([]);
@@ -248,7 +364,13 @@ export const ChartDBProvider: React.FC<
                 db.deleteDiagramCustomTypes(diagramId),
                 db.deleteDiagramNotes(diagramId),
             ]);
-        }, [db, diagramId, resetRedoStack, resetUndoStack]);
+        }, [
+            db,
+            diagramId,
+            resetRedoStack,
+            resetUndoStack,
+            mettreSchemaEnPause,
+        ]);
 
     const deleteDiagram: ChartDBContext['deleteDiagram'] =
         useCallback(async () => {
@@ -355,6 +477,10 @@ export const ChartDBProvider: React.FC<
 
     const addTables: ChartDBContext['addTables'] = useCallback(
         async (tablesToAdd: DBTable[], options = { updateHistory: true }) => {
+            // Import local : ces tables ne partent pas au serveur.
+            if (tablesToAdd.length > 0) {
+                mettreSchemaEnPause();
+            }
             setTables((currentTables) => [...currentTables, ...tablesToAdd]);
             const updatedAt = new Date();
             setDiagramUpdatedAt(updatedAt);
@@ -379,7 +505,15 @@ export const ChartDBProvider: React.FC<
                 resetRedoStack();
             }
         },
-        [db, diagramId, setTables, addUndoAction, resetRedoStack, events]
+        [
+            db,
+            diagramId,
+            setTables,
+            addUndoAction,
+            resetRedoStack,
+            events,
+            mettreSchemaEnPause,
+        ]
     );
 
     const addTable: ChartDBContext['addTable'] = useCallback(
@@ -451,7 +585,22 @@ export const ChartDBProvider: React.FC<
             try {
                 // Mode bloquant : la table n'apparaît qu'après le 201.
                 const response = await postTable(diagramId, table);
-                await addTable(table, { updateHistory: false });
+                if (
+                    appliquerOperation(
+                        diagramId,
+                        operationDe(
+                            response.numero_sequence,
+                            'table',
+                            'ajout',
+                            table.id,
+                            table
+                        )
+                    )
+                ) {
+                    await attendreCopie();
+                } else {
+                    await addTable(table, { updateHistory: false });
+                }
 
                 if (response.avertissement) {
                     toast({
@@ -474,7 +623,15 @@ export const ChartDBProvider: React.FC<
                 creatingTableRef.current = false;
             }
         },
-        [addTable, tables, databaseType, diagramId, t]
+        [
+            addTable,
+            tables,
+            databaseType,
+            diagramId,
+            t,
+            appliquerOperation,
+            attendreCopie,
+        ]
     );
 
     const getTable: ChartDBContext['getTable'] = useCallback(
@@ -593,15 +750,15 @@ export const ChartDBProvider: React.FC<
                 };
 
                 try {
-                    let deletedByFirstCall = false;
+                    let numero: number | undefined;
 
                     // 1er appel, sans confirmation : le serveur n'écrit rien.
                     try {
-                        await deleteTable(diagramId, id, {
+                        // Garde-fou : un 2xx tient lieu d'accord du serveur.
+                        const response = await deleteTable(diagramId, id, {
                             confirmation: false,
                         });
-                        // Garde-fou : un 2xx tient lieu d'accord du serveur.
-                        deletedByFirstCall = true;
+                        numero = response.numero_sequence;
                     } catch (error) {
                         if (!isConfirmationRequired(error)) {
                             notifyError(error);
@@ -620,11 +777,12 @@ export const ChartDBProvider: React.FC<
                     }
 
                     // 2e appel, avec confirmation : seul appel qui écrit.
-                    if (!deletedByFirstCall) {
+                    if (numero === undefined) {
                         try {
-                            await deleteTable(diagramId, id, {
+                            const response = await deleteTable(diagramId, id, {
                                 confirmation: true,
                             });
+                            numero = response.numero_sequence;
                         } catch (error) {
                             // Aucun traitement à part, 404 compris : la table
                             // reste dans le diagramme.
@@ -637,13 +795,28 @@ export const ChartDBProvider: React.FC<
                     // undo (aucune route ne restaure une table). Les relations
                     // et dépendances liées partent avec la table via
                     // removeTables : voir RG-13, CU 2.4 et CU 2.5.
-                    await removeTables([id], { updateHistory: false });
+                    if (
+                        appliquerOperation(
+                            diagramId,
+                            operationDe(numero, 'table', 'suppression', id)
+                        )
+                    ) {
+                        await attendreCopie();
+                    } else {
+                        await removeTables([id], { updateHistory: false });
+                    }
                     return 'deleted';
                 } finally {
                     isDeletingTableRef.current = false;
                 }
             },
-            [diagramId, getTable, removeTables]
+            [
+                diagramId,
+                getTable,
+                removeTables,
+                appliquerOperation,
+                attendreCopie,
+            ]
         );
 
     // Les PATCH du CU 2.2 partent l'un après l'autre : le serveur numérote les
@@ -694,16 +867,21 @@ export const ChartDBProvider: React.FC<
     /**
      * Envoie les changements un par un. S'arrête au premier refus (message
      * affiché) : `applied` liste ce que le serveur a accepté, à reporter dans
-     * l'état local.
+     * l'état local, sauf si `enDirect` : le schéma en direct s'en charge.
      */
     const sendChanges = useCallback(
         async <T extends object>(
             tableId: string,
             changes: PlannedChange<T>[]
-        ): Promise<{ applied: PlannedChange<T>[]; failed: boolean }> => {
+        ): Promise<{
+            applied: PlannedChange<T>[];
+            failed: boolean;
+            enDirect: boolean;
+        }> => {
             const applied: PlannedChange<T>[] = [];
             const warnings: TableAvertissement[] = [];
             let failed = false;
+            let enDirect = true;
             for (const change of changes) {
                 try {
                     const response = await enqueuePatch(() =>
@@ -711,6 +889,17 @@ export const ChartDBProvider: React.FC<
                     );
                     warnings.push(...warningsOf(response));
                     applied.push(change);
+                    enDirect =
+                        appliquerOperation(
+                            diagramId,
+                            operationDe(
+                                response.numero_sequence,
+                                'table',
+                                'modification',
+                                tableId,
+                                response.table
+                            )
+                        ) && enDirect;
                 } catch (error) {
                     notifyUpdateError(error);
                     failed = true;
@@ -718,9 +907,15 @@ export const ChartDBProvider: React.FC<
                 }
             }
             notifyWarnings(warnings);
-            return { applied, failed };
+            return { applied, failed, enDirect };
         },
-        [diagramId, enqueuePatch, notifyUpdateError, notifyWarnings]
+        [
+            diagramId,
+            enqueuePatch,
+            notifyUpdateError,
+            notifyWarnings,
+            appliquerOperation,
+        ]
     );
 
     const updateTable: ChartDBContext['updateTable'] = useCallback(
@@ -739,11 +934,21 @@ export const ChartDBProvider: React.FC<
             if (isApiConfigured() && current) {
                 const plan = planTableChanges(current, table);
                 if (plan.changes.length > 0) {
-                    const { applied, failed } = await sendChanges(
+                    const { applied, failed, enDirect } = await sendChanges(
                         id,
                         plan.changes
                     );
                     if (applied.length === 0) {
+                        return;
+                    }
+                    if (enDirect) {
+                        if (!failed) {
+                            modifierTable(id, (table) => ({
+                                ...table,
+                                ...plan.localOnly,
+                            }));
+                        }
+                        await attendreCopie();
                         return;
                     }
                     patch = Object.assign(
@@ -791,6 +996,8 @@ export const ChartDBProvider: React.FC<
             diagramId,
             events,
             sendChanges,
+            modifierTable,
+            attendreCopie,
         ]
     );
 
@@ -956,11 +1163,31 @@ export const ChartDBProvider: React.FC<
                     field
                 );
                 if (plan.changes.length > 0) {
-                    const { applied, failed } = await sendChanges(
+                    const { applied, failed, enDirect } = await sendChanges(
                         tableId,
                         plan.changes
                     );
                     if (applied.length === 0) {
+                        return;
+                    }
+                    if (enDirect) {
+                        // Le serveur vient de donner la valeur des autres.
+                        const presentation = Object.fromEntries(
+                            Object.entries(plan.localOnly).filter(
+                                ([cle]) => !CHAMPS_DU_SERVEUR.has(cle)
+                            )
+                        );
+                        if (!failed) {
+                            modifierTable(tableId, (table) => ({
+                                ...table,
+                                fields: table.fields.map((f) =>
+                                    f.id === fieldId
+                                        ? { ...f, ...presentation }
+                                        : f
+                                ),
+                            }));
+                        }
+                        await attendreCopie();
                         return;
                     }
                     patch = Object.assign(
@@ -1039,6 +1266,8 @@ export const ChartDBProvider: React.FC<
             getField,
             getTable,
             sendChanges,
+            modifierTable,
+            attendreCopie,
         ]
     );
 
@@ -1131,10 +1360,14 @@ export const ChartDBProvider: React.FC<
             // Mode API (CU 2.2) : la colonne n'apparaît qu'après l'accord du
             // serveur ; en cas de refus, rien n'est ajouté.
             if (isApiConfigured()) {
-                const { failed } = await sendChanges(tableId, [
+                const { failed, enDirect } = await sendChanges(tableId, [
                     { body: planAddField(field), local: {} },
                 ]);
                 if (failed) {
+                    return;
+                }
+                if (enDirect) {
+                    await attendreCopie();
                     return;
                 }
                 updateHistory = false;
@@ -1198,6 +1431,7 @@ export const ChartDBProvider: React.FC<
             events,
             getTable,
             sendChanges,
+            attendreCopie,
         ]
     );
 
@@ -1612,6 +1846,10 @@ export const ChartDBProvider: React.FC<
             relationships: DBRelationship[],
             options = { updateHistory: true }
         ) => {
+            // Import local : ces relations ne partent pas au serveur.
+            if (relationships.length > 0) {
+                mettreSchemaEnPause();
+            }
             setRelationships((currentRelationships) => [
                 ...currentRelationships,
                 ...relationships,
@@ -1638,7 +1876,14 @@ export const ChartDBProvider: React.FC<
                 resetRedoStack();
             }
         },
-        [db, diagramId, setRelationships, addUndoAction, resetRedoStack]
+        [
+            db,
+            diagramId,
+            setRelationships,
+            addUndoAction,
+            resetRedoStack,
+            mettreSchemaEnPause,
+        ]
     );
 
     const addRelationship: ChartDBContext['addRelationship'] = useCallback(
@@ -1748,13 +1993,29 @@ export const ChartDBProvider: React.FC<
                     // Une relation 1:1 est gardée dans le sens du serveur (clé
                     // étrangère en source) : le PUT du CU 2.4 compare les tables
                     // et colonnes à celles enregistrées.
-                    await addRelationship(
+                    const orientee =
                         relationship.sourceCardinality ===
-                            relationship.targetCardinality
+                        relationship.targetCardinality
                             ? orientRelationshipForServer(relationship)
-                            : relationship,
-                        { updateHistory: false }
-                    );
+                            : relationship;
+                    if (
+                        appliquerOperation(
+                            diagramId,
+                            operationDe(
+                                response.numero_sequence,
+                                'relation',
+                                'ajout',
+                                relationship.id,
+                                { ...orientee, ...response.relation }
+                            )
+                        )
+                    ) {
+                        await attendreCopie();
+                    } else {
+                        await addRelationship(orientee, {
+                            updateHistory: false,
+                        });
+                    }
                     notifyWarnings(
                         warningsOf(response),
                         'api_errors.relation_create.warnings_title'
@@ -1772,6 +2033,8 @@ export const ChartDBProvider: React.FC<
                 enqueuePatch,
                 notifyRelationError,
                 notifyWarnings,
+                appliquerOperation,
+                attendreCopie,
             ]
         );
 
@@ -1864,10 +2127,22 @@ export const ChartDBProvider: React.FC<
                     const removed: string[] = [];
                     for (const id of pending) {
                         try {
-                            await enqueuePatch(() =>
+                            const response = await enqueuePatch(() =>
                                 deleteRelation(diagramId, id)
                             );
-                            removed.push(id);
+                            if (
+                                !appliquerOperation(
+                                    diagramId,
+                                    operationDe(
+                                        response.numero_sequence,
+                                        'relation',
+                                        'suppression',
+                                        id
+                                    )
+                                )
+                            ) {
+                                removed.push(id);
+                            }
                         } catch (error) {
                             if (isRelationNotFound(error)) {
                                 // Déjà absente du schéma du serveur.
@@ -1883,6 +2158,8 @@ export const ChartDBProvider: React.FC<
                             updateHistory: false,
                         });
                     }
+                    // Marquées « en cours » jusqu'à leur retrait de l'écran.
+                    await attendreCopie();
                 } finally {
                     pending.forEach((id) =>
                         deletingRelationshipsRef.current.delete(id)
@@ -1895,6 +2172,8 @@ export const ChartDBProvider: React.FC<
                 enqueuePatch,
                 diagramId,
                 notifyRelationDeleteError,
+                appliquerOperation,
+                attendreCopie,
             ]
         );
 
@@ -1966,6 +2245,23 @@ export const ChartDBProvider: React.FC<
                     }
                     notifyWarnings(warningsOf(response));
 
+                    // En direct, la table reçue emporte relations et index.
+                    if (
+                        appliquerOperation(
+                            diagramId,
+                            operationDe(
+                                response.numero_sequence,
+                                'table',
+                                'modification',
+                                tableId,
+                                response.table
+                            )
+                        )
+                    ) {
+                        await attendreCopie();
+                        return 'deleted';
+                    }
+
                     // Retrait local après l'accord du serveur, sans undo. Les
                     // relations et index qui dépendent de la colonne
                     // disparaissent avec elle (RG-15, comme côté serveur).
@@ -2012,6 +2308,8 @@ export const ChartDBProvider: React.FC<
                 removeRelationshipsLocally,
                 removeIndex,
                 removeField,
+                appliquerOperation,
+                attendreCopie,
             ]
         );
 
@@ -2054,6 +2352,7 @@ export const ChartDBProvider: React.FC<
         ): Promise<boolean> => {
             let response: PutRelationResponse | undefined;
             let applied: DBRelationship | undefined;
+            let enDirect = false;
             try {
                 const outcome = await enqueuePatch(async () => {
                     const prev = confirmedRelationshipsRef.current.find(
@@ -2073,16 +2372,29 @@ export const ChartDBProvider: React.FC<
                         name: result.relation?.name ?? next.name,
                     };
                     const appliedRelationship = applied;
-                    confirmedRelationshipsRef.current =
-                        confirmedRelationshipsRef.current.map((r) =>
-                            r.id === id ? appliedRelationship : r
-                        );
-                    setRelationships((current) =>
-                        current.map((r) =>
-                            r.id === id ? appliedRelationship : r
+                    response = result;
+                    enDirect = appliquerOperation(
+                        diagramId,
+                        operationDe(
+                            result.numero_sequence,
+                            'relation',
+                            'modification',
+                            id,
+                            { ...appliedRelationship, ...result.relation }
                         )
                     );
-                    response = result;
+                    // En direct, une version plus récente est peut-être affichée.
+                    if (!enDirect) {
+                        confirmedRelationshipsRef.current =
+                            confirmedRelationshipsRef.current.map((r) =>
+                                r.id === id ? appliedRelationship : r
+                            );
+                        setRelationships((current) =>
+                            current.map((r) =>
+                                r.id === id ? appliedRelationship : r
+                            )
+                        );
+                    }
                     return 'applied' as const;
                 });
                 if (outcome === 'missing' || outcome === 'unchanged') {
@@ -2105,7 +2417,9 @@ export const ChartDBProvider: React.FC<
 
             const updatedAt = new Date();
             setDiagramUpdatedAt(updatedAt);
-            if (applied) {
+            if (enDirect) {
+                await attendreCopie();
+            } else if (applied) {
                 const { id: appliedId, ...attributes } = applied;
                 void appliedId;
                 await Promise.all([
@@ -2132,6 +2446,8 @@ export const ChartDBProvider: React.FC<
             notifyWarnings,
             removeRelationshipsLocally,
             setRelationships,
+            appliquerOperation,
+            attendreCopie,
         ]
     );
 
@@ -2606,56 +2922,39 @@ export const ChartDBProvider: React.FC<
             : undefined;
     }, [highlightedCustomTypeId, customTypes]);
 
-    const loadDiagramFromData: ChartDBContext['loadDiagramFromData'] =
-        useCallback(
-            (diagram) => {
-                setDiagramId(diagram.id);
-                setDiagramName(diagram.name);
-                setDatabaseType(diagram.databaseType);
-                setDatabaseEdition(diagram.databaseEdition);
-                setTables(diagram.tables ?? []);
-                setRelationships(diagram.relationships ?? []);
-                setDependencies(diagram.dependencies ?? []);
-                setAreas(diagram.areas ?? []);
-                setCustomTypes(diagram.customTypes ?? []);
-                setDiagramCreatedAt(diagram.createdAt);
-                setDiagramUpdatedAt(diagram.updatedAt);
-                setHighlightedCustomTypeId(undefined);
-                setNotes(diagram.notes ?? []);
-
-                events.emit({ action: 'load_diagram', data: { diagram } });
-
-                resetRedoStack();
-                resetUndoStack();
-            },
-            [
-                setDiagramId,
-                setDiagramName,
-                setDatabaseType,
-                setDatabaseEdition,
-                setTables,
-                setRelationships,
-                setDependencies,
-                setAreas,
-                setCustomTypes,
-                setDiagramCreatedAt,
-                setDiagramUpdatedAt,
-                setHighlightedCustomTypeId,
-                events,
-                setNotes,
-                resetRedoStack,
-                resetUndoStack,
-            ]
-        );
-
     const updateDiagramData: ChartDBContext['updateDiagramData'] = useCallback(
         async (diagram, options) => {
+            const numero = options?.numeroSequence;
+            if (
+                numero !== undefined &&
+                appliquerOperation(
+                    diagram.id,
+                    operationDe(numero, 'projet', 'import', null)
+                )
+            ) {
+                // Le dump analysé ici en dit plus que le serveur (tableaux…).
+                flushSync(() => afficherPuisRelire(diagram));
+                return;
+            }
+            // Sans numéro, le serveur n'a pas ce diagramme (DBML validé…).
+            mettreSchemaEnPause();
             const st = options?.forceUpdateStorage ? storageDB : db;
             await st.deleteDiagram(diagram.id);
             await st.addDiagram({ diagram });
             loadDiagramFromData(diagram);
+            if (numero !== undefined) {
+                suivreSchema(diagram.id, numero);
+            }
         },
-        [db, storageDB, loadDiagramFromData]
+        [
+            db,
+            storageDB,
+            loadDiagramFromData,
+            appliquerOperation,
+            mettreSchemaEnPause,
+            afficherPuisRelire,
+            suivreSchema,
+        ]
     );
 
     const loadDiagram: ChartDBContext['loadDiagram'] = useCallback(
@@ -2838,10 +3137,15 @@ export const ChartDBProvider: React.FC<
                 events,
                 readonly,
                 updateDiagramData,
+                suivreSchema,
+                mettreSchemaEnPause,
+                appliquerOperation,
+                synchroniserSchema,
+                schemaEnPause,
                 updateDiagramId,
                 updateDiagramName,
                 loadDiagram,
-                loadDiagramFromData,
+                loadDiagramFromData: afficherPuisRelire,
                 updateDatabaseType,
                 updateDatabaseEdition,
                 clearDiagramData,

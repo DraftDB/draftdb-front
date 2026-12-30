@@ -259,7 +259,8 @@ const withTimestamp = <T extends { createdAt: number }>(
     fallback: number
 ): T => ({ ...item, createdAt: toTimestamp(item.createdAt, fallback) });
 
-const toLocalTable = (table: DBTable, fallback: number): DBTable => ({
+/** Table reçue du serveur → table de l'éditeur. */
+export const toLocalTable = (table: DBTable, fallback: number): DBTable => ({
     ...withTimestamp(table, fallback),
     // L'ordre des colonnes et des index est celui du serveur.
     fields: (table.fields ?? []).map((field: DBField) =>

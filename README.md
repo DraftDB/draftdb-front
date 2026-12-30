@@ -231,7 +231,15 @@ Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur 
 - Après une coupure, la reconnexion est automatique : après 1 s, 2 s, 4 s… 30 s au plus, avec une part aléatoire pour que tous les navigateurs ne reviennent pas ensemble.
 - En mode local, aucun WebSocket n'est ouvert.
 
-Le code est dans `src/lib/temps-reel/` (connexion, sans React) et `src/context/temps-reel-context/`.
+**Le schéma en direct.** Les tables, colonnes et relations ajoutées, modifiées ou supprimées par les autres apparaissent sans recharger. Une notification s'affiche seulement quand quelqu'un d'autre supprime une table ou importe un dump.
+
+- Chaque opération du serveur a un `numero_sequence`. L'éditeur applique la suivante, ignore celles déjà vues (dont l'écho de ses propres modifications) et relit le projet si un numéro manque depuis 2 s, après un import, ou si le serveur est en avance au retour d'une coupure.
+- Le nom et les colonnes viennent du serveur. Ce qui n'y est pas envoyé reste propre à chaque éditeur : position, largeur, couleur, commentaires, index, ordre des colonnes.
+- Si deux personnes changent la même chose, la dernière écriture reçue par le serveur gagne.
+- L'historique d'annulation est vidé à chaque opération du serveur, y compris les siennes : `Ctrl+Z` remet un état complet des tables et effacerait le travail d'un autre.
+- **Schéma en pause** : quand l'éditeur montre autre chose que la version du serveur (copie locale gardée, serveur injoignable à l'ouverture, DBML validé, import SQL ou DBML local, diagramme effacé), il n'applique plus rien. L'état remplace « En direct ». Rouvrir le projet et choisir la version du serveur relance le direct.
+
+Le code est dans `src/lib/temps-reel/` (connexion, ordre des opérations et fusion, sans React), `src/context/temps-reel-context/` et `src/context/chartdb-context/use-schema-en-direct.ts`.
 
 ### Ouvrir un projet (CU 1.6)
 
@@ -351,7 +359,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -438,7 +446,7 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 Cette première version n'expose qu'une partie des parcours prévus :
 
 - La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour les autres projets du serveur, passer par « Mes projets ».
-- Le temps réel ne couvre que les participants : les changements de schéma faits par les autres (tables, colonnes, relations) n'apparaissent qu'à la relecture depuis le serveur, et leurs curseurs ne sont pas affichés.
+- Le temps réel ne montre ni les déplacements de tables, ni les curseurs des autres. Les index, zones, notes et commentaires ne sont pas partagés.
 - Un participant ne peut pas quitter lui-même un projet : seul le responsable peut le retirer.
 - Un mot de passe oublié ne peut pas être réinitialisé depuis l'application.
 - En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, position et couleur des tables, index, modification d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index, modification d'une relation…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.
