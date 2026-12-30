@@ -88,4 +88,25 @@ describe('PersonnesEnLigne', () => {
         await userEvent.click(screen.getByRole('button'));
         expect(screen.getByText('temps_reel.interrompu')).toBeInTheDocument();
     });
+
+    it('avant la première connexion : l’état seul, sans parler de coupure', async () => {
+        rendre('connexion', []);
+        await userEvent.click(
+            screen.getByRole('button', { name: 'temps_reel.etats.connexion' })
+        );
+        const bulle = within(screen.getByRole('dialog'));
+        expect(
+            bulle.getByText('temps_reel.etats.connexion')
+        ).toBeInTheDocument();
+        expect(
+            bulle.queryByText('temps_reel.interrompu')
+        ).not.toBeInTheDocument();
+    });
+
+    it('l’état est annoncé aux lecteurs d’écran', () => {
+        rendre('reconnexion', [ALICE]);
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'temps_reel.etats.reconnexion'
+        );
+    });
 });

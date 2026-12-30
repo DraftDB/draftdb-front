@@ -64,8 +64,15 @@ export const ProjetsPage: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { compte } = useAuth();
-    const accesPerdu = (useLocation().state as AccesPerduState | null)
-        ?.accesPerdu;
+    const etatNavigation = useLocation().state as AccesPerduState | null;
+    const [accesPerdu] = useState(etatNavigation?.accesPerdu);
+    useEffect(() => {
+        // L'historique garde cet état : sans cela, recharger la page
+        // répéterait le message, même après une nouvelle invitation.
+        if (etatNavigation?.accesPerdu) {
+            navigate('/projets', { replace: true, state: null });
+        }
+    }, [etatNavigation, navigate]);
     const idCompte = compte?.id;
     const [chargement, setChargement] = useState<Chargement>({
         etat: 'chargement',

@@ -34,12 +34,24 @@ const Destination: React.FC = () => {
     return <p>{`${pathname} ${JSON.stringify(state)}`}</p>;
 };
 
+const EtatNavigation: React.FC = () => (
+    <p data-testid="etat">{JSON.stringify(useLocation().state)}</p>
+);
+
 const renderPage = (state?: unknown) =>
     render(
         <HelmetProvider>
             <MemoryRouter initialEntries={[{ pathname: '/projets', state }]}>
                 <Routes>
-                    <Route path="/projets" element={<ProjetsPage />} />
+                    <Route
+                        path="/projets"
+                        element={
+                            <>
+                                <ProjetsPage />
+                                <EtatNavigation />
+                            </>
+                        }
+                    />
                     <Route path="*" element={<Destination />} />
                 </Routes>
             </MemoryRouter>
@@ -149,6 +161,8 @@ describe('ProjetsPage', () => {
             expect(await screen.findByRole('alert')).toHaveTextContent(
                 `temps_reel.${accesPerdu}.title`
             );
+            // Effacé de l'historique : recharger la page ne le répète pas.
+            expect(screen.getByTestId('etat')).toHaveTextContent('null');
         }
     );
 

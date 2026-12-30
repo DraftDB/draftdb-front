@@ -139,6 +139,13 @@ describe('reconnexion', () => {
         expect(nb()).toBe(4);
     });
 
+    it('retour du réseau : reconnexion sans attendre', () => {
+        ouvrir();
+        FauxWebSocket.dernier.couper();
+        window.dispatchEvent(new Event('online'));
+        expect(nb()).toBe(2);
+    });
+
     it.each(['online', 'offline'])(
         '%s : la connexion est refaite, une seule reste',
         async (evenement) => {
@@ -171,6 +178,19 @@ describe('jeton refusé (4401)', () => {
         FauxWebSocket.dernier.couper(4401);
         await attendre(0);
         expect(nb()).toBe(2);
+        FauxWebSocket.dernier.accepter();
+        expect(FauxWebSocket.dernier.envoyes).toEqual([
+            { type: 'auth', jeton_acces: 'nouveau' },
+        ]);
+    });
+
+    it('jeton déjà remplacé par une requête : pas de rafraîchissement de plus', async () => {
+        ouvrir();
+        FauxWebSocket.dernier.accepter();
+        setAuthSession(sessionDeTest({ accessToken: 'nouveau' }));
+        FauxWebSocket.dernier.couper(4401);
+        await attendre(0);
+        expect(mocks.rafraichir).not.toHaveBeenCalled();
         FauxWebSocket.dernier.accepter();
         expect(FauxWebSocket.dernier.envoyes).toEqual([
             { type: 'auth', jeton_acces: 'nouveau' },

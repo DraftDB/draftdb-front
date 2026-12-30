@@ -14,8 +14,8 @@ vi.mock('@/hooks/use-chartdb', () => ({
 }));
 vi.mock('@/components/toast/use-toast', () => ({ toast: mocks.toast }));
 vi.mock('react-i18next', () => {
-    const t = (key: string) => key;
-    return { useTranslation: () => ({ t }) };
+    // Nouvelle fonction à chaque rendu, comme après un changement de langue.
+    return { useTranslation: () => ({ t: (key: string) => key }) };
 });
 
 import { useTempsReel } from '@/hooks/use-temps-reel';
@@ -36,17 +36,20 @@ const Destination: React.FC = () => {
     const { pathname, state } = useLocation();
     return <p>{`${pathname} ${JSON.stringify(state)}`}</p>;
 };
-const arbre = () => (
-    <MemoryRouter initialEntries={['/diagrams/x']}>
+const arbre = (url = '/') => (
+    <MemoryRouter initialEntries={[url]}>
         <Routes>
-            <Route
-                path="/diagrams/:id"
-                element={
-                    <TempsReelProvider>
-                        <Temoin />
-                    </TempsReelProvider>
-                }
-            />
+            {['/', '/diagrams/:diagramId'].map((path) => (
+                <Route
+                    key={path}
+                    path={path}
+                    element={
+                        <TempsReelProvider>
+                            <Temoin />
+                        </TempsReelProvider>
+                    }
+                />
+            ))}
             <Route path="*" element={<Destination />} />
         </Routes>
     </MemoryRouter>
@@ -54,11 +57,11 @@ const arbre = () => (
 
 const recevoir = (message: unknown) =>
     act(() => FauxWebSocket.dernier.recevoir(message));
-const connecter = () => {
+const connecter = (mesRoles = {}) => {
     act(() => FauxWebSocket.dernier.accepter());
     recevoir(
         authOk([
-            connecteServeur('c1', 'u1', 'alice'),
+            connecteServeur('c1', 'u1', 'alice', mesRoles),
             connecteServeur('c2', 'u2', 'zoe'),
             connecteServeur('c3', 'u2', 'zoe'),
         ])
@@ -124,6 +127,34 @@ describe('TempsReelProvider : vie du canal', () => {
         expect(screen.getByText(/^connexion\|\|/)).toBeInTheDocument();
     });
 
+    it('autre projet demandé dans l’URL, pas encore chargé : canal fermé', () => {
+        render(arbre(`/diagrams/${AUTRE}`));
+        expect(FauxWebSocket.ouverts).toHaveLength(0);
+        expect(screen.getByText('inactif||0')).toBeInTheDocument();
+    });
+
+    it('projet de l’URL chargé : canal ouvert', () => {
+        render(arbre(`/diagrams/${PROJET}`));
+        expect(FauxWebSocket.ouverts).toHaveLength(1);
+    });
+
+    it('un nouveau rendu ou un changement de langue garde le canal', () => {
+        const { rerender } = render(arbre());
+        rerender(arbre());
+        expect(FauxWebSocket.ouverts).toHaveLength(1);
+    });
+
+    it('StrictMode : un seul canal reste ouvert', () => {
+        render(<React.StrictMode>{arbre()}</React.StrictMode>);
+        expect(
+            FauxWebSocket.ouverts.filter(
+                ({ readyState }) => readyState !== FauxWebSocket.CLOSED
+            )
+        ).toHaveLength(1);
+        connecter();
+        expect(screen.getByText('en_direct|alice,zoe|1')).toBeInTheDocument();
+    });
+
     it('un jeton rafraîchi garde le canal ; une déconnexion le ferme', () => {
         render(arbre());
         connecter();
@@ -170,13 +201,35 @@ describe('TempsReelProvider : participants', () => {
 
     it('mes rôles changés par moi, responsable : rien', () => {
         render(arbre());
-        connecter();
+        connecter({ est_responsable: true });
         recevoir({
             type: 'roles_modifies',
-            participant: participant('u1', { est_responsable: true }),
+            participant: participant('u1', {
+                est_responsable: true,
+                est_relecteur: true,
+            }),
         });
         expect(mocks.toast).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ['rôles', {}, { est_relecteur: true }, ['roles_modifies']],
+        ['responsable', {}, { est_responsable: true }, ['nouveau_responsable']],
+        ['aucun', {}, {}, []],
+        ['transmis par moi', { est_responsable: true }, {}, []],
+    ])(
+        'droits changés pendant une coupure (%s) : dit au retour',
+        (_cas, avant, apres, attendus) => {
+            render(arbre());
+            connecter(avant);
+            expect(mocks.toast).not.toHaveBeenCalled();
+            act(() => window.dispatchEvent(new Event('online')));
+            connecter(apres);
+            expect(mocks.toast.mock.calls.map(([{ title }]) => title)).toEqual(
+                attendus.map((cas) => `temps_reel.${cas}.title`)
+            );
+        }
+    );
 
     it('transmission : seul le nouveau responsable est prévenu', () => {
         render(arbre());

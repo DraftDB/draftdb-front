@@ -76,63 +76,83 @@ export const PersonnesEnLigne: React.FC = () => {
     const enPlus = personnes.length - PASTILLES_MAX;
 
     return (
-        <Popover>
-            <PopoverTrigger
-                className="flex shrink-0 items-center gap-2 rounded-full px-1 py-0.5 text-xs text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={t('temps_reel.bouton', {
-                    logins: personnes.map(({ login }) => login).join(', '),
-                    etat: libelleEtat,
-                })}
-            >
-                <span
-                    className={cn(
-                        'flex -space-x-2',
-                        // Liste d'avant la coupure : peut-être périmée.
-                        !enDirect && 'opacity-50'
-                    )}
+        <>
+            <span role="status" className="sr-only">
+                {libelleEtat}
+            </span>
+            <Popover>
+                <PopoverTrigger
+                    className="flex shrink-0 items-center gap-2 rounded-full px-1 py-0.5 text-xs text-muted-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={
+                        personnes.length > 0
+                            ? t('temps_reel.bouton', {
+                                  logins: personnes
+                                      .map(({ login }) => login)
+                                      .join(', '),
+                                  etat: libelleEtat,
+                              })
+                            : libelleEtat
+                    }
                 >
-                    {personnes.slice(0, PASTILLES_MAX).map(({ id, login }) => (
-                        <Pastille key={id}>{initiales(login)}</Pastille>
-                    ))}
-                    {enPlus > 0 ? <Pastille>+{enPlus}</Pastille> : null}
-                </span>
-                <span className="flex items-center gap-1.5 whitespace-nowrap">
                     <span
                         className={cn(
-                            'size-2 rounded-full',
-                            enDirect
-                                ? 'bg-green-600 dark:bg-green-500'
-                                : 'bg-amber-500'
+                            'flex -space-x-2',
+                            // Liste d'avant la coupure : peut-être périmée.
+                            !enDirect && 'opacity-50'
                         )}
-                    />
-                    <span className={cn(enDirect && 'hidden xl:inline')}>
-                        {libelleEtat}
+                    >
+                        {personnes
+                            .slice(0, PASTILLES_MAX)
+                            .map(({ id, login }) => (
+                                <Pastille key={id}>{initiales(login)}</Pastille>
+                            ))}
+                        {enPlus > 0 ? <Pastille>+{enPlus}</Pastille> : null}
                     </span>
-                </span>
-            </PopoverTrigger>
-            <PopoverContent
-                align="end"
-                className="grid gap-3"
-                aria-label={t('temps_reel.en_ligne')}
-            >
-                <p className="text-sm font-medium">
-                    {t('temps_reel.en_ligne')}
-                </p>
-                {enDirect ? null : (
-                    <p className="text-xs text-muted-foreground">
-                        {t('temps_reel.interrompu')}
-                    </p>
-                )}
-                <ul className="grid max-h-60 gap-2 overflow-y-auto">
-                    {personnes.map((personne) => (
-                        <LignePersonne
-                            key={personne.id}
-                            personne={personne}
-                            estMoi={personne.id === compte?.id}
+                    <span className="flex items-center gap-1.5 whitespace-nowrap">
+                        <span
+                            className={cn(
+                                'size-2 rounded-full',
+                                enDirect
+                                    ? 'bg-green-600 dark:bg-green-500'
+                                    : 'bg-amber-500'
+                            )}
                         />
-                    ))}
-                </ul>
-            </PopoverContent>
-        </Popover>
+                        <span
+                            className={cn(
+                                'hidden',
+                                enDirect ? 'xl:inline' : 'sm:inline'
+                            )}
+                        >
+                            {libelleEtat}
+                        </span>
+                    </span>
+                </PopoverTrigger>
+                <PopoverContent
+                    align="end"
+                    className="grid gap-3"
+                    aria-label={t('temps_reel.en_ligne')}
+                >
+                    <p className="text-sm font-medium">
+                        {t('temps_reel.en_ligne')}
+                    </p>
+                    {enDirect ? null : (
+                        <p className="text-xs text-muted-foreground">
+                            {personnes.length > 0
+                                ? t('temps_reel.interrompu')
+                                : libelleEtat}
+                        </p>
+                    )}
+                    <ul className="grid max-h-60 gap-2 overflow-y-auto">
+                        {personnes.map((personne) => (
+                            <LignePersonne
+                                key={personne.id}
+                                personne={personne}
+                                estMoi={personne.id === compte?.id}
+                            />
+                        ))}
+                    </ul>
+                </PopoverContent>
+            </Popover>
+        </>
     );
 };
