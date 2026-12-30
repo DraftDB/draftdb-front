@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, AlertDescription, AlertTitle } from '@/components/alert/alert';
 import { Badge } from '@/components/badge/badge';
 import { Button } from '@/components/button/button';
 import { ComptePageLayout } from '@/components/compte-menu/compte-page-layout';
 import { EmptyState } from '@/components/empty-state/empty-state';
 import { Spinner } from '@/components/spinner/spinner';
+import type { AccesPerduState } from '@/context/temps-reel-context/temps-reel-context';
 import { useAuth } from '@/hooks/use-auth';
 import { isApiConfigured } from '@/lib/api/http-core';
 import {
@@ -63,6 +64,8 @@ export const ProjetsPage: React.FC = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { compte } = useAuth();
+    const accesPerdu = (useLocation().state as AccesPerduState | null)
+        ?.accesPerdu;
     const idCompte = compte?.id;
     const [chargement, setChargement] = useState<Chargement>({
         etat: 'chargement',
@@ -112,6 +115,16 @@ export const ProjetsPage: React.FC = () => {
                 <p className="break-all pt-1 text-sm text-muted-foreground">
                     {t('projets_page.connected_as', { login: compte.login })}
                 </p>
+            ) : null}
+            {accesPerdu ? (
+                <Alert className="mt-6 bg-card">
+                    <AlertTitle>
+                        {t(`temps_reel.${accesPerdu}.title`)}
+                    </AlertTitle>
+                    <AlertDescription>
+                        {t(`temps_reel.${accesPerdu}.description`)}
+                    </AlertDescription>
+                </Alert>
             ) : null}
             {chargement.etat === 'chargement' ? (
                 <div

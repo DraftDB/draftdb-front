@@ -811,6 +811,36 @@ export const en = {
             },
         },
 
+        temps_reel: {
+            etats: {
+                connexion: 'Connecting…',
+                en_direct: 'Live',
+                reconnexion: 'Reconnecting…',
+            },
+            en_ligne: 'Online',
+            bouton: 'People online: {{logins}}. {{etat}}',
+            interrompu:
+                'The connection is down: this list may have changed. Trying again.',
+            roles_modifies: {
+                title: 'Your roles have changed',
+                description: 'The project manager has just changed your roles.',
+            },
+            nouveau_responsable: {
+                title: 'You are now the project manager',
+                description:
+                    'You can manage the participants and create versions.',
+            },
+            acces_retire: {
+                title: 'You no longer have access to the project',
+                description:
+                    'You are no longer a participant. To come back, ask the manager for an invitation.',
+            },
+            projet_introuvable: {
+                title: 'Project not found',
+                description: 'This project no longer exists on the server.',
+            },
+        },
+
         create_version_dialog: {
             title: 'Create a named version',
             description:

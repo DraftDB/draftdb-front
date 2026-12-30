@@ -19,6 +19,7 @@ import { EditorSkeleton } from './editor-skeleton';
 import { Helmet } from 'react-helmet-async';
 import { AlertProvider } from '@/context/alert-context/alert-provider';
 import { CanvasProvider } from '@/context/canvas-context/canvas-provider';
+import { TempsReelProvider } from '@/context/temps-reel-context/temps-reel-provider';
 import { useDiagramLoader } from './use-diagram-loader';
 import { DiffProvider } from '@/context/diff-context/diff-provider';
 import { TopNavbarMock } from './top-navbar/top-navbar-mock';
@@ -91,11 +92,13 @@ export const EditorPage: React.FC = () => (
                                                         <CanvasProvider>
                                                             <ExportImageProvider>
                                                                 <AlertProvider>
-                                                                    <DialogProvider>
-                                                                        <KeyboardShortcutsProvider>
-                                                                            <EditorPageComponent />
-                                                                        </KeyboardShortcutsProvider>
-                                                                    </DialogProvider>
+                                                                    <TempsReelProvider>
+                                                                        <DialogProvider>
+                                                                            <KeyboardShortcutsProvider>
+                                                                                <EditorPageComponent />
+                                                                            </KeyboardShortcutsProvider>
+                                                                        </DialogProvider>
+                                                                    </TempsReelProvider>
                                                                 </AlertProvider>
                                                             </ExportImageProvider>
                                                         </CanvasProvider>

@@ -829,6 +829,37 @@ export const fr: LanguageTranslation = {
             },
         },
 
+        temps_reel: {
+            etats: {
+                connexion: 'Connexion…',
+                en_direct: 'En direct',
+                reconnexion: 'Reconnexion…',
+            },
+            en_ligne: 'En ligne',
+            bouton: 'Personnes en ligne : {{logins}}. {{etat}}',
+            interrompu:
+                'La connexion est coupée : cette liste peut avoir changé. Nouvelle tentative en cours.',
+            roles_modifies: {
+                title: 'Vos rôles ont changé',
+                description:
+                    'Le responsable du projet vient de modifier vos rôles.',
+            },
+            nouveau_responsable: {
+                title: 'Vous êtes maintenant responsable du projet',
+                description:
+                    'Vous pouvez gérer les participants et créer des versions.',
+            },
+            acces_retire: {
+                title: "Vous n'avez plus accès au projet",
+                description:
+                    'Vous ne faites plus partie des participants. Pour y revenir, demandez une invitation au responsable.',
+            },
+            projet_introuvable: {
+                title: 'Projet introuvable',
+                description: "Ce projet n'existe plus sur le serveur.",
+            },
+        },
+
         create_version_dialog: {
             title: 'Créer une version nommée',
             description:

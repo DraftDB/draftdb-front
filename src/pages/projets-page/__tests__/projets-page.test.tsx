@@ -34,10 +34,10 @@ const Destination: React.FC = () => {
     return <p>{`${pathname} ${JSON.stringify(state)}`}</p>;
 };
 
-const renderPage = () =>
+const renderPage = (state?: unknown) =>
     render(
         <HelmetProvider>
-            <MemoryRouter initialEntries={['/projets']}>
+            <MemoryRouter initialEntries={[{ pathname: '/projets', state }]}>
                 <Routes>
                     <Route path="/projets" element={<ProjetsPage />} />
                     <Route path="*" element={<Destination />} />
@@ -139,5 +139,23 @@ describe('ProjetsPage', () => {
         renderPage();
         expect(screen.getByText('/ null')).toBeInTheDocument();
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each(['acces_retire', 'projet_introuvable'])(
+        'accès perdu dans l’éditeur (%s) : dit pourquoi',
+        async (accesPerdu) => {
+            repondre([]);
+            renderPage({ accesPerdu });
+            expect(await screen.findByRole('alert')).toHaveTextContent(
+                `temps_reel.${accesPerdu}.title`
+            );
+        }
+    );
+
+    it('arrivée normale : aucun bandeau', async () => {
+        repondre([projet]);
+        renderPage();
+        await screen.findByText('Boutique');
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });
