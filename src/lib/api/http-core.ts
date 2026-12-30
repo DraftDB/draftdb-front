@@ -177,6 +177,15 @@ export async function sendRequest<T>(
 }
 
 /**
+ * Motif du 409 « quelqu'un d'autre a la main » (RG-29), qui la nomme ;
+ * undefined pour toute autre erreur.
+ */
+export const getMainDetenueMessage = (error: unknown): string | undefined =>
+    error instanceof ApiError && error.code === 'MAIN_DETENUE'
+        ? error.message
+        : undefined;
+
+/**
  * Message lisible renvoyé par le serveur : le detail texte, ou le premier
  * message pydantic suivi de son emplacement sans « body »
  * (ex. « Field required (fields.0.name) »). undefined si rien d'exploitable.

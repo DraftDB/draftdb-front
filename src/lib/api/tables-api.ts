@@ -2,6 +2,7 @@ import type { DBTable } from '@/lib/domain/db-table';
 import type { DBField } from '@/lib/domain/db-field';
 import type { DBIndex } from '@/lib/domain/db-index';
 import { ApiError, apiRequest, getServerMessage } from './http-client';
+import { getMainDetenueMessage } from './http-core';
 
 /** Longueur maximale d'un nom (table, colonne, index) acceptée par le back. */
 export const MAX_NAME_LENGTH = 63;
@@ -272,7 +273,7 @@ export interface TableApiErrorDescription {
     kind: TableApiErrorKind;
     titleKey: `${TableApiErrorNamespace}.title`;
     descriptionKey: `${TableApiErrorNamespace}.${TableApiErrorKind}`;
-    /** Motif exact du back, renseigné seulement pour un 422. */
+    /** Motif exact du back, renseigné pour un 422 ou quand un autre a la main. */
     serverMessage?: string;
 }
 
@@ -292,6 +293,8 @@ export const describeTableApiError = (
         titleKey: `${namespace}.title`,
         descriptionKey: `${namespace}.${kind}`,
         serverMessage:
-            kind === 'validation' ? getServerMessage(error) : undefined,
+            kind === 'validation'
+                ? getServerMessage(error)
+                : getMainDetenueMessage(error),
     };
 };

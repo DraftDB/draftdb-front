@@ -193,10 +193,11 @@ export const ChartDBProvider: React.FC<
         [databaseType]
     );
 
-    const readonly = useMemo(
-        () => readonlyProp ?? hasDiff ?? false,
-        [readonlyProp, hasDiff]
-    );
+    // Aperçu : rien n'est gardé. À ne pas confondre avec le verrou, sous lequel
+    // la copie locale suit toujours le serveur.
+    const apercu = readonlyProp ?? hasDiff ?? false;
+    const [schemaVerrouille, verrouillerSchema] = useState(false);
+    const readonly = apercu || schemaVerrouille;
 
     const schemas = useMemo(
         () =>
@@ -227,8 +228,8 @@ export const ChartDBProvider: React.FC<
     );
 
     const db = useMemo(
-        () => (readonly ? storageInitialValue : storageDB),
-        [storageDB, readonly]
+        () => (apercu ? storageInitialValue : storageDB),
+        [storageDB, apercu]
     );
 
     const currentDiagram: Diagram = useMemo(
@@ -2145,7 +2146,8 @@ export const ChartDBProvider: React.FC<
         toast({
             variant: 'destructive',
             title: i18n.t(description.titleKey),
-            description: i18n.t(description.descriptionKey),
+            description:
+                description.serverMessage ?? i18n.t(description.descriptionKey),
         });
     }, []);
 
@@ -3191,6 +3193,7 @@ export const ChartDBProvider: React.FC<
                 schemas,
                 events,
                 readonly,
+                verrouillerSchema,
                 updateDiagramData,
                 suivreSchema,
                 mettreSchemaEnPause,

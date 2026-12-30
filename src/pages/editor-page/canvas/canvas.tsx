@@ -452,17 +452,20 @@ export const Canvas: React.FC<CanvasProps> = ({
         shouldForceShowTable,
     ]);
 
+    // Par une ref : prendre ou rendre la main ne doit pas recadrer la vue.
+    const readonlyRef = useRef(readonly);
+    readonlyRef.current = readonly;
     useEffect(() => {
         if (!isInitialLoadingNodes) {
             debounce(() => {
                 fitView({
                     duration: 200,
-                    padding: margesCadrage(readonly),
+                    padding: margesCadrage(readonlyRef.current),
                     maxZoom: 0.8,
                 });
             }, 500)();
         }
-    }, [isInitialLoadingNodes, fitView, readonly]);
+    }, [isInitialLoadingNodes, fitView]);
 
     useEffect(() => {
         // Force React Flow to re-register handles for all table nodes

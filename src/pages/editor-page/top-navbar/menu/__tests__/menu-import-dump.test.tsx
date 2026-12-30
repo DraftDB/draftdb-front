@@ -6,6 +6,7 @@ import type * as RouterModule from 'react-router-dom';
 
 const mocks = vi.hoisted(() => ({
     apiConfigured: false,
+    readonly: false,
     openImportDumpDialog: vi.fn(),
     openImportDatabaseDialog: vi.fn(),
     openImportDiagramDialog: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('@/hooks/use-chartdb', () => ({
         deleteDiagram: vi.fn(),
         updateDiagramUpdatedAt: vi.fn(),
         databaseType: 'generic',
+        readonly: mocks.readonly,
     }),
 }));
 vi.mock('@/hooks/use-dialog', () => ({
@@ -145,5 +147,25 @@ describe('Menu > Importer', () => {
             expect.objectContaining({ initialImportMethod: 'ddl' })
         );
         expect(mocks.openImportDumpDialog).not.toHaveBeenCalled();
+    });
+
+    it('lecture seule (un autre a la main) : rien qui modifie le schéma', async () => {
+        mocks.apiConfigured = true;
+        mocks.readonly = true;
+        try {
+            await openImportSubmenu();
+            const inactif = (texte: string) =>
+                screen
+                    .getByText(texte)
+                    .closest('[role="menuitem"]')
+                    ?.hasAttribute('data-disabled');
+            // Un fichier .json ouvre un autre diagramme.
+            expect(inactif('.json')).toBe(false);
+            expect(inactif('SQL')).toBe(true);
+            expect(inactif('DBML')).toBe(true);
+            expect(inactif('import_dump_dialog.menu_item')).toBe(true);
+        } finally {
+            mocks.readonly = false;
+        }
     });
 });

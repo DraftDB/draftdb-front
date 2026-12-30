@@ -25,6 +25,7 @@ describe('lireMessage', () => {
         expect(lire(authOk())).toEqual({
             type: 'auth_ok',
             numero: 0,
+            main: null,
             connexions: [
                 {
                     idConnexion: 'c1',

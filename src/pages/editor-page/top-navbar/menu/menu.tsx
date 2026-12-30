@@ -52,6 +52,7 @@ export const Menu: React.FC<MenuProps> = () => {
         updateDiagramUpdatedAt,
         databaseType,
         diagramId,
+        readonly,
     } = useChartDB();
     const {
         openCreateDiagramDialog,
@@ -227,6 +228,7 @@ export const Menu: React.FC<MenuProps> = () => {
                             </MenubarItem>
                             <MenubarSeparator />
                             <MenubarItem
+                                disabled={readonly}
                                 onClick={() =>
                                     openImportDatabaseDialog({
                                         databaseType,
@@ -238,6 +240,7 @@ export const Menu: React.FC<MenuProps> = () => {
                                 SQL
                             </MenubarItem>
                             <MenubarItem
+                                disabled={readonly}
                                 onClick={() =>
                                     openImportDatabaseDialog({
                                         databaseType,
@@ -251,7 +254,10 @@ export const Menu: React.FC<MenuProps> = () => {
                             {isApiConfigured() ? (
                                 <>
                                     <MenubarSeparator />
-                                    <MenubarItem onClick={openImportDumpDialog}>
+                                    <MenubarItem
+                                        disabled={readonly}
+                                        onClick={openImportDumpDialog}
+                                    >
                                         {t('import_dump_dialog.menu_item')}
                                     </MenubarItem>
                                 </>
@@ -349,6 +355,7 @@ export const Menu: React.FC<MenuProps> = () => {
                     </MenubarItem>
                     <MenubarSeparator />
                     <MenubarItem
+                        disabled={readonly}
                         onClick={() =>
                             showAlert({
                                 title: t('clear_diagram_alert.title'),

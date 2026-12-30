@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     appliquerOperation: vi.fn(),
     synchroniserSchema: vi.fn(),
     schemaEnPause: false,
+    verrouillerSchema: vi.fn(),
     numeroSchema: () => 42,
 }));
 vi.mock('@/lib/env', () => mocks.env);
@@ -19,6 +20,7 @@ vi.mock('@/hooks/use-chartdb', () => ({
         appliquerOperation: mocks.appliquerOperation,
         synchroniserSchema: mocks.synchroniserSchema,
         schemaEnPause: mocks.schemaEnPause,
+        verrouillerSchema: mocks.verrouillerSchema,
         numeroSchema: mocks.numeroSchema,
         getTable: (id: string) => (id === 't' ? { name: 'client' } : null),
     }),
@@ -455,5 +457,119 @@ describe('TempsReelProvider : gestes, curseurs et sélections', () => {
         mocks.schemaEnPause = true;
         rerender(arbre());
         expect(collaboration.deplacementInterdit).toBe(false);
+    });
+});
+
+describe('TempsReelProvider : prise de main', () => {
+    const LIBRE = { detenteur: null, demandes: [] };
+    const chez = (id_utilisateur: string, login: string) => ({
+        detenteur: { id_utilisateur, login },
+        demandes: [],
+    });
+    const demandeDeZoe = {
+        detenteur: null,
+        demandes: [{ id_utilisateur: 'u2', login: 'zoe', id_prise: 'd1' }],
+    };
+    const ouvrir = (main: object | undefined, mesRoles = {}) => {
+        act(() => FauxWebSocket.dernier.accepter());
+        recevoir({
+            ...authOk([
+                connecteServeur('c1', 'u1', 'alice', mesRoles),
+                connecteServeur('c2', 'u2', 'zoe'),
+            ]),
+            main,
+        });
+    };
+    const titres = () => mocks.toast.mock.calls.map(([{ title }]) => title);
+
+    it('un autre a la main : verrouillé, sans déplacement, jusqu’à la fin', () => {
+        const { unmount } = render(arbre());
+        ouvrir(LIBRE);
+        expect(mocks.verrouillerSchema).toHaveBeenLastCalledWith(false);
+        expect(collaboration.deplacementInterdit).toBe(false);
+        recevoir({ type: 'main_modifiee', main: chez('u2', 'zoe') });
+        expect(mocks.verrouillerSchema).toHaveBeenLastCalledWith(true);
+        expect(collaboration.deplacementInterdit).toBe(true);
+        // Une coupure ne rend pas la main.
+        act(() => FauxWebSocket.dernier.couper());
+        expect(mocks.verrouillerSchema).toHaveBeenLastCalledWith(true);
+        unmount();
+        expect(mocks.verrouillerSchema).toHaveBeenLastCalledWith(false);
+    });
+
+    it('main libérée pendant une coupure : déverrouillé au retour', () => {
+        render(arbre());
+        ouvrir(chez('u2', 'zoe'));
+        act(() => window.dispatchEvent(new Event('online')));
+        ouvrir(LIBRE);
+        expect(mocks.verrouillerSchema).toHaveBeenLastCalledWith(false);
+    });
+
+    it('serveur sans prise de main : rien n’est verrouillé', () => {
+        render(arbre());
+        ouvrir(undefined);
+        expect(mocks.verrouillerSchema).not.toHaveBeenCalledWith(true);
+        expect(mocks.toast).not.toHaveBeenCalled();
+    });
+
+    it('obtenue, puis retirée', () => {
+        render(arbre());
+        ouvrir(LIBRE);
+        recevoir({ type: 'main_modifiee', main: chez('u1', 'alice') });
+        expect(mocks.verrouillerSchema).toHaveBeenLastCalledWith(false);
+        recevoir({
+            type: 'main_liberee',
+            id_utilisateur: 'u1',
+            motif: 'RETIREE',
+        });
+        recevoir({ type: 'main_modifiee', main: LIBRE });
+        expect(titres()).toEqual([
+            'prise_de_main.obtenue.title',
+            'prise_de_main.perdue.title',
+        ]);
+    });
+
+    it.each([
+        ['rendue par moi', 'u1', 'RENDUE', {}],
+        ['celle d’un autre', 'u2', 'RETIREE', {}],
+        [
+            'donnée par moi, responsable',
+            'u1',
+            'RETIREE',
+            { est_responsable: true },
+        ],
+    ])('%s : pas d’annonce de perte', (_cas, id_utilisateur, motif, roles) => {
+        render(arbre());
+        ouvrir(LIBRE, roles);
+        recevoir({ type: 'main_liberee', id_utilisateur, motif });
+        expect(mocks.toast).not.toHaveBeenCalled();
+    });
+
+    it('main perdue pendant une coupure : dit au retour', () => {
+        render(arbre());
+        ouvrir(chez('u1', 'alice'));
+        act(() => window.dispatchEvent(new Event('online')));
+        ouvrir(LIBRE);
+        expect(titres()).toEqual(['prise_de_main.perdue.title']);
+    });
+
+    it('demande : seul le responsable est prévenu', () => {
+        render(arbre());
+        ouvrir(LIBRE, { est_responsable: true });
+        recevoir({ type: 'main_modifiee', main: demandeDeZoe });
+        expect(titres()).toEqual([
+            'prise_de_main.demande.title {"login":"zoe"}',
+        ]);
+        // La liste des participants n'est pas à relire.
+        expect(screen.getByText(/\|1$/)).toBeInTheDocument();
+    });
+
+    it('refus : seul le demandeur est prévenu', () => {
+        render(arbre());
+        ouvrir(LIBRE);
+        recevoir({ type: 'main_refusee', id_utilisateur: 'u2' });
+        expect(mocks.toast).not.toHaveBeenCalled();
+        recevoir({ type: 'main_refusee', id_utilisateur: 'u1' });
+        expect(titres()).toEqual(['prise_de_main.refusee.title']);
     });
 });

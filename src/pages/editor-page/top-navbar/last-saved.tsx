@@ -99,7 +99,7 @@ export const LastSaved: React.FC<LastSavedProps> = () => {
                 >
                     <Save size={16} />
                     {/* Fenêtre étroite : l'icône seule, la date au survol. */}
-                    <span className="sr-only lg:not-sr-only">
+                    <span className="sr-only lg:not-sr-only lg:whitespace-nowrap">
                         <TimeAgo
                             datetime={currentDiagram.updatedAt}
                             locale={language}

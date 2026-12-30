@@ -36,6 +36,9 @@ export const appliquerMessage = (
             return connexions.filter(({ id }) => id !== message.id);
         case 'participant_ajoute':
         case 'operation_appliquee':
+        case 'main_modifiee':
+        case 'main_liberee':
+        case 'main_refusee':
         case 'deplacement':
         case 'curseur':
         case 'presence':

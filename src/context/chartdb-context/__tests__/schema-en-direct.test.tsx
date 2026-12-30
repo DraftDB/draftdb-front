@@ -950,3 +950,27 @@ describe('pause', () => {
         expect(copie.tables?.find(({ id }) => id === 't')?.name).toBe('client');
     });
 });
+
+describe('un autre a la main', () => {
+    it('lecture seule, mais les opérations reçues sont affichées et copiées', async () => {
+        const { result } = monter();
+        expect(result.current.readonly).toBe(false);
+        act(() => result.current.verrouillerSchema(true));
+        expect(result.current.readonly).toBe(true);
+        await recevoir(result, renommage(11, 'client'));
+        expect(noms(result)).toEqual(['client', 'c']);
+        expect(copie.tables?.find(({ id }) => id === 't')?.name).toBe('client');
+
+        act(() => result.current.verrouillerSchema(false));
+        expect(result.current.readonly).toBe(false);
+    });
+
+    it('une saisie déjà commencée garde la copie locale à jour', async () => {
+        const { result } = monter(undefined);
+        act(() => result.current.verrouillerSchema(true));
+        await act(async () => {
+            await deplacer(result, { x: 42 });
+        });
+        expect(copie.tables?.find(({ id }) => id === 't')?.x).toBe(42);
+    });
+});

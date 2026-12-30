@@ -10,6 +10,7 @@ import {
     getServerMessage,
     isApiConfigured,
 } from './http-client';
+import { getMainDetenueMessage } from './http-core';
 import { MAX_NAME_LENGTH, type TableAvertissement } from './tables-api';
 
 /**
@@ -298,6 +299,8 @@ export interface RelationDeleteApiErrorDescription {
     kind: RelationDeleteApiErrorKind;
     titleKey: 'api_errors.relation_delete.title';
     descriptionKey: `api_errors.relation_delete.${RelationDeleteApiErrorKind}`;
+    /** Motif exact du back, quand un autre a la main. */
+    serverMessage?: string;
 }
 
 /** Cas d'erreur de la suppression, d'après le seul statut HTTP. */
@@ -320,6 +323,7 @@ export const describeRelationDeleteApiError = (
         kind,
         titleKey: 'api_errors.relation_delete.title',
         descriptionKey: `api_errors.relation_delete.${kind}`,
+        serverMessage: getMainDetenueMessage(error),
     };
 };
 
@@ -371,7 +375,9 @@ export const describeRelationApiError = (
         titleKey: 'api_errors.relation_create.title',
         descriptionKey: `api_errors.relation_create.${kind}`,
         serverMessage:
-            kind === 'validation' ? getServerMessage(error) : undefined,
+            kind === 'validation'
+                ? getServerMessage(error)
+                : getMainDetenueMessage(error),
     };
 };
 
@@ -417,7 +423,9 @@ export const describeRelationUpdateApiError = (
         titleKey: 'api_errors.relation_update.title',
         descriptionKey: `api_errors.relation_update.${kind}`,
         serverMessage:
-            kind === 'validation' ? getServerMessage(error) : undefined,
+            kind === 'validation'
+                ? getServerMessage(error)
+                : getMainDetenueMessage(error),
     };
 };
 

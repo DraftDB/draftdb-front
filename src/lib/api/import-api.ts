@@ -2,6 +2,7 @@ import type { Diagram } from '@/lib/domain/diagram';
 import type { DBTable } from '@/lib/domain/db-table';
 import { DatabaseType } from '@/lib/domain/database-type';
 import { ApiError, apiRequest, getServerMessage } from './http-client';
+import { getMainDetenueMessage } from './http-core';
 
 /** Longueur maximale d'un nom (table, colonne, index) acceptée par le back. */
 const MAX_NAME_LENGTH = 63;
@@ -139,7 +140,8 @@ export const CONFIRMATION_REQUISE = 'CONFIRMATION_REQUISE';
 /** 409 : le projet contient déjà un schéma, il faut confirmer le remplacement. */
 export const isImportConfirmationRequired = (error: unknown): boolean =>
     error instanceof ApiError &&
-    (error.status === 409 || error.code === CONFIRMATION_REQUISE);
+    (error.status === 409 || error.code === CONFIRMATION_REQUISE) &&
+    getMainDetenueMessage(error) === undefined;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -165,13 +167,17 @@ export type ImportApiErrorKind =
     | 'forbidden'
     | 'not_found'
     | 'too_large'
+    | 'main_detenue'
     | 'validation'
     | 'unknown';
 
-/** Cas d'erreur déduit du seul statut HTTP. */
+/** Cas d'erreur déduit du statut HTTP, sauf quand un autre a la main. */
 export const getImportApiErrorKind = (error: unknown): ImportApiErrorKind => {
     if (!(error instanceof ApiError)) {
         return 'unknown';
+    }
+    if (getMainDetenueMessage(error) !== undefined) {
+        return 'main_detenue';
     }
     switch (error.status) {
         case 0:
