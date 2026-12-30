@@ -9,6 +9,8 @@ export interface RedoUndoStackContext {
     addUndoAction: (action: RedoUndoAction) => void;
     resetRedoStack: () => void;
     resetUndoStack: () => void;
+    /** Ne garde que ces actions, à annuler comme à rétablir. */
+    filtrer: (garder: (action: RedoUndoAction) => boolean) => void;
     hasRedo: boolean;
     hasUndo: boolean;
 }
@@ -20,6 +22,7 @@ export const redoUndoStackContext = createContext<RedoUndoStackContext>({
     addUndoAction: emptyFn,
     resetRedoStack: emptyFn,
     resetUndoStack: emptyFn,
+    filtrer: emptyFn,
     hasRedo: false,
     hasUndo: false,
 });

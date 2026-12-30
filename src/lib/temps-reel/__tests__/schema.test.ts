@@ -96,15 +96,20 @@ describe('lireEffet', () => {
         }
     });
 
-    it('disposition : rien à faire à cette étape', () => {
+    it('disposition : les tables déplacées ; illisible : à relire', () => {
+        const op = { cible: 'projet', action: 'modification', idEntite: null };
+        const disposition = [
+            { id: 't', x: 1.5, y: 2, width: null, color: '#abcdef' },
+        ];
+        expect(effet({ ...op, apres: { disposition } })).toEqual({
+            type: 'disposition',
+            tables: disposition,
+        });
         expect(
-            effet({
-                cible: 'projet',
-                action: 'modification',
-                idEntite: null,
-                apres: { disposition: [] },
-            })
-        ).toEqual({ type: 'rien' });
+            lireEffet(
+                operation({ ...op, apres: { disposition: [{ id: 't' }] } })
+            )
+        ).toBeNull();
     });
 });
 
@@ -122,7 +127,7 @@ describe('tablesApres', () => {
         expect(tablesApres(une, e)).toHaveLength(2);
     });
 
-    it('modification : contenu du serveur, présentation locale', () => {
+    it('modification : contenu et disposition du serveur, le reste local', () => {
         const locale = table('t', {
             x: 300,
             y: 200,
@@ -142,6 +147,9 @@ describe('tablesApres', () => {
                 apres: enApres(
                     table('t', {
                         name: 'client',
+                        x: 10,
+                        y: 20,
+                        color: '#222222',
                         fields: [
                             colonne('t_a', { name: 'nom' }),
                             colonne('t_b'),
@@ -153,10 +161,10 @@ describe('tablesApres', () => {
         );
         expect(fusion).toMatchObject({
             name: 'client',
-            x: 300,
-            y: 200,
-            width: 400,
-            color: '#abcdef',
+            x: 10,
+            y: 20,
+            width: undefined,
+            color: '#222222',
             comments: 'à moi',
             parentAreaId: 'z',
             order: 7,
@@ -326,14 +334,14 @@ describe('relationsApres et dependancesApres', () => {
     });
 });
 
-it('fusionnerTables : les tables du serveur, avec la présentation locale', () => {
+it('fusionnerTables : les tables du serveur, à leur place', () => {
     expect(
         fusionnerTables(
             [table('t', { x: 300 }), table('partie')],
             [table('t', { name: 'client' }), table('n', { x: 9 })]
         ).map(({ id, name, x }) => [id, name, x])
     ).toEqual([
-        ['t', 'client', 300],
+        ['t', 'client', 0],
         ['n', 'n', 9],
     ]);
 });
@@ -377,7 +385,7 @@ describe('fusionnerProjet', () => {
             relationships: [],
             dependencies: [],
         });
-        expect(fusion.tables?.map(({ id, x }) => [id, x])).toEqual([['t', 5]]);
+        expect(fusion.tables?.map(({ id, x }) => [id, x])).toEqual([['t', 0]]);
     });
 
     it('aucune table commune (import) : le serveur remplace tout sauf le nom', () => {

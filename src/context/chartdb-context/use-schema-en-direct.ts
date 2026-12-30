@@ -4,11 +4,19 @@ import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/components/toast/use-toast';
 import { ApiError } from '@/lib/api/http-client';
+import { patchDisposition } from '@/lib/api/disposition-api';
 import { ouvrirProjet, toLocalDiagram } from '@/lib/api/projets-api';
+import { describeTableApiError } from '@/lib/api/tables-api';
 import type { DBDependency } from '@/lib/domain/db-dependency';
 import type { DBRelationship } from '@/lib/domain/db-relationship';
 import type { DBTable } from '@/lib/domain/db-table';
 import type { Diagram } from '@/lib/domain/diagram';
+import {
+    changementsDisposition,
+    creerDispositions,
+    dispositionDe,
+} from '@/lib/temps-reel/dispositions';
+import type { Dispositions } from '@/lib/temps-reel/dispositions';
 import {
     dependancesApres,
     fusionnerProjet,
@@ -43,6 +51,8 @@ interface SchemaEnDirect extends Pick<
     | 'appliquerOperation'
     | 'synchroniserSchema'
     | 'schemaEnPause'
+    | 'numeroSchema'
+    | 'numeroDisposition'
 > {
     /** Modifie une table à l'écran et dans la copie locale, sans le serveur. */
     modifierTable: (id: string, modifier: (table: DBTable) => DBTable) => void;
@@ -51,7 +61,12 @@ interface SchemaEnDirect extends Pick<
      * arrière, dump analysé ici), puis relit le projet.
      */
     afficherPuisRelire: (diagramme: Diagram) => void;
-    /** Change à chaque opération : ce qui a été lu avant est périmé. */
+    /**
+     * Enregistre sur le serveur les positions, largeurs et couleurs changées,
+     * déjà affichées. false : le schéma n'est pas suivi, rien n'est envoyé.
+     */
+    enregistrerDisposition: (avant: DBTable[], apres: DBTable[]) => boolean;
+    /** Change quand l'historique est vidé : l'état lu avant est périmé. */
     generation: number;
     /** Attend que ce qui est affiché soit dans la copie locale. */
     attendreCopie: () => Promise<void>;
@@ -79,6 +94,17 @@ const rienACopier = (): ACopier => ({
 const idsAffiches = ({ tables }: Diagram): Set<string> =>
     new Set(tables?.map(({ id }) => id));
 
+/** Redimensionner et choisir une couleur émettent beaucoup de changements. */
+const DELAI_CALME_MS = 400;
+
+const superposerTout = (
+    dispositions: Dispositions,
+    tables: DBTable[]
+): DBTable[] => {
+    const vues = tables.map(dispositions.superposer);
+    return vues.every((vue, i) => vue === tables[i]) ? tables : vues;
+};
+
 /** Refus définitif : insister ne servirait à rien. */
 const estRefus = (error: unknown): boolean =>
     error instanceof ApiError &&
@@ -93,16 +119,24 @@ const estRefus = (error: unknown): boolean =>
  */
 export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
     const { t } = useTranslation();
+    // Changer de langue ne doit pas recréer le suivi.
+    const tRef = useRef(t);
+    tRef.current = t;
     // Dernier rendu : le suivi vit plus longtemps qu'un rendu.
     const optionsRef = useRef(options);
     optionsRef.current = options;
 
-    const suiviRef = useRef<{ id: string; suivi: Suivi } | null>(null);
+    const suiviRef = useRef<{
+        id: string;
+        suivi: Suivi;
+        dispositions: Dispositions;
+    } | null>(null);
     const [schemaEnPause, setSchemaEnPause] = useState(false);
 
     const aCopierRef = useRef<ACopier>(rienACopier());
     const copieRef = useRef<Promise<void>>(Promise.resolve());
     const [version, setVersion] = useState(0);
+    const [generation, setGeneration] = useState(0);
 
     /**
      * Affiche aussitôt : une écriture de l'éditeur retrouve sa table à l'écran
@@ -116,14 +150,27 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
     }, []);
 
     const appliquerEffet = useCallback(
-        (effet: Effet) => {
-            if (effet.type === 'rien') {
-                return;
+        (
+            effet: Effet,
+            numero: number,
+            { dispositions }: { dispositions: Dispositions }
+        ) => {
+            if (effet.type === 'table') {
+                dispositions.poser(effet.table.id, dispositionDe(effet.table));
+            } else if (effet.type === 'table_retiree') {
+                dispositions.retirer(effet.id);
+            } else if (effet.type === 'disposition') {
+                effet.tables.forEach(({ id, ...disposition }) =>
+                    dispositions.poser(id, disposition, numero)
+                );
             }
+            const liberees = dispositions.liberer(numero);
             afficher((aCopier) => {
                 const { setTables, setRelationships, setDependencies } =
                     optionsRef.current;
-                setTables((tables) => tablesApres(tables, effet));
+                setTables((tables) =>
+                    superposerTout(dispositions, tablesApres(tables, effet))
+                );
                 setRelationships((relations) =>
                     relationsApres(relations, effet)
                 );
@@ -131,6 +178,11 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
                     dependancesApres(dependances, effet)
                 );
                 aCopier.elements = true;
+                liberees.forEach((id) => aCopier.tables.add(id));
+                if (effet.type === 'disposition') {
+                    effet.tables.forEach(({ id }) => aCopier.tables.add(id));
+                    return;
+                }
                 if (effet.type === 'table') {
                     const { id } = effet.table;
                     aCopier.tables.add(id);
@@ -144,6 +196,7 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
                 }
                 // Une annulation remettrait un état d'avant cette opération.
                 optionsRef.current.viderHistorique();
+                setGeneration((precedente) => precedente + 1);
             });
         },
         [afficher]
@@ -242,6 +295,7 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
 
     const arreter = useCallback(() => {
         suiviRef.current?.suivi.arreter();
+        suiviRef.current?.dispositions.arreter();
         suiviRef.current = null;
     }, []);
 
@@ -258,27 +312,35 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
     }, [arreter, t]);
 
     const relire = useCallback(
-        async (id: string): Promise<Relecture> => {
+        async (id: string, dispositions: Dispositions): Promise<Relecture> => {
             try {
                 const reponse = await ouvrirProjet(id);
+                const numero = reponse.numero_sequence;
+                const serveur = toLocalDiagram(reponse);
                 return {
-                    numero: reponse.numero_sequence,
-                    appliquer: () =>
+                    numero,
+                    appliquer: () => {
+                        dispositions.initialiser(serveur.tables ?? [], numero);
+                        dispositions.liberer(numero);
                         afficher((aCopier) => {
                             const { diagramme, remplacer } = optionsRef.current;
                             const connues = idsAffiches(diagramme);
-                            const fusion = fusionnerProjet(
-                                diagramme,
-                                toLocalDiagram(reponse)
-                            );
-                            remplacer(fusion);
+                            const fusion = fusionnerProjet(diagramme, serveur);
+                            remplacer({
+                                ...fusion,
+                                tables: superposerTout(
+                                    dispositions,
+                                    fusion.tables ?? []
+                                ),
+                            });
                             aCopier.projet = true;
                             aCopier.nouvelles.push(
                                 ...[...idsAffiches(fusion)].filter(
                                     (table) => !connues.has(table)
                                 )
                             );
-                        }),
+                        });
+                    },
                 };
             } catch (error) {
                 if (estRefus(error) && suiviRef.current?.id === id) {
@@ -290,20 +352,72 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
         [afficher, mettreSchemaEnPause]
     );
 
-    const suivreSchema: SchemaEnDirect['suivreSchema'] = useCallback(
-        (id, numero) => {
-            arreter();
-            setSchemaEnPause(numero === undefined);
-            if (numero === undefined) {
+    /** Remet ces tables à la disposition enregistrée. */
+    const revenir = useCallback(
+        (dispositions: Dispositions, ids: string[]) => {
+            // Après un aperçu, le projet est relu de toute façon.
+            if (ids.length === 0 || optionsRef.current.apercu) {
                 return;
             }
-            const suivi = creerSuivi({ numero, relire: () => relire(id) });
+            afficher((aCopier) => {
+                optionsRef.current.setTables((tables) =>
+                    superposerTout(dispositions, tables)
+                );
+                aCopier.elements = true;
+                ids.forEach((id) => aCopier.tables.add(id));
+            });
+        },
+        [afficher]
+    );
+
+    const suivreSchema: SchemaEnDirect['suivreSchema'] = useCallback(
+        (id, version) => {
+            arreter();
+            setSchemaEnPause(version === undefined);
+            if (version === undefined) {
+                return;
+            }
+            const suivi = creerSuivi({
+                numero: version.numero,
+                relire: () => relire(id, dispositions),
+            });
+            const dispositions = creerDispositions({
+                envoyer: (changements) => patchDisposition(id, changements),
+                surReponse: ({ numero, tables }) => {
+                    suivi.recevoir(numero, () =>
+                        appliquerEffet(
+                            { type: 'disposition', tables },
+                            numero,
+                            {
+                                dispositions,
+                            }
+                        )
+                    );
+                    revenir(dispositions, dispositions.liberer(suivi.numero()));
+                },
+                surEchec: (error, ids) => {
+                    revenir(dispositions, ids);
+                    const { titleKey, descriptionKey, serverMessage } =
+                        describeTableApiError(error, 'update');
+                    toast({
+                        variant: 'destructive',
+                        title: tRef.current(titleKey),
+                        description:
+                            serverMessage ?? tRef.current(descriptionKey),
+                    });
+                    if (!estRefus(error)) {
+                        // Le serveur a pu écrire sans que la réponse arrive.
+                        suivi.actualiser();
+                    }
+                },
+            });
+            dispositions.initialiser(version.tables, version.numero);
             if (optionsRef.current.apercu) {
                 suivi.suspendre();
             }
-            suiviRef.current = { id, suivi };
+            suiviRef.current = { id, suivi, dispositions };
         },
-        [arreter, relire]
+        [arreter, relire, appliquerEffet, revenir]
     );
 
     const appliquerOperation: SchemaEnDirect['appliquerOperation'] =
@@ -326,7 +440,7 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
                     return true;
                 }
                 suivi.suivi.recevoir(operation.numero, () =>
-                    appliquerEffet(effet)
+                    appliquerEffet(effet, operation.numero, suivi)
                 );
                 return true;
             },
@@ -350,6 +464,41 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
                 aCopier.tables.add(id);
             }),
         [afficher]
+    );
+
+    const enregistrerDisposition: SchemaEnDirect['enregistrerDisposition'] =
+        useCallback((avant, apres) => {
+            const { apercu, diagramme } = optionsRef.current;
+            const suivi = suiviRef.current;
+            if (!suivi || apercu || suivi.id !== diagramme.id) {
+                return false;
+            }
+            const changements = changementsDisposition(avant, apres);
+            if (changements.length > 0) {
+                suivi.dispositions.enregistrer(
+                    changements,
+                    changements.some(
+                        ({ width, color }) =>
+                            width !== undefined || color !== undefined
+                    )
+                        ? DELAI_CALME_MS
+                        : 0
+                );
+            }
+            return true;
+        }, []);
+
+    const numeroSchema = useCallback(
+        () =>
+            optionsRef.current.apercu
+                ? undefined
+                : suiviRef.current?.suivi.numero(),
+        []
+    );
+    const numeroDisposition = useCallback(
+        (idTable: string) =>
+            suiviRef.current?.dispositions.numeroDe(idTable) ?? 0,
+        []
     );
 
     const afficherPuisRelire = useCallback((diagramme: Diagram) => {
@@ -389,7 +538,10 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
         schemaEnPause,
         modifierTable,
         afficherPuisRelire,
-        generation: version,
+        generation,
+        enregistrerDisposition,
+        numeroSchema,
+        numeroDisposition,
         attendreCopie,
     };
 };

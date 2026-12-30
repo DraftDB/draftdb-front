@@ -83,6 +83,10 @@ import { toast } from '@/components/toast/use-toast';
 import { useTranslation } from 'react-i18next';
 import i18n from 'i18next';
 import type { Operation } from '@/lib/temps-reel/messages';
+import {
+    actionModifierTables,
+    survitAuServeur,
+} from '../history-context/modifications-tables';
 import { useSchemaEnDirect } from './use-schema-en-direct';
 
 export interface ChartDBProviderProps {
@@ -133,6 +137,7 @@ export const ChartDBProvider: React.FC<
         addUndoAction: empilerAnnulation,
         resetRedoStack,
         resetUndoStack,
+        filtrer: filtrerHistorique,
     } = useRedoUndoStack();
 
     const [diagramId, setDiagramId] = useState('');
@@ -299,10 +304,10 @@ export const ChartDBProvider: React.FC<
             ]
         );
 
-    const viderHistorique = useCallback(() => {
-        resetRedoStack();
-        resetUndoStack();
-    }, [resetRedoStack, resetUndoStack]);
+    const viderHistorique = useCallback(
+        () => filtrerHistorique(survitAuServeur),
+        [filtrerHistorique]
+    );
 
     const {
         suivreSchema,
@@ -312,6 +317,9 @@ export const ChartDBProvider: React.FC<
         schemaEnPause,
         modifierTable,
         afficherPuisRelire,
+        enregistrerDisposition,
+        numeroSchema,
+        numeroDisposition,
         generation,
         attendreCopie,
     } = useSchemaEnDirect({
@@ -337,6 +345,18 @@ export const ChartDBProvider: React.FC<
             }
         },
         [empilerAnnulation, generation]
+    );
+    /** Schéma suivi : n'empile que ce qui a changé. false : à empiler entier. */
+    const empilerModification = useCallback(
+        (avant: DBTable[], apres: DBTable[]): boolean => {
+            const action = actionModifierTables(avant, apres);
+            if (action) {
+                empilerAnnulation(action);
+                resetRedoStack();
+            }
+            return action !== undefined;
+        },
+        [empilerAnnulation, resetRedoStack]
     );
 
     const clearDiagramData: ChartDBContext['clearDiagramData'] =
@@ -947,6 +967,10 @@ export const ChartDBProvider: React.FC<
                                 ...table,
                                 ...plan.localOnly,
                             }));
+                            enregistrerDisposition(
+                                [current],
+                                [{ ...current, ...plan.localOnly }]
+                            );
                         }
                         await attendreCopie();
                         return;
@@ -965,6 +989,9 @@ export const ChartDBProvider: React.FC<
             setTables((tables) =>
                 tables.map((t) => (t.id === id ? { ...t, ...patch } : t))
             );
+            const avant = prevTable ? [prevTable] : [];
+            const apres = avant.map((t) => ({ ...t, ...patch }));
+            const suivi = enregistrerDisposition(avant, apres);
 
             events.emit({
                 action: 'update_table',
@@ -978,11 +1005,26 @@ export const ChartDBProvider: React.FC<
                 db.updateTable({ id, attributes: patch }),
             ]);
 
-            if (!!prevTable && updateHistory) {
+            if (
+                !!prevTable &&
+                updateHistory &&
+                !(suivi && empilerModification(avant, apres))
+            ) {
                 addUndoAction({
                     action: 'updateTable',
                     redoData: { tableId: id, table: patch },
-                    undoData: { tableId: id, table: prevTable },
+                    undoData: {
+                        tableId: id,
+                        // Le reste de la table a pu changer sur le serveur.
+                        table: suivi
+                            ? Object.fromEntries(
+                                  Object.keys(patch).map((cle) => [
+                                      cle,
+                                      prevTable[cle as keyof DBTable],
+                                  ])
+                              )
+                            : prevTable,
+                    },
                 });
                 resetRedoStack();
             }
@@ -990,6 +1032,8 @@ export const ChartDBProvider: React.FC<
         [
             db,
             setTables,
+            empilerModification,
+            enregistrerDisposition,
             addUndoAction,
             resetRedoStack,
             getTable,
@@ -1068,6 +1112,9 @@ export const ChartDBProvider: React.FC<
             );
 
             setTables(updateTables);
+            const suivi =
+                tablesToDelete.length === 0 &&
+                enregistrerDisposition(prevTables, updatedTables);
 
             events.emit({
                 action: 'remove_tables',
@@ -1108,7 +1155,10 @@ export const ChartDBProvider: React.FC<
 
             await Promise.all(promises);
 
-            if (options.updateHistory) {
+            if (
+                options.updateHistory &&
+                !(suivi && empilerModification(prevTables, updatedTables))
+            ) {
                 addUndoAction({
                     action: 'updateTablesState',
                     redoData: { tables: updatedTables },
@@ -1126,6 +1176,8 @@ export const ChartDBProvider: React.FC<
             tables,
             setTables,
             diagramId,
+            empilerModification,
+            enregistrerDisposition,
             addUndoAction,
             resetRedoStack,
             relationships,
@@ -2943,7 +2995,10 @@ export const ChartDBProvider: React.FC<
             await st.addDiagram({ diagram });
             loadDiagramFromData(diagram);
             if (numero !== undefined) {
-                suivreSchema(diagram.id, numero);
+                suivreSchema(diagram.id, {
+                    numero,
+                    tables: diagram.tables ?? [],
+                });
             }
         },
         [
@@ -3140,6 +3195,8 @@ export const ChartDBProvider: React.FC<
                 suivreSchema,
                 mettreSchemaEnPause,
                 appliquerOperation,
+                numeroSchema,
+                numeroDisposition,
                 synchroniserSchema,
                 schemaEnPause,
                 updateDiagramId,

@@ -6,6 +6,7 @@ import { getTableIndexesWithPrimaryKey } from '@/lib/domain/db-index';
 import type { DBRelationship } from '@/lib/domain/db-relationship';
 import type { DBTable } from '@/lib/domain/db-table';
 import type { Diagram } from '@/lib/domain/diagram';
+import type { Disposition } from './dispositions';
 import type { Operation } from './messages';
 
 /** Ce qu'une opération du serveur change dans le schéma affiché. */
@@ -14,7 +15,7 @@ export type Effet =
     | { type: 'table_retiree'; id: string }
     | { type: 'relation'; relation: Omit<DBRelationship, 'createdAt'> }
     | { type: 'relation_retiree'; id: string }
-    | { type: 'rien' };
+    | { type: 'disposition'; tables: ({ id: string } & Disposition)[] };
 
 // Le strict nécessaire à l'éditeur ; le reste est gardé tel quel.
 const champs = <T extends z.ZodRawShape>(forme: T) =>
@@ -22,6 +23,8 @@ const champs = <T extends z.ZodRawShape>(forme: T) =>
 const tableSchema = champs({
     id: z.string(),
     name: z.string(),
+    x: z.number(),
+    y: z.number(),
     fields: z.array(
         champs({
             id: z.string(),
@@ -40,6 +43,18 @@ const relationSchema = champs({
     targetFieldId: z.string(),
     sourceCardinality: cardinalite,
     targetCardinality: cardinalite,
+});
+
+const dispositionSchema = z.object({
+    disposition: z.array(
+        z.object({
+            id: z.string(),
+            x: z.number(),
+            y: z.number(),
+            width: z.number().nullable(),
+            color: z.string().nullable(),
+        })
+    ),
 });
 
 /** Effet de l'opération, ou null si seule une relecture du projet le donne. */
@@ -76,8 +91,8 @@ export const lireEffet = ({
         }
     }
     if (cible === 'projet' && action === 'modification') {
-        // Disposition des tables : l'éditeur garde encore la sienne.
-        return { type: 'rien' };
+        const { data } = dispositionSchema.safeParse(apres);
+        return data ? { type: 'disposition', tables: data.disposition } : null;
     }
     return null;
 };
@@ -93,9 +108,9 @@ const fusionnerColonne = (locale: DBField, serveur: DBField): DBField => ({
 });
 
 /**
- * Table affichée mise à jour depuis le serveur : son nom et ses colonnes. La
- * présentation, l'ordre des colonnes et les index ne sont pas envoyés au
- * serveur : ils restent ceux de l'éditeur.
+ * Table affichée mise à jour depuis le serveur : son nom, ses colonnes et sa
+ * disposition. Le commentaire, l'ordre des colonnes et les index ne sont pas
+ * envoyés au serveur : ils restent ceux de l'éditeur.
  */
 const fusionnerTable = (locale: DBTable, serveur: DBTable): DBTable => {
     const recues = new Map(serveur.fields.map((field) => [field.id, field]));
@@ -103,6 +118,10 @@ const fusionnerTable = (locale: DBTable, serveur: DBTable): DBTable => {
     const table: DBTable = {
         ...locale,
         name: serveur.name,
+        x: serveur.x,
+        y: serveur.y,
+        width: serveur.width ?? undefined,
+        color: serveur.color ?? locale.color,
         fields: [
             ...locale.fields.flatMap((field) => {
                 const recue = recues.get(field.id);
@@ -119,7 +138,7 @@ const fusionnerTable = (locale: DBTable, serveur: DBTable): DBTable => {
     return { ...table, indexes: getTableIndexesWithPrimaryKey({ table }) };
 };
 
-/** Tables du serveur, chacune avec sa présentation locale si elle est connue. */
+/** Tables du serveur, chacune avec ce que l'éditeur est seul à connaître. */
 export const fusionnerTables = (
     locales: DBTable[],
     serveur: DBTable[]

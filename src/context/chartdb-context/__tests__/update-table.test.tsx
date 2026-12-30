@@ -99,6 +99,7 @@ const undoStack = {
     addUndoAction,
     resetRedoStack: vi.fn(),
     resetUndoStack: vi.fn(),
+    filtrer: vi.fn(),
     hasRedo: false,
     hasUndo: false,
 };

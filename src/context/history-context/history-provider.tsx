@@ -2,7 +2,16 @@ import React, { useMemo } from 'react';
 import { historyContext } from './history-context';
 import { useChartDB } from '@/hooks/use-chartdb';
 import { useRedoUndoStack } from '@/hooks/use-redo-undo-stack';
+import type { DBTable } from '@/lib/domain/db-table';
 import type { RedoUndoActionHandlers } from './redo-undo-action';
+
+/** Remet ces propriétés ; une table disparue depuis est ignorée. */
+const remettre =
+    (valeurs: PartialExcept<DBTable, 'id'>[]) =>
+    (tables: DBTable[]): PartialExcept<DBTable, 'id'>[] =>
+        tables.map(
+            ({ id }) => valeurs.find((table) => table.id === id) ?? { id }
+        );
 
 export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
     children,
@@ -65,6 +74,11 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
                 return updateTablesState(() => tables, {
                     updateHistory: false,
                     forceOverride: true,
+                });
+            },
+            modifierTables: ({ redoData: { tables } }) => {
+                return updateTablesState(remettre(tables), {
+                    updateHistory: false,
                 });
             },
             addField: ({ redoData: { tableId, field } }) => {
@@ -282,6 +296,11 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
                     addRelationships(relationships, { updateHistory: false }),
                     addDependencies(dependencies, { updateHistory: false }),
                 ]);
+            },
+            modifierTables: ({ undoData: { tables } }) => {
+                return updateTablesState(remettre(tables), {
+                    updateHistory: false,
+                });
             },
             addIndex: ({ undoData: { tableId, indexId } }) => {
                 return removeIndex(tableId, indexId, { updateHistory: false });

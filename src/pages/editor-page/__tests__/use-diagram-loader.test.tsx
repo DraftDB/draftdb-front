@@ -271,7 +271,10 @@ describe('useDiagramLoader', () => {
         fetchMock.mockResolvedValue(json(serverBody));
         renderAt(`/diagrams/${ID}`);
         await waitFor(() =>
-            expect(mocks.suivreSchema).toHaveBeenCalledWith(ID, 3)
+            expect(mocks.suivreSchema).toHaveBeenCalledWith(ID, {
+                numero: 3,
+                tables: [],
+            })
         );
         expect(mocks.suivreSchema).toHaveBeenCalledTimes(1);
         expect(mocks.loadDiagram.mock.invocationCallOrder[0]).toBeLessThan(
