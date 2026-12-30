@@ -249,6 +249,23 @@ Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur 
 
 Le code est dans `src/lib/temps-reel/` (connexion, ordre des opérations, fusion, disposition, messages éphémères, sans React), `src/context/temps-reel-context/`, `src/context/collaboration-context/` et `src/context/chartdb-context/use-schema-en-direct.ts`.
 
+### Prise de main (CU 2.6 et 2.7)
+
+Un concepteur peut demander à être seul à modifier le schéma. Le bouton en forme de main, en haut de l'éditeur, dit qui a la main et propose les actions possibles. L'icône est seule dans une fenêtre étroite.
+
+| Qui | Peut |
+|---|---|
+| Concepteur | demander la main, annuler sa demande, rendre la main |
+| Responsable | accepter ou refuser une demande, retirer la main ; la prendre aussitôt s'il est concepteur |
+| Relecteur | voir qui a la main |
+
+- Une demande ne bloque rien. Dès que quelqu'un a la main, l'éditeur des autres passe en **lecture seule**, responsable compris (RG-29) : plus d'ajout, de modification, de déplacement, d'import ni d'annulation. Les changements continuent d'arriver en direct.
+- Le serveur refuse de toute façon ces écritures (409 `MAIN_DETENUE`) : l'éditeur affiche alors qui a la main.
+- Recharger la page ne fait pas perdre la main. Après 30 s sans aucun onglet connecté, le serveur la libère.
+- L'état vient du canal temps réel (`auth_ok`, `main_modifiee`), jamais de la réponse aux requêtes : il arrive ainsi dans l'ordre des changements. Un serveur sans cette fonction n'envoie pas d'état : le bouton n'apparaît pas.
+
+Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main.ts` (verrou et annonces), `src/pages/editor-page/top-navbar/prise-de-main.tsx` (bouton). Le verrou est `verrouillerSchema`, dans `chartdb-context`.
+
 ### Ouvrir un projet (CU 1.6)
 
 - Quand l'éditeur ouvre un diagramme dont l'id est un UUID, il charge le projet depuis le serveur avec `GET /api/projets/{id_projet}`. Cet appel ne fait que lire. C'est le cas en arrivant sur `/diagrams/<id_projet>`, en ouvrant un diagramme depuis « Ouvrir », ou au lancement, quand le dernier projet ouvert est rechargé. Un id qui n'est pas un UUID s'ouvre depuis la copie locale, comme dans ChartDB.
@@ -367,7 +384,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
