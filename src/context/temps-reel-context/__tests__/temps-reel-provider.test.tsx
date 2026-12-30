@@ -303,7 +303,7 @@ describe('TempsReelProvider : schéma', () => {
         recevoir({ ...authOk(), numero_sequence: 6 });
         expect(mocks.synchroniserSchema).toHaveBeenCalledWith(6);
         recevoir(operation({}));
-        expect(mocks.appliquerOperation).toHaveBeenCalledWith({
+        expect(mocks.appliquerOperation).toHaveBeenCalledWith(PROJET, {
             numero: 7,
             cible: 'table',
             action: 'suppression',

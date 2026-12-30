@@ -138,7 +138,7 @@ export interface ChartDBContext {
     /** Arrête le suivi, avec un message : l'éditeur diverge du serveur. */
     mettreSchemaEnPause: () => void;
     /** false : pas de suivi, l'opération n'est pas prise en charge. */
-    appliquerOperation: (operation: Operation) => boolean;
+    appliquerOperation: (idProjet: string, operation: Operation) => boolean;
     /** Relit le projet si le serveur a dépassé l'état affiché. */
     synchroniserSchema: (numero: number) => void;
     schemaEnPause: boolean;

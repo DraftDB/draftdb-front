@@ -108,7 +108,7 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
             // Lue avant : l'opération peut retirer la table.
             const table = getTable(operation.idEntite ?? '')?.name;
             if (
-                appliquerOperation(operation) &&
+                appliquerOperation(diagramId, operation) &&
                 operation.idAuteur !== idCompte
             ) {
                 annoncer(operation, table, connexions);

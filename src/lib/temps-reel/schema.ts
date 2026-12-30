@@ -110,8 +110,10 @@ const fusionnerTable = (locale: DBTable, serveur: DBTable): DBTable => {
             }),
             ...serveur.fields.filter(({ id }) => !connues.has(id)),
         ],
-        indexes: locale.indexes.filter(({ fieldIds }) =>
-            fieldIds.every((id) => recues.has(id))
+        // Celui de la clé primaire garde son nom : ses colonnes sont recalculées.
+        indexes: locale.indexes.filter(
+            ({ fieldIds, isPrimaryKey }) =>
+                isPrimaryKey || fieldIds.every((id) => recues.has(id))
         ),
     };
     return { ...table, indexes: getTableIndexesWithPrimaryKey({ table }) };
@@ -224,6 +226,15 @@ export const dependancesApres = (
           )
         : dependances;
 
+/** Éléments locaux, puis ceux du serveur que l'éditeur n'a pas. */
+const reunir = <T extends { id: string }>(
+    locaux: T[] = [],
+    serveur: T[] = []
+): T[] => {
+    const connus = new Set(locaux.map(({ id }) => id));
+    return [...locaux, ...serveur.filter(({ id }) => !connus.has(id))];
+};
+
 /**
  * Projet affiché, mis à jour depuis une relecture du serveur. Zones, notes et
  * types personnalisés n'ont pas de route : ils restent locaux, sauf si toutes
@@ -245,6 +256,17 @@ export const fusionnerProjet = (local: Diagram, serveur: Diagram): Diagram => {
     };
     if (recues.length === 0 || recues.some(({ id }) => connues.has(id))) {
         return commun;
+    }
+    if (connues.size === 0) {
+        // Rien à remplacer : ce qui était posé sur le canevas vide reste.
+        return {
+            ...commun,
+            databaseType: serveur.databaseType,
+            dependencies: serveur.dependencies,
+            areas: reunir(local.areas, serveur.areas),
+            customTypes: reunir(local.customTypes, serveur.customTypes),
+            notes: reunir(local.notes, serveur.notes),
+        };
     }
     return {
         ...commun,

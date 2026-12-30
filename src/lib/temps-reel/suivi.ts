@@ -89,6 +89,7 @@ export const creerSuivi = ({ numero, relire }: OptionsSuivi): Suivi => {
         }
         lecture = true;
         forcee = false;
+        const dejaEnAttente = [...attente.keys()];
         let relecture: Relecture | undefined;
         try {
             relecture = await relire();
@@ -110,7 +111,8 @@ export const creerSuivi = ({ numero, relire }: OptionsSuivi): Suivi => {
             forcee = true;
             return;
         }
-        if (relecture.numero < local) {
+        const depassee = relecture.numero < local;
+        if (depassee) {
             // Une opération est arrivée entre-temps : ne pas revenir en arrière.
             forcee = true;
         } else {
@@ -121,6 +123,12 @@ export const creerSuivi = ({ numero, relire }: OptionsSuivi): Suivi => {
             programmer(DELAI_TROU_MS);
         }
         avancer();
+        if (!depassee) {
+            // Reçue avant la relecture et toujours hors de portée : elle ne
+            // vient pas de ce projet. La garder ferait relire sans fin.
+            dejaEnAttente.forEach((cle) => attente.delete(cle));
+            avancer();
+        }
     };
 
     return {

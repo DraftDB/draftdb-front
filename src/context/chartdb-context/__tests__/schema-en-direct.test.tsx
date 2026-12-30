@@ -209,7 +209,7 @@ const monter = (numero: number | undefined = 10) => {
 type Editeur = ReturnType<typeof monter>['result'];
 const recevoir = (result: Editeur, operation: Operation) =>
     act(async () => {
-        result.current.appliquerOperation(operation);
+        result.current.appliquerOperation(PROJET, operation);
     });
 const noms = (result: Editeur) => result.current.tables.map(({ name }) => name);
 
@@ -348,9 +348,11 @@ describe('modifications des autres', () => {
         );
         expect(noms(result)).toEqual(['autre']);
         expect(copie.tables?.map(({ id }) => id)).toEqual(['autre']);
-        expect(result.current.appliquerOperation(renommage(12, 'x'))).toBe(
-            false
-        );
+        // Une réponse tardive de l'ancien projet est écartée.
+        expect(
+            result.current.appliquerOperation(PROJET, renommage(12, 'x'))
+        ).toBe(true);
+        expect(noms(result)).toEqual(['autre']);
     });
 });
 
@@ -359,6 +361,7 @@ describe('ses propres modifications', () => {
         const { result } = monter();
         mocks.postTable.mockImplementation(async (_id, envoyee: DBTable) => {
             result.current.appliquerOperation(
+                PROJET,
                 op(11, { action: 'ajout', apres: enApres(envoyee) })
             );
             return {
@@ -400,8 +403,8 @@ describe('ses propres modifications', () => {
     it('réponse lente dépassée par un autre : le plus récent reste', async () => {
         const { result } = monter();
         mocks.patchTable.mockImplementation(async () => {
-            result.current.appliquerOperation(renommage(11, 'moi'));
-            result.current.appliquerOperation(renommage(12, 'autre'));
+            result.current.appliquerOperation(PROJET, renommage(11, 'moi'));
+            result.current.appliquerOperation(PROJET, renommage(12, 'autre'));
             return {
                 table: table('t', { name: 'moi' }),
                 numero_sequence: 11,
@@ -436,6 +439,32 @@ describe('ses propres modifications', () => {
         expect(
             copie.tables?.find(({ id }) => id === 't')?.fields[0]
         ).toMatchObject(attendu);
+    });
+
+    it('changement de type : la valeur par défaut posée par un autre reste', async () => {
+        const { result } = monter();
+        const type = { id: 'text', name: 'text' };
+        mocks.patchTable.mockResolvedValue({
+            table: table('t', {
+                fields: [
+                    colonne('t_a', { type, default: '0' }),
+                    colonne('t_b'),
+                ],
+            }),
+            numero_sequence: 11,
+            avertissement: null,
+            avertissements: [],
+        });
+        await act(async () => {
+            await result.current.updateField('t', 't_a', {
+                type,
+                default: undefined,
+            });
+        });
+        expect(result.current.getField('t', 't_a')).toMatchObject({
+            type,
+            default: '0',
+        });
     });
 
     it('ajout et suppression de colonne, avec ses relations', async () => {
@@ -487,6 +516,7 @@ describe('ses propres modifications', () => {
         mocks.postRelation.mockImplementation(async (_id, envoyee) => {
             const relation = { ...envoyee };
             result.current.appliquerOperation(
+                PROJET,
                 op(13, {
                     cible: 'relation',
                     action: 'ajout',
@@ -523,8 +553,115 @@ describe('ses propres modifications', () => {
     });
 });
 
+describe('autre projet ouvert pendant une écriture', () => {
+    const AUTRE = PROJET.replace(/1$/, '2');
+
+    it('sa réponse ne touche pas le projet affiché', async () => {
+        const { result } = monter();
+        let repondre!: () => void;
+        mocks.postTable.mockImplementation(
+            (_id, envoyee: DBTable) =>
+                new Promise((resolve) => {
+                    repondre = () =>
+                        resolve({
+                            table: envoyee,
+                            numero_sequence: 11,
+                            avertissement: null,
+                        });
+                })
+        );
+        let creation!: Promise<unknown>;
+        await act(async () => {
+            creation = result.current.createTable({ name: 'neuve' });
+        });
+        const autre = { ...projet([table('autre')], []), id: AUTRE };
+        copie = structuredClone(autre);
+        act(() => {
+            result.current.loadDiagramFromData(autre);
+            result.current.suivreSchema(AUTRE, 10);
+        });
+        await act(async () => {
+            repondre();
+            await creation;
+        });
+        expect(noms(result)).toEqual(['autre']);
+        expect(copie.tables).toHaveLength(1);
+        expect(result.current.schemaEnPause).toBe(false);
+    });
+});
+
+describe('annulation', () => {
+    it('annuler un déplacement (aucune relation à remettre) garde le direct', async () => {
+        const { result } = monter();
+        await act(async () => {
+            await result.current.addRelationships([], { updateHistory: false });
+            await result.current.addTables([], { updateHistory: false });
+        });
+        expect(result.current.schemaEnPause).toBe(false);
+        expect(mocks.toast).not.toHaveBeenCalled();
+    });
+
+    it('déplacement encore en cours d’écriture : son état d’avant n’est pas empilé', async () => {
+        const { result } = monter();
+        await act(async () => {
+            const deplacement = result.current.updateTablesState((tables) =>
+                tables.map((t) => ({ ...t, x: 50 }))
+            );
+            result.current.appliquerOperation(PROJET, renommage(11, 'client'));
+            await deplacement;
+        });
+        expect(result.current.getTable('t')).toMatchObject({
+            name: 'client',
+            x: 50,
+        });
+        expect(pile.addUndoAction).not.toHaveBeenCalled();
+        await act(() =>
+            result.current.updateTablesState((tables) =>
+                tables.map((t) => ({ ...t, x: 60 }))
+            )
+        );
+        expect(pile.addUndoAction).toHaveBeenCalledTimes(1);
+    });
+});
+
+it('retour à un état d’avant (fin d’édition DBML) : le projet est relu', async () => {
+    const { result } = monter();
+    const avant = result.current.currentDiagram;
+    const ajout = table('n');
+    await recevoir(result, op(11, { action: 'ajout', apres: enApres(ajout) }));
+    mocks.ouvrirProjet.mockResolvedValue(
+        reponseOuverture(11, projet([table('t'), table('c'), ajout]))
+    );
+    await act(async () => result.current.loadDiagramFromData(avant));
+    expect(noms(result)).toEqual(['t', 'c', 'n']);
+    expect(result.current.getTable('t')?.x).toBe(300);
+});
+
 describe('son propre import', () => {
     const importe = projet([table('dump')], []);
+
+    it('garde ce que le serveur ne renvoie pas (tableaux)', async () => {
+        const { result } = monter();
+        mocks.ouvrirProjet.mockResolvedValue(reponseOuverture(11, importe));
+        const analyse = projet(
+            [
+                table('dump', {
+                    fields: [
+                        colonne('dump_a', { isArray: true }),
+                        colonne('dump_b'),
+                    ],
+                }),
+            ],
+            []
+        );
+        await act(async () => {
+            await result.current.updateDiagramData(analyse, {
+                numeroSequence: 11,
+            });
+        });
+        expect(result.current.getField('dump', 'dump_a')?.isArray).toBe(true);
+        expect(copie.tables?.[0].fields[0].isArray).toBe(true);
+    });
 
     it('en direct : le projet est relu, sans mise en pause', async () => {
         const { result } = monter();
@@ -575,9 +712,9 @@ describe('pause', () => {
         const { result } = monter(undefined);
         act(() => result.current.suivreSchema(PROJET, undefined));
         expect(result.current.schemaEnPause).toBe(true);
-        expect(result.current.appliquerOperation(renommage(11, 'x'))).toBe(
-            false
-        );
+        expect(
+            result.current.appliquerOperation(PROJET, renommage(11, 'x'))
+        ).toBe(false);
         await act(async () => result.current.synchroniserSchema(50));
         expect(mocks.ouvrirProjet).not.toHaveBeenCalled();
         expect(noms(result)[0]).toBe('t');

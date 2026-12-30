@@ -70,6 +70,14 @@ describe('ordre des numéros', () => {
     });
 });
 
+it('numéro que le serveur ne connaît pas : oublié après une relecture', async () => {
+    relire.mockResolvedValue(relecture(10));
+    suivi.recevoir(50, appliquer('intrus'));
+    await attendre(60_000);
+    expect(relire).toHaveBeenCalledTimes(1);
+    expect(journal).toEqual(['GET 10']);
+});
+
 describe('synchroniser', () => {
     it('même numéro ou plus petit : rien', async () => {
         suivi.synchroniser(10);

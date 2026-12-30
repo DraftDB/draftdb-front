@@ -211,6 +211,30 @@ describe('tablesApres', () => {
         ).toEqual([[true, ['t_a']]]);
     });
 
+    it('clé primaire réduite : son index garde son nom', () => {
+        const cle = (id: string) => colonne(id, { primaryKey: true });
+        const locale = table('t', {
+            fields: [cle('t_a'), cle('t_b')],
+            indexes: [
+                {
+                    ...index('pk', ['t_a', 't_b']),
+                    name: 'pk_metier',
+                    unique: true,
+                    isPrimaryKey: true,
+                },
+            ],
+        });
+        const [fusion] = tablesApres(
+            [locale],
+            effet({
+                apres: enApres(table('t', { fields: [cle('t_a')] })),
+            })
+        );
+        expect(fusion.indexes).toMatchObject([
+            { id: 'pk', name: 'pk_metier', fieldIds: ['t_a'] },
+        ]);
+    });
+
     it('suppression, même déjà faite', () => {
         const e = effet({ action: 'suppression', idEntite: 't' });
         const une = tablesApres([table('t'), table('n')], e);
@@ -368,6 +392,21 @@ describe('fusionnerProjet', () => {
             name: 'Local',
             databaseType: DatabaseType.MYSQL,
             notes: [{ id: 'n2' }],
+        });
+    });
+
+    it('première table du projet : les notes locales restent, avec celles du serveur', () => {
+        const fusion = fusionnerProjet(
+            projet([], { notes: [note('n1')] }),
+            projet([table('n')], {
+                databaseType: DatabaseType.MYSQL,
+                notes: [note('n2')],
+            })
+        );
+        expect(fusion).toMatchObject({
+            databaseType: DatabaseType.MYSQL,
+            tables: [{ id: 'n' }],
+            notes: [{ id: 'n1' }, { id: 'n2' }],
         });
     });
 

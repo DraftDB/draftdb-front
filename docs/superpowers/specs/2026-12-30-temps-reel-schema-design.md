@@ -34,7 +34,7 @@ une colonne `isArray`, `collation`, `comments`, `check`. Les index restent locau
 table inconnue est prise telle quelle.
 
 À la relecture, zones, notes et types personnalisés restent locaux, sauf si plus aucune table n'est commune (import) :
-le projet du serveur remplace alors tout.
+le projet du serveur remplace alors tout. Si l'éditeur n'avait aucune table, ses zones et notes restent, avec celles du serveur.
 
 ## Annulation
 
@@ -48,7 +48,8 @@ Le schéma en direct s'arrête, avec un message, quand l'éditeur montre autre c
 ouverte faute de serveur, modifications DBML validées (elles ne partent pas au serveur). Il reprend à la prochaine
 ouverture. L'état est rappelé dans la bulle des personnes en ligne.
 
-Pendant un **aperçu** DBML, les opérations sont gardées et appliquées à la fin.
+Pendant un **aperçu** DBML, les opérations sont gardées et appliquées à la fin. L'édition DBML remet un état
+d'avant l'aperçu : le projet est alors relu, pour ne pas perdre ce qui est arrivé entre-temps.
 
 ## Approches
 

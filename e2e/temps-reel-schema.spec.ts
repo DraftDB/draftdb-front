@@ -118,6 +118,24 @@ test('tables, colonnes et relations en direct, coupure comprise', async ({
     await expect(noeud(alice, 'achats')).toHaveCount(1);
     expect(await gauche('achats')).toBeCloseTo(pose, 0);
 
+    // Annuler ce déplacement après coup : le direct continue.
+    const zone = (await noeud(alice, 'achats').boundingBox())!;
+    await alice.mouse.move(zone.x + zone.width / 2, zone.y + 15);
+    await alice.mouse.down();
+    await alice.mouse.move(zone.x + zone.width / 2 + 80, zone.y + 15, {
+        steps: 5,
+    });
+    await alice.mouse.up();
+    await expect.poll(() => gauche('achats')).toBeGreaterThan(pose + 30);
+    await expect(
+        alice.locator('.react-flow__node.selected').filter({
+            hasText: 'achats',
+        })
+    ).toHaveCount(1);
+    await alice.locator('button:has(svg.lucide-undo)').first().click();
+    await expect.poll(() => gauche('achats')).toBeCloseTo(pose, 0);
+    await expect(enDirect(alice)).toBeVisible();
+
     // Colonne puis relation.
     const idColonne = idElement();
     await modifier(commandes.id, {

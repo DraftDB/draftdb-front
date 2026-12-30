@@ -46,6 +46,13 @@ interface SchemaEnDirect extends Pick<
 > {
     /** Modifie une table à l'écran et dans la copie locale, sans le serveur. */
     modifierTable: (id: string, modifier: (table: DBTable) => DBTable) => void;
+    /**
+     * Affiche un état qui n'est pas la dernière version du serveur (retour en
+     * arrière, dump analysé ici), puis relit le projet.
+     */
+    afficherPuisRelire: (diagramme: Diagram) => void;
+    /** Change à chaque opération : ce qui a été lu avant est périmé. */
+    generation: number;
     /** Attend que ce qui est affiché soit dans la copie locale. */
     attendreCopie: () => Promise<void>;
 }
@@ -301,17 +308,26 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
 
     const appliquerOperation: SchemaEnDirect['appliquerOperation'] =
         useCallback(
-            (operation) => {
-                const suivi = suiviRef.current?.suivi;
+            (idProjet, operation) => {
+                if (optionsRef.current.diagramme.id !== idProjet) {
+                    // Réponse tardive d'un projet quitté : rien à afficher.
+                    return true;
+                }
+                const suivi = suiviRef.current;
                 if (!suivi) {
                     return false;
                 }
-                const effet = lireEffet(operation);
-                if (!effet) {
-                    suivi.synchroniser(operation.numero);
+                if (suivi.id !== idProjet) {
                     return true;
                 }
-                suivi.recevoir(operation.numero, () => appliquerEffet(effet));
+                const effet = lireEffet(operation);
+                if (!effet) {
+                    suivi.suivi.synchroniser(operation.numero);
+                    return true;
+                }
+                suivi.suivi.recevoir(operation.numero, () =>
+                    appliquerEffet(effet)
+                );
                 return true;
             },
             [appliquerEffet]
@@ -335,6 +351,13 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
             }),
         [afficher]
     );
+
+    const afficherPuisRelire = useCallback((diagramme: Diagram) => {
+        optionsRef.current.remplacer(diagramme);
+        if (suiviRef.current?.id === diagramme.id) {
+            suiviRef.current.suivi.actualiser();
+        }
+    }, []);
 
     const attendreCopie = useCallback(() => copieRef.current, []);
 
@@ -365,6 +388,8 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
         synchroniserSchema,
         schemaEnPause,
         modifierTable,
+        afficherPuisRelire,
+        generation: version,
         attendreCopie,
     };
 };
