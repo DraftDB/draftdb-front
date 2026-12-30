@@ -11,6 +11,8 @@ export default defineConfig(({ mode }) => {
         '/api': {
             target: env.API_PROXY_TARGET || 'http://localhost:8000',
             changeOrigin: true,
+            // Canal temps réel d'un projet.
+            ws: true,
         },
     };
 
