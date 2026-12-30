@@ -50,8 +50,9 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Modifier une table et ses colonnes** (CU 2.2) | Nom de la table, ajout, renommage, type, nullabilité, clé primaire et suppression d'une colonne | `PATCH /api/projets/{id}/tables/{id_table}` (un changement par requête) |
 | **Supprimer une table** (CU 2.3) | Menu de la table, liste latérale, touche Suppr | `DELETE /api/projets/{id}/tables/{id_table}` |
 | **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas | `POST /api/projets/{id}/relations` |
+| **Modifier une relation** (suite du CU 2.4) | Onglet Refs : crayon pour le nom, liste « Cardinalité » | `PUT /api/projets/{id}/relations/{id_relation}` |
 | **Supprimer une relation** (suite du CU 2.4) | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné | `DELETE /api/projets/{id}/relations/{id_relation}` |
-| **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule ; route pas encore livrée par le back) |
+| **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule) |
 | **Lister les participants** (CU 1.2) | Menu Actions → « Participants… » | `GET /api/projets/{id}/participants` |
 | **Inviter un participant** (CU 1.2) | Boîte « Participants », formulaire d'invitation | `POST /api/projets/{id}/participants` (responsable du projet seulement) |
 | **Modifier les rôles d'un participant** (CU 1.3) | Boîte « Participants », cases Concepteur et Relecteur de la personne | `PATCH /api/projets/{id}/participants/{id_utilisateur}` (responsable du projet seulement) |
@@ -73,7 +74,7 @@ Le mode dépend de la variable `VITE_API_URL`, lue au moment du build (ou du lan
 | Condition | `VITE_API_URL` vide ou absente | `VITE_API_URL` renseignée (`/` suffit) |
 | Stockage | Navigateur uniquement (IndexedDB) | Back DraftDB, plus une copie dans le navigateur |
 | Compte | Aucun, aucun écran de compte | Obligatoire : sans connexion, l'application mène à `/connexion` |
-| Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout, modification et suppression de table, création et suppression de relation, vérification de cohérence, import de dump et versions passent par le serveur |
+| Comportement | Celui de ChartDB d'origine | Création et ouverture de projet, ajout, modification et suppression de table, création, modification et suppression de relation, vérification de cohérence, import de dump et versions passent par le serveur |
 
 ## Installer les outils (une seule fois)
 
@@ -306,13 +307,14 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 - Le nom par défaut reprend les deux bouts de la relation, clé étrangère d'abord : `<table FK>_<colonne FK>_<table référencée>_<colonne référencée>_fk` (par exemple `commandes_client_id_clients_id_fk`). Au-delà de 63 octets (limite du back), il est coupé et reçoit une empreinte de 8 caractères avant `_fk`. En mode API, le back refusant un nom déjà pris dans le projet, une deuxième relation entre les mêmes colonnes reçoit `_2`, la suivante `_3`, etc.
 - Un refus (422) affiche le motif exact du serveur et la boîte reste ouverte. Les avertissements (`TYPE_INCOMPATIBLE`, `RELATION_EN_DOUBLE`, `RELATION_REFLEXIVE`) s'affichent sans empêcher la création.
 - **Suppression** : « Supprimer » dans l'onglet Refs ou sur le lien du canevas, ou touche Suppr sur un lien sélectionné, envoie `DELETE /api/projets/{id}/relations/{id_relation}`. Un seul appel, sans confirmation. La relation n'est retirée du canevas qu'après l'accord du serveur. Si le serveur répond qu'elle n'existe plus dans le projet (404 avec un motif), elle est retirée sans message. En cas d'erreur (réseau, 401, 403, route absente du serveur), un message indique que rien n'a été modifié et la relation reste affichée.
-- La création et la suppression ne peuvent pas être annulées avec Ctrl+Z. La modification d'une relation (cardinalités, inversion des tables…) n'a pas de route : elle reste dans le navigateur (voir [Limites connues](#limites-connues)).
+- **Modification** : renommer une relation ou changer ses cardinalités dans l'onglet Refs envoie `PUT /api/projets/{id}/relations/{id_relation}`. La relation ne change à l'écran qu'après l'accord du serveur ; en cas de refus, l'ancienne valeur revient avec le motif. Passer en « Plusieurs à Plusieurs » retire la clé étrangère, revenir en arrière la recrée : un avertissement le dit (`CLE_ETRANGERE_RETIREE`, `CLE_ETRANGERE_AJOUTEE`).
+- Une modification ne peut pas relier d'autres colonnes, ni passer la clé étrangère de l'autre côté : le serveur refuse (422). Il faut supprimer la relation, puis en créer une autre.
+- La création, la modification et la suppression ne peuvent pas être annulées avec Ctrl+Z.
 
 ### Vérifier la cohérence du schéma (CU 2.5)
 
-> **Route pas encore livrée par le back.** L'éditeur est prêt, mais le back ne répond pas encore à `GET /api/projets/{id}/coherence` : un clic sur le bouton affiche pour l'instant la notification « Impossible de vérifier la cohérence avec le serveur » (« Une erreur inattendue s'est produite. »). Ce qui suit décrit le comportement prévu côté front.
-
 - Onglet **« Vérifier »** de la barre latérale, bouton **« Vérifier avec le serveur »** : `GET /api/projets/{id}/coherence`. Cette route ne fait que lire ; un relecteur peut aussi la lancer. La vérification n'est jamais lancée en tâche de fond.
+- **Erreurs** (le script SQL échouerait) : `NOM_EN_DOUBLE`, `TYPE_INCOMPATIBLE`, `CIBLE_NON_UNIQUE`. **Avertissements** : `TABLE_SANS_CLE_PRIMAIRE`, `NOM_RESERVE`, `NOM_A_PROTEGER`, `TYPE_DIFFERENT`, `RELATION_EN_DOUBLE`, `COLONNE_ORPHELINE` (une colonne comme `client_id` qu'aucune relation ne relie).
 - L'éditeur affiche les alertes du serveur telles quelles (code et message), les erreurs avant les avertissements, avec l'état vérifié (`numero_sequence`). Si les deux listes sont vides, il affiche « Aucun problème détecté ». L'éditeur ne contient aucune règle de cohérence.
 - Un clic sur une alerte centre la vue sur l'élément concerné : la table (aussi pour une colonne) ou la relation. Une alerte sur un élément que l'éditeur ne connaît pas n'est pas cliquable.
 - Le résultat reste affiché tant que le projet est ouvert, même après un changement d'onglet. Dès que le schéma change (noms, types, clés, relations), il est marqué **périmé**, sans être effacé, jusqu'à la prochaine vérification. Ouvrir un autre projet l'efface.
@@ -474,8 +476,7 @@ Cette première version n'expose qu'une partie des parcours prévus :
 - Le temps réel ne partage pas les index, zones, notes et commentaires.
 - Un participant ne peut pas quitter lui-même un projet : seul le responsable peut le retirer.
 - Un mot de passe oublié ne peut pas être réinitialisé depuis l'application.
-- En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, index, modification d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index, modification d'une relation…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.
-- La vérification de cohérence (CU 2.5) attend une route que le back ne propose pas encore.
+- En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, index, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.
 
 ## Contribuer
 
