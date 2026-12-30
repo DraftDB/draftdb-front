@@ -15,6 +15,8 @@ vi.mock('react-i18next', () => ({
 
 import { tempsReelContext } from '@/context/temps-reel-context/temps-reel-context';
 import type { TempsReelContext } from '@/context/temps-reel-context/temps-reel-context';
+import { chartDBContext } from '@/context/chartdb-context/chartdb-context';
+import type { ChartDBContext } from '@/context/chartdb-context/chartdb-context';
 import { PersonnesEnLigne } from '../personnes-en-ligne';
 
 const personne = (id: string, login: string, estResponsable = false) => ({
@@ -107,6 +109,31 @@ describe('PersonnesEnLigne', () => {
         rendre('reconnexion', [ALICE]);
         expect(screen.getByRole('status')).toHaveTextContent(
             'temps_reel.etats.reconnexion'
+        );
+    });
+
+    it('schéma en pause : dit à la place de « En direct », et expliqué', async () => {
+        render(
+            <chartDBContext.Provider
+                value={{ schemaEnPause: true } as ChartDBContext}
+            >
+                <tempsReelContext.Provider
+                    value={{
+                        etat: 'en_direct',
+                        personnes: [ALICE],
+                        versionParticipants: 0,
+                    }}
+                >
+                    <PersonnesEnLigne />
+                </tempsReelContext.Provider>
+            </chartDBContext.Provider>
+        );
+        expect(screen.getByRole('status')).toHaveTextContent(
+            'temps_reel.etats.en_pause'
+        );
+        await userEvent.click(screen.getByRole('button'));
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+            'temps_reel.schema_en_pause.description'
         );
     });
 });

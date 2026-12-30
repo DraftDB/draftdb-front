@@ -834,11 +834,30 @@ export const fr: LanguageTranslation = {
                 connexion: 'Connexion…',
                 en_direct: 'En direct',
                 reconnexion: 'Reconnexion…',
+                en_pause: 'Schéma en pause',
             },
             en_ligne: 'En ligne',
             bouton: 'Personnes en ligne : {{logins}}. {{etat}}',
             interrompu:
                 'La connexion est coupée : cette liste peut avoir changé. Nouvelle tentative en cours.',
+            schema_en_pause: {
+                title: 'Schéma en direct en pause',
+                description:
+                    "Cet éditeur n'affiche pas la version du serveur : les modifications des autres n'y apparaissent pas. Rouvrez le projet et choisissez la version du serveur pour reprendre.",
+            },
+            table_supprimee: {
+                title: 'Table « {{table}} » supprimée',
+                description: '{{login}} vient de la supprimer du projet.',
+                description_anonyme:
+                    'Un autre participant vient de la supprimer du projet.',
+            },
+            schema_importe: {
+                title: 'Schéma remplacé par un import',
+                description:
+                    '{{login}} vient d’importer un fichier SQL dans le projet.',
+                description_anonyme:
+                    'Un autre participant vient d’importer un fichier SQL dans le projet.',
+            },
             roles_modifies: {
                 title: 'Vos rôles ont changé',
                 description:

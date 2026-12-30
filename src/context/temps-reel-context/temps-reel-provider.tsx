@@ -11,7 +11,11 @@ import {
     appliquerMessage,
     regrouperParPersonne,
 } from '@/lib/temps-reel/connectes';
-import type { Connecte, MessageTempsReel } from '@/lib/temps-reel/messages';
+import type {
+    Connecte,
+    MessageTempsReel,
+    Operation,
+} from '@/lib/temps-reel/messages';
 import { tempsReelContext, tempsReelInitialValue } from './temps-reel-context';
 import type { AccesPerduState } from './temps-reel-context';
 
@@ -59,7 +63,8 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
     children,
 }) => {
     // En mode API, l'UUID du projet est l'identifiant du diagramme.
-    const { diagramId } = useChartDB();
+    const { diagramId, getTable, appliquerOperation, synchroniserSchema } =
+        useChartDB();
     const { compte } = useAuth();
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -91,6 +96,50 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 description: t(`temps_reel.${cas}.description`),
             });
         }
+    };
+    const surSchemaRef = useRef<
+        (message: MessageTempsReel, connexions: Connecte[]) => void
+    >(() => {});
+    surSchemaRef.current = (message, connexions) => {
+        if (message.type === 'auth_ok') {
+            synchroniserSchema(message.numero);
+        } else if (message.type === 'operation_appliquee') {
+            const { operation } = message;
+            // Lue avant : l'opération peut retirer la table.
+            const table = getTable(operation.idEntite ?? '')?.name;
+            if (
+                appliquerOperation(operation) &&
+                operation.idAuteur !== idCompte
+            ) {
+                annoncer(operation, table, connexions);
+            }
+        }
+    };
+    /** Seulement ce qui fait disparaître le travail affiché. */
+    const annoncer = (
+        { cible, action, idAuteur }: Operation,
+        table: string | undefined,
+        connexions: Connecte[]
+    ) => {
+        const cas =
+            cible === 'table' && action === 'suppression' && table !== undefined
+                ? 'table_supprimee'
+                : cible === 'projet' && action === 'import'
+                  ? 'schema_importe'
+                  : undefined;
+        if (!cas) {
+            return;
+        }
+        const login = connexions.find(({ id }) => id === idAuteur)?.login;
+        toast({
+            title:
+                cas === 'table_supprimee'
+                    ? t('temps_reel.table_supprimee.title', { table })
+                    : t('temps_reel.schema_importe.title'),
+            description: login
+                ? t(`temps_reel.${cas}.description`, { login })
+                : t(`temps_reel.${cas}.description_anonyme`),
+        });
     };
     const surFinRef = useRef<(motif: MotifFin) => void>(() => {});
     surFinRef.current = (accesPerdu) => {
@@ -125,6 +174,7 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                         (changeLesParticipants(message) ? 1 : 0),
                 }));
                 surConnexionsRef.current(avant, apres);
+                surSchemaRef.current(message, apres);
             },
             surFin: (motif) => surFinRef.current(motif),
         });

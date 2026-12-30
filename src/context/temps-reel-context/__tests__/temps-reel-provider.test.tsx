@@ -7,15 +7,27 @@ const mocks = vi.hoisted(() => ({
     env: { API_URL: '/' },
     diagramId: '',
     toast: vi.fn(),
+    appliquerOperation: vi.fn(),
+    synchroniserSchema: vi.fn(),
 }));
 vi.mock('@/lib/env', () => mocks.env);
 vi.mock('@/hooks/use-chartdb', () => ({
-    useChartDB: () => ({ diagramId: mocks.diagramId }),
+    useChartDB: () => ({
+        diagramId: mocks.diagramId,
+        appliquerOperation: mocks.appliquerOperation,
+        synchroniserSchema: mocks.synchroniserSchema,
+        getTable: (id: string) => (id === 't' ? { name: 'client' } : null),
+    }),
 }));
 vi.mock('@/components/toast/use-toast', () => ({ toast: mocks.toast }));
 vi.mock('react-i18next', () => {
     // Nouvelle fonction à chaque rendu, comme après un changement de langue.
-    return { useTranslation: () => ({ t: (key: string) => key }) };
+    return {
+        useTranslation: () => ({
+            t: (key: string, valeurs?: object) =>
+                valeurs ? `${key} ${JSON.stringify(valeurs)}` : key,
+        }),
+    };
 });
 
 import { useTempsReel } from '@/hooks/use-temps-reel';
@@ -84,6 +96,7 @@ beforeEach(() => {
     mocks.env.API_URL = '/';
     mocks.diagramId = PROJET;
     FauxWebSocket.installer();
+    mocks.appliquerOperation.mockReturnValue(true);
     setAuthSession(sessionDeTest());
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -269,4 +282,85 @@ describe('TempsReelProvider : participants', () => {
             ).toBeInTheDocument();
         }
     );
+});
+
+describe('TempsReelProvider : schéma', () => {
+    const operation = (autres: Record<string, unknown>) => ({
+        type: 'operation_appliquee',
+        numero_sequence: 7,
+        cible: 'table',
+        action: 'suppression',
+        id_entite: 't',
+        id_auteur: 'u2',
+        recharger: false,
+        apres: null,
+        ...autres,
+    });
+
+    it('donne à l’éditeur le numéro du serveur et chaque opération', () => {
+        render(arbre());
+        act(() => FauxWebSocket.dernier.accepter());
+        recevoir({ ...authOk(), numero_sequence: 6 });
+        expect(mocks.synchroniserSchema).toHaveBeenCalledWith(6);
+        recevoir(operation({}));
+        expect(mocks.appliquerOperation).toHaveBeenCalledWith({
+            numero: 7,
+            cible: 'table',
+            action: 'suppression',
+            idEntite: 't',
+            idAuteur: 'u2',
+            recharger: false,
+            apres: null,
+        });
+        // La liste des participants n'est pas à relire.
+        expect(screen.getByText('en_direct|alice|1')).toBeInTheDocument();
+    });
+
+    it.each([
+        [
+            'table supprimée par un autre',
+            {},
+            'temps_reel.table_supprimee.title {"table":"client"}',
+            'temps_reel.table_supprimee.description {"login":"zoe"}',
+        ],
+        [
+            'import par un autre',
+            { cible: 'projet', action: 'import', id_entite: null },
+            'temps_reel.schema_importe.title',
+            'temps_reel.schema_importe.description {"login":"zoe"}',
+        ],
+        [
+            'auteur déjà parti',
+            { id_auteur: 'u9' },
+            'temps_reel.table_supprimee.title {"table":"client"}',
+            'temps_reel.table_supprimee.description_anonyme',
+        ],
+    ])('message : %s', (_cas, autres, title, description) => {
+        render(arbre());
+        connecter();
+        recevoir(operation(autres));
+        expect(mocks.toast).toHaveBeenCalledTimes(1);
+        expect(mocks.toast).toHaveBeenCalledWith({ title, description });
+    });
+
+    it.each([
+        ['soi-même', { id_auteur: 'u1' }],
+        ['un simple renommage', { action: 'modification', apres: {} }],
+        ['une relation', { cible: 'relation' }],
+        ['une table inconnue ici', { id_entite: 'x' }],
+    ])('aucun message pour %s', (_cas, autres) => {
+        render(arbre());
+        connecter();
+        recevoir(operation(autres));
+        expect(mocks.appliquerOperation).toHaveBeenCalledTimes(1);
+        expect(mocks.toast).not.toHaveBeenCalled();
+    });
+
+    it('schéma en pause : aucun message', () => {
+        mocks.appliquerOperation.mockReturnValue(false);
+        render(arbre());
+        connecter();
+        recevoir(operation({}));
+        expect(mocks.toast).not.toHaveBeenCalled();
+    });
 });

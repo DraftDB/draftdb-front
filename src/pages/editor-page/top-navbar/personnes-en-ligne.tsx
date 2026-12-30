@@ -8,6 +8,7 @@ import {
     PopoverTrigger,
 } from '@/components/popover/popover';
 import { useAuth } from '@/hooks/use-auth';
+import { useChartDB } from '@/hooks/use-chartdb';
 import { useTempsReel } from '@/hooks/use-temps-reel';
 import type { Participant } from '@/lib/api/participants-api';
 import { cn } from '@/lib/utils';
@@ -66,13 +67,19 @@ export const PersonnesEnLigne: React.FC = () => {
     const { t } = useTranslation();
     const { compte } = useAuth();
     const { etat, personnes } = useTempsReel();
+    const { schemaEnPause } = useChartDB();
 
     if (etat === 'inactif') {
         return null;
     }
 
-    const enDirect = etat === 'en_direct';
-    const libelleEtat = t(`temps_reel.etats.${etat}`);
+    const connecte = etat === 'en_direct';
+    const enDirect = connecte && !schemaEnPause;
+    const libelleEtat = t(
+        connecte && schemaEnPause
+            ? 'temps_reel.etats.en_pause'
+            : `temps_reel.etats.${etat}`
+    );
     const enPlus = personnes.length - PASTILLES_MAX;
 
     return (
@@ -98,7 +105,7 @@ export const PersonnesEnLigne: React.FC = () => {
                         className={cn(
                             'flex -space-x-2',
                             // Liste d'avant la coupure : peut-être périmée.
-                            !enDirect && 'opacity-50'
+                            !connecte && 'opacity-50'
                         )}
                     >
                         {personnes
@@ -135,7 +142,12 @@ export const PersonnesEnLigne: React.FC = () => {
                     <p className="text-sm font-medium">
                         {t('temps_reel.en_ligne')}
                     </p>
-                    {enDirect ? null : (
+                    {schemaEnPause ? (
+                        <p className="text-xs text-muted-foreground">
+                            {t('temps_reel.schema_en_pause.description')}
+                        </p>
+                    ) : null}
+                    {connecte ? null : (
                         <p className="text-xs text-muted-foreground">
                             {personnes.length > 0
                                 ? t('temps_reel.interrompu')

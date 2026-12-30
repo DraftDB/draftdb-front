@@ -606,8 +606,14 @@ export const Canvas: React.FC<CanvasProps> = ({
         });
 
         setNodes((prevNodes) => {
+            const prevNodesById = new Map(
+                prevNodes.map((node) => [node.id, node])
+            );
             const newNodes = [
                 ...tables.map((table) => {
+                    // Le schéma peut changer à tout moment (temps réel) : ne
+                    // pas lâcher la table que l'utilisateur tient.
+                    const prevNode = prevNodesById.get(table.id);
                     const isOverlapping =
                         (overlapGraph.graph.get(table.id) ?? []).length > 0;
 
@@ -641,6 +647,10 @@ export const Canvas: React.FC<CanvasProps> = ({
 
                     return {
                         ...node,
+                        ...(prevNode?.selected ? { selected: true } : {}),
+                        ...(prevNode?.dragging
+                            ? { dragging: true, position: prevNode.position }
+                            : {}),
                         data: {
                             ...node.data,
                             isOverlapping,
@@ -1417,8 +1427,13 @@ export const Canvas: React.FC<CanvasProps> = ({
             let newOverlappingGraph: Graph<string> = overlapGraph;
             if (event.action === 'add_tables') {
                 for (const table of event.data.tables) {
+                    const node = getNode(table.id) as TableNodeType | undefined;
+                    if (!node) {
+                        // Pas encore sur le canevas.
+                        continue;
+                    }
                     newOverlappingGraph = findTableOverlapping(
-                        { node: getNode(table.id) as TableNodeType },
+                        { node },
                         {
                             nodes: nodes.filter(
                                 (node) => !node.hidden && node.type === 'table'
