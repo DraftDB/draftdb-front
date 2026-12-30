@@ -197,7 +197,7 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 - **Où sont les jetons.** Le jeton d'accès (JWT, courte durée) reste en mémoire : il n'est jamais écrit dans le navigateur ni dans une URL. Le refresh token est dans un cookie `HttpOnly`, que le JavaScript ne peut pas lire et que le navigateur n'envoie qu'à `/api/auth`. C'est grâce à lui que l'on reste connecté après un rechargement.
 - **Rafraîchissement.** Quand le serveur refuse le jeton d'accès (401), le front en demande un nouveau puis relance la requête, une seule fois. Un seul rafraîchissement part à la fois, tous onglets compris. S'il est refusé, retour à la connexion. Si le serveur est injoignable (réseau, 502, 503, 504), l'utilisateur **reste connecté** ; au chargement, un écran propose « Réessayer ».
 - **Déconnexion** : elle vaut pour tous les onglets. Si le serveur ne répond pas, la session est quand même vidée ici, mais la page de connexion prévient que la connexion reste ouverte côté serveur et propose de réessayer.
-- **Copies locales.** Quand un autre compte que le dernier se connecte, les copies des projets du serveur (id UUID) sont supprimées du navigateur, **avec les modifications restées seulement locales** (positions, couleurs…). Les diagrammes locaux sont gardés. Seul l'identifiant du dernier compte est stocké (`localStorage['draftdb_dernier_compte']`).
+- **Copies locales.** Quand un autre compte que le dernier se connecte, les copies des projets du serveur (id UUID) sont supprimées du navigateur, **avec les modifications restées seulement locales** (index, zones, notes…). Les diagrammes locaux sont gardés. Seul l'identifiant du dernier compte est stocké (`localStorage['draftdb_dernier_compte']`).
 
 ### Changer son mot de passe (CU 0.3)
 
@@ -222,7 +222,7 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 
 ### Temps réel (EX-02)
 
-Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur `/api/projets/{id_projet}/temps-reel`. Les écritures passent toujours par les routes REST ; le WebSocket ne fait que recevoir.
+Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur `/api/projets/{id_projet}/temps-reel`. Les écritures passent toujours par les routes REST. L'éditeur n'envoie par le WebSocket que ce qui n'est pas enregistré : gestes, curseur et sélection.
 
 - La barre du haut montre les **personnes en ligne** (une pastille par personne, même avec plusieurs onglets) et l'état : « En direct » ou « Reconnexion… ». Un clic donne les noms et les rôles.
 - Une boîte Participants ouverte est relue à chaque invitation, changement de rôle, transmission ou retrait.
@@ -234,12 +234,20 @@ Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur 
 **Le schéma en direct.** Les tables, colonnes et relations ajoutées, modifiées ou supprimées par les autres apparaissent sans recharger. Une notification s'affiche seulement quand quelqu'un d'autre supprime une table ou importe un dump.
 
 - Chaque opération du serveur a un `numero_sequence`. L'éditeur applique la suivante, ignore celles déjà vues (dont l'écho de ses propres modifications) et relit le projet si un numéro manque depuis 2 s, après un import, ou si le serveur est en avance au retour d'une coupure.
-- Le nom et les colonnes viennent du serveur. Ce qui n'y est pas envoyé reste propre à chaque éditeur : position, largeur, couleur, commentaires, index, ordre des colonnes.
+- Le nom et les colonnes viennent du serveur. Ce qui n'y est pas envoyé reste propre à chaque éditeur : commentaires, index, ordre des colonnes, zones, notes.
 - Si deux personnes changent la même chose, la dernière écriture reçue par le serveur gagne.
-- L'historique d'annulation est vidé à chaque opération du serveur, y compris les siennes : `Ctrl+Z` remet un état complet des tables et effacerait le travail d'un autre.
+- Une modification du schéma, d'un autre ou de soi, retire de l'historique ce que `Ctrl+Z` ne sait défaire qu'en remettant un état complet des tables : cela effacerait le travail d'un autre. Les déplacements, largeurs et couleurs restent annulables. Une relecture complète du projet (coupure, import) vide tout l'historique.
 - **Schéma en pause** : quand l'éditeur montre autre chose que la version du serveur (copie locale gardée, serveur injoignable à l'ouverture, DBML validé, import SQL ou DBML local, diagramme effacé), il n'applique plus rien. L'état remplace « En direct ». Rouvrir le projet et choisir la version du serveur relance le direct.
 
-Le code est dans `src/lib/temps-reel/` (connexion, ordre des opérations et fusion, sans React), `src/context/temps-reel-context/` et `src/context/chartdb-context/use-schema-en-direct.ts`.
+**Déplacements, curseurs et sélections.**
+
+- Au relâchement d'une table, sa place part dans un seul `PATCH /api/projets/{id}/disposition`, comme sa largeur et sa couleur. En cas de refus, elle revient à la place enregistrée, avec un message. « Organiser automatiquement » agit donc pour tout le monde.
+- Pendant le geste, sa position est envoyée aux autres, au plus une fois toutes les 50 ms et sans être enregistrée. Si le geste est abandonné ou la connexion coupée, la table revient à sa place chez eux, en 5 s au plus.
+- Si deux personnes déplacent la même table, le dernier relâchement gagne.
+- Le curseur des autres s'affiche avec leur nom et leur couleur, et disparaît après 5 s sans bouger. La table qu'ils ont sélectionnée est entourée. Rien de cela n'apparaît sur une image exportée.
+- Un relecteur voit tout mais ne déplace, n'élargit et ne colore aucune table : le serveur réserve la disposition aux concepteurs.
+
+Le code est dans `src/lib/temps-reel/` (connexion, ordre des opérations, fusion, disposition, messages éphémères, sans React), `src/context/temps-reel-context/`, `src/context/collaboration-context/` et `src/context/chartdb-context/use-schema-en-direct.ts`.
 
 ### Ouvrir un projet (CU 1.6)
 
@@ -265,7 +273,7 @@ Le code est dans `src/lib/temps-reel/` (connexion, ordre des opérations et fusi
 - Un changement n'est appliqué à l'écran qu'après l'accord du serveur. En cas de refus (422…), le message du serveur s'affiche et la saisie revient à la valeur enregistrée. Les noms sont envoyés sans espaces autour.
 - La suppression d'une colonne se fait en deux appels, comme pour une table (`confirme_suppression=false`, puis `true`). Si la colonne est liée à une clé étrangère ou à un index, la boîte de confirmation liste ces liens. Après l'accord du serveur, les relations et index qui dépendent de la colonne disparaissent avec elle.
 - Les avertissements du serveur (table sans clé primaire…) s'affichent sans bloquer la modification.
-- Ces modifications **ne peuvent pas être annulées** avec Ctrl+Z, car aucune route du back ne défait une opération. La position, la couleur, les commentaires, l'ordre des colonnes, la collation, `isArray` et les contraintes CHECK restent dans le navigateur.
+- Ces modifications **ne peuvent pas être annulées** avec Ctrl+Z, car aucune route du back ne défait une opération. Les commentaires, l'ordre des colonnes, la collation, `isArray` et les contraintes CHECK restent dans le navigateur.
 
 ### Supprimer une table (CU 2.3)
 
@@ -309,7 +317,7 @@ Le code est dans `src/lib/temps-reel/` (connexion, ordre des opérations et fusi
 ### Créer une version nommée (CU 3.1)
 
 - Menu **Actions → « Créer une version nommée… »**. Le formulaire demande un **nom** (obligatoire, 100 caractères max) et une **description** (obligatoire, 500 caractères max). Les espaces de bord sont retirés. Les caractères de contrôle, les marques de sens d'écriture et les espaces invisibles sont refusés.
-- La boîte rappelle que la version fige l'état **enregistré sur le serveur** : les modifications faites seulement dans le navigateur (positions, couleurs…) n'y figurent pas.
+- La boîte rappelle que la version fige l'état **enregistré sur le serveur** : les modifications faites seulement dans le navigateur (index, zones, notes…) n'y figurent pas.
 - `POST /api/projets/{id}/versions` avec `{ nom, description }`. Un seul envoi à la fois : un double clic ne crée qu'une version. La boîte ne peut pas être fermée pendant l'envoi.
 - Seul le **responsable du projet** peut créer une version : le serveur répond 403 aux autres, et la boîte affiche « Seul le responsable du projet peut créer une version nommée. ». Un 422 (nom déjà pris dans le projet…) affiche le message du serveur.
 - En cas de succès, une notification « Version créée » donne le numéro et le nom de la version, et la boîte se ferme.
@@ -359,7 +367,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -446,10 +454,10 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 Cette première version n'expose qu'une partie des parcours prévus :
 
 - La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour les autres projets du serveur, passer par « Mes projets ».
-- Le temps réel ne montre ni les déplacements de tables, ni les curseurs des autres. Les index, zones, notes et commentaires ne sont pas partagés.
+- Le temps réel ne partage pas les index, zones, notes et commentaires.
 - Un participant ne peut pas quitter lui-même un projet : seul le responsable peut le retirer.
 - Un mot de passe oublié ne peut pas être réinitialisé depuis l'application.
-- En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, position et couleur des tables, index, modification d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index, modification d'une relation…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.
+- En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, index, modification d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index, modification d'une relation…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.
 - La vérification de cohérence (CU 2.5) attend une route que le back ne propose pas encore.
 
 ## Contribuer

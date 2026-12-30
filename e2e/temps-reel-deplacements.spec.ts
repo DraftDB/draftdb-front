@@ -58,6 +58,12 @@ const immobile = async (page: Page, nom: string) => {
         .toBe(true);
 };
 
+const toutAfficher = (page: Page) =>
+    page
+        .locator('button:has(svg.lucide-scan)')
+        .first()
+        .click({ timeout: 5_000 });
+
 const ouvrir = async (
     browser: Browser,
     baseURL: string | undefined,
@@ -84,7 +90,7 @@ test('déplacements, curseurs, annulation et relecteur', async ({
     browser,
     baseURL,
 }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(60_000);
     await sIdentifier(alice, RESPONSABLE);
     const idProjet = await creerProjet(alice);
     const projet = `/api/projets/${idProjet}`;
@@ -178,4 +184,102 @@ test('déplacements, curseurs, annulation et relecteur', async ({
     ).toHaveCount(0);
     await chezBob.close();
     await chezRemi.close();
+});
+
+test('organisation automatique et zone', async ({
+    page: alice,
+    browser,
+    baseURL,
+}) => {
+    test.setTimeout(60_000);
+    await sIdentifier(alice, RESPONSABLE);
+    const idProjet = await creerProjet(alice);
+    const projet = `/api/projets/${idProjet}`;
+    for (const nom of ['clients', 'commandes']) {
+        await ajouterTable(alice, nom);
+        await expect(noeud(alice, nom)).toHaveCount(1);
+    }
+    await inviter(alice, idProjet, ETRANGER, { est_concepteur: true });
+    const { page: bob, contexte: chezBob } = await ouvrir(
+        browser,
+        baseURL,
+        ETRANGER,
+        idProjet
+    );
+    await expect(enLigne(bob, 2)).toBeVisible();
+    await expect(enLigne(alice, 2)).toBeVisible();
+    await immobile(bob, 'clients');
+
+    // « Organiser automatiquement » place les tables pour tout le monde.
+    await immobile(alice, 'commandes');
+    await alice
+        .locator(
+            'button:has(svg.lucide-layout-grid), button:has(svg.lucide-layout-dashboard)'
+        )
+        .first()
+        .click();
+    await alice
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Organiser Automatiquement' })
+        .click();
+    await expect
+        .poll(async () =>
+            Math.abs(
+                (await x(alice, 'clients')) - (await x(alice, 'commandes'))
+            )
+        )
+        .toBeGreaterThan(100);
+    for (const nom of ['clients', 'commandes']) {
+        await expect
+            .poll(async () => place(bob, nom))
+            .toEqual(await place(alice, nom));
+    }
+
+    // Hors de l'écran, une table n'est pas dessinée : Bob recadre.
+    await toutAfficher(bob);
+
+    // Une zone d'Alice emporte sa table : Bob la voit bouger.
+    await immobile(alice, 'clients');
+    const table = (await noeud(alice, 'clients').boundingBox())!;
+    await alice.mouse.click(table.x, table.y + 120, { button: 'right' });
+    await alice.getByRole('menuitem', { name: 'Nouvelle Zone' }).click();
+    const zone = alice.locator('.react-flow__node-area');
+    await expect(zone).toHaveCount(1);
+    const cadre = (await zone.boundingBox())!;
+    await prendre(
+        alice,
+        'clients',
+        cadre.x + 20 - table.x,
+        cadre.y + 45 - table.y
+    );
+    await alice.mouse.up();
+    await toutAfficher(bob);
+    // La table rejoint la zone un peu après (300 ms de calme).
+    await alice.waitForTimeout(800);
+    const avant = await place(alice, 'clients');
+    await alice.mouse.move(cadre.x + cadre.width / 2, cadre.y + 12);
+    await alice.mouse.down();
+    await alice.mouse.move(cadre.x + cadre.width / 2 + 60, cadre.y + 52, {
+        steps: 6,
+    });
+    const enMain = await place(alice, 'clients');
+    expect(enMain.x).toBeGreaterThan(avant.x + 20);
+    await expect.poll(() => place(bob, 'clients')).toEqual(enMain);
+    await alice.mouse.up();
+    await expect
+        .poll(async () => {
+            const { diagramme } = await appeler(alice, 'get', projet);
+            return diagramme.tables.map((t: { x: number }) => Math.round(t.x));
+        })
+        .toContain(enMain.x);
+
+    // Ensuite, Bob la déplace : elle suit encore chez Alice.
+    await immobile(bob, 'clients');
+    await prendre(bob, 'clients', 0, 90);
+    const chezLui = await place(bob, 'clients');
+    expect(chezLui.y).toBeGreaterThan(enMain.y + 30);
+    await expect.poll(() => place(alice, 'clients')).toEqual(chezLui);
+    await bob.mouse.up();
+    await expect.poll(() => place(alice, 'clients')).toEqual(chezLui);
+    await chezBob.close();
 });
