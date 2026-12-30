@@ -17,6 +17,7 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
         hasUndo,
     } = useRedoUndoStack();
     const {
+        readonly,
         addTables,
         removeTables,
         updateTable,
@@ -393,7 +394,7 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
     );
 
     const undo = async () => {
-        const action = undoStack.pop();
+        const action = readonly ? undefined : undoStack.pop();
         if (!action) {
             return;
         }
@@ -409,7 +410,7 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
     };
 
     const redo = async () => {
-        const action = redoStack.pop();
+        const action = readonly ? undefined : redoStack.pop();
         if (!action) {
             return;
         }
@@ -425,7 +426,14 @@ export const HistoryProvider: React.FC<React.PropsWithChildren> = ({
     };
 
     return (
-        <historyContext.Provider value={{ undo, redo, hasRedo, hasUndo }}>
+        <historyContext.Provider
+            value={{
+                undo,
+                redo,
+                hasRedo: hasRedo && !readonly,
+                hasUndo: hasUndo && !readonly,
+            }}
+        >
             {children}
         </historyContext.Provider>
     );

@@ -811,6 +811,64 @@ export const en = {
             },
         },
 
+        prise_de_main: {
+            etats: {
+                libre: 'Control is free',
+                moi: 'You have control',
+                autre: '{{login}} has control',
+            },
+            demandes_en_attente_one: '{{count}} pending request',
+            demandes_en_attente_other: '{{count}} pending requests',
+            aide: {
+                libre: 'Everyone edits the schema according to their roles. Take control to be the only one editing it.',
+                moi: 'Only you can edit the schema. Give control back when you are done.',
+                autre: 'You cannot edit the schema until it is given back.',
+            },
+            demander: 'Request control',
+            prendre: 'Take control',
+            rendre: 'Give control back',
+            retirer: 'Remove control',
+            attente: "Your request is waiting for the manager's answer.",
+            annuler: 'Cancel my request',
+            demandes: 'Requests',
+            accepter: 'Accept',
+            accepter_de: 'Give control to {{login}}',
+            refuser: 'Decline',
+            refuser_de: 'Decline the request from {{login}}',
+            obtenue: {
+                title: 'You have control',
+                description:
+                    'Only you can edit the schema. Give control back when you are done.',
+            },
+            prise: {
+                title: '{{login}} has control',
+                description: 'The schema is read-only until it is given back.',
+            },
+            demande: {
+                title: '{{login}} is requesting control',
+                description:
+                    'Answer with the hand button at the top of the editor.',
+            },
+            perdue: {
+                title: 'You no longer have control',
+                description:
+                    'The manager removed it, or you were disconnected for too long.',
+            },
+            refusee: {
+                title: 'Request declined',
+                description: 'The manager did not give you control.',
+            },
+            erreurs: {
+                title: 'Action not possible',
+                deja_change:
+                    'The situation just changed. Check who has control, then try again.',
+                unauthenticated: 'Your session has expired. Sign in again.',
+                forbidden: 'Your roles do not allow this.',
+                network: 'The server is unreachable. Check your connection.',
+                unknown: 'An unexpected error occurred. Please try again.',
+            },
+        },
+
         temps_reel: {
             etats: {
                 connexion: 'Connecting…',
@@ -1110,6 +1168,8 @@ export const en = {
                 not_found: 'Project not found. Nothing was saved.',
                 too_large:
                     'The file is too large for the server. Nothing was saved.',
+                main_detenue:
+                    'Someone else has control: the schema is read-only. Nothing was saved.',
                 validation:
                     'The server rejected the imported schema. Nothing was saved.',
                 network:

@@ -105,6 +105,8 @@ export interface ChartDBContext {
     currentDiagram: Diagram;
     events: EventEmitter<ChartDBEvent>;
     readonly?: boolean;
+    /** Un autre a la main (RG-29) : lecture seule, le schéma reste suivi. */
+    verrouillerSchema: (verrouille: boolean) => void;
 
     highlightedCustomType?: DBCustomType;
     highlightCustomTypeId: (id?: string) => void;
@@ -442,6 +444,7 @@ export const chartDBContext = createContext<ChartDBContext>({
     appliquerOperation: () => false,
     synchroniserSchema: emptyFn,
     schemaEnPause: false,
+    verrouillerSchema: emptyFn,
 
     // Database type operations
     updateDatabaseType: emptyFn,

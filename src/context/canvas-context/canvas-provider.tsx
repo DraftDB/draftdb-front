@@ -35,6 +35,7 @@ export const CanvasProvider = ({ children }: CanvasProviderProps) => {
         databaseType,
         areas,
         diagramId,
+        readonly,
     } = useChartDB();
     const {
         filter,
@@ -174,14 +175,28 @@ export const CanvasProvider = ({ children }: CanvasProviderProps) => {
         }, [setNodes, endFloatingEdgeCreation]);
 
     const openRelationshipPopover: CanvasContext['openRelationshipPopover'] =
-        useCallback(({ relationshipId, position }) => {
-            setEditRelationshipPopover({ relationshipId, position });
-        }, []);
+        useCallback(
+            ({ relationshipId, position }) => {
+                if (!readonly) {
+                    setEditRelationshipPopover({ relationshipId, position });
+                }
+            },
+            [readonly]
+        );
 
     const closeRelationshipPopover: CanvasContext['closeRelationshipPopover'] =
         useCallback(() => {
             setEditRelationshipPopover(null);
         }, []);
+
+    // Un autre prend la main : ce qui est ouvert pour modifier se ferme.
+    useEffect(() => {
+        if (readonly) {
+            setEditTableModeTable(null);
+            closeRelationshipPopover();
+            hideCreateRelationshipNode();
+        }
+    }, [readonly, closeRelationshipPopover, hideCreateRelationshipNode]);
 
     const showCreateRelationshipNode: CanvasContext['showCreateRelationshipNode'] =
         useCallback(

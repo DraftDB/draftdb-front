@@ -27,6 +27,7 @@ describe('appliquerMessage', () => {
                 type: 'auth_ok',
                 numero: 0,
                 connexions: [ALICE],
+                main: null,
             })
         ).toEqual([ALICE]);
     });

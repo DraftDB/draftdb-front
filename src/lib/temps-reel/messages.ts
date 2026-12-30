@@ -26,6 +26,19 @@ export interface Operation {
     apres: Record<string, unknown> | null;
 }
 
+export interface PersonneMain {
+    id: string;
+    login: string;
+}
+
+/** Qui a la main, et qui la demande (contrat § 3.21). */
+export interface EtatMain {
+    /** null : libre, chacun modifie selon ses rôles. */
+    detenteur: PersonneMain | null;
+    /** De la plus ancienne à la plus récente. */
+    demandes: (PersonneMain & { idPrise: string })[];
+}
+
 interface Auteur {
     idConnexion: string;
     idUtilisateur: string;
@@ -56,7 +69,13 @@ export type MessageEnvoye =
 export type MessageTempsReel =
     | MessageEphemere
     /** Premier message du serveur : toutes les connexions, la nôtre comprise. */
-    | { type: 'auth_ok'; numero: number; connexions: Connecte[] }
+    | {
+          type: 'auth_ok';
+          numero: number;
+          connexions: Connecte[];
+          /** null : le serveur ne connaît pas la prise de main. */
+          main: EtatMain | null;
+      }
     | { type: 'operation_appliquee'; operation: Operation }
     | { type: 'connexion_ouverte'; connexion: Connecte }
     | { type: 'connexion_fermee'; idConnexion: string }
@@ -64,7 +83,12 @@ export type MessageTempsReel =
     | { type: 'roles_modifies'; participants: Participant[] }
     /** Le nouveau responsable, puis l'ancien. */
     | { type: 'responsable_transmis'; participants: Participant[] }
-    | { type: 'participant_retire'; id: string };
+    | { type: 'participant_retire'; id: string }
+    | { type: 'main_modifiee'; main: EtatMain }
+    /** Fin de la main de `id` ; `main_modifiee` suit. */
+    | { type: 'main_liberee'; id: string; motif: string }
+    /** La demande de `id` est refusée ; `main_modifiee` suit. */
+    | { type: 'main_refusee'; id: string };
 
 const champsParticipant = {
     id_utilisateur: z.string(),
@@ -100,6 +124,26 @@ const connecteSchema = z
         })
     );
 
+const personneMain = { id_utilisateur: z.string(), login: z.string() };
+const mainSchema = z
+    .object({
+        detenteur: z.object(personneMain).nullable(),
+        demandes: z.array(z.object({ ...personneMain, id_prise: z.string() })),
+    })
+    .transform(
+        ({ detenteur, demandes }): EtatMain => ({
+            detenteur: detenteur && {
+                id: detenteur.id_utilisateur,
+                login: detenteur.login,
+            },
+            demandes: demandes.map(({ id_utilisateur, login, id_prise }) => ({
+                id: id_utilisateur,
+                login,
+                idPrise: id_prise,
+            })),
+        })
+    );
+
 const auteur = { id_connexion: z.string(), id_utilisateur: z.string() };
 
 // Les champs inconnus sont ignorés.
@@ -109,6 +153,7 @@ const messageSchema = z
             type: z.literal('auth_ok'),
             numero_sequence: z.number(),
             connectes: z.array(connecteSchema),
+            main: mainSchema.nullable().default(null),
         }),
         z.object({
             type: z.literal('operation_appliquee'),
@@ -142,6 +187,16 @@ const messageSchema = z
             type: z.literal('participant_retire'),
             id_utilisateur: z.string(),
         }),
+        z.object({ type: z.literal('main_modifiee'), main: mainSchema }),
+        z.object({
+            type: z.literal('main_liberee'),
+            id_utilisateur: z.string(),
+            motif: z.string(),
+        }),
+        z.object({
+            type: z.literal('main_refusee'),
+            id_utilisateur: z.string(),
+        }),
         z.object({
             type: z.literal('deplacement'),
             ...auteur,
@@ -169,6 +224,7 @@ const messageSchema = z
                     type: message.type,
                     numero: message.numero_sequence,
                     connexions: message.connectes,
+                    main: message.main,
                 };
             case 'operation_appliquee':
                 return {
@@ -202,7 +258,14 @@ const messageSchema = z
                     ],
                 };
             case 'participant_retire':
+            case 'main_refusee':
                 return { type: message.type, id: message.id_utilisateur };
+            case 'main_liberee':
+                return {
+                    type: message.type,
+                    id: message.id_utilisateur,
+                    motif: message.motif,
+                };
             case 'deplacement':
                 return {
                     type: message.type,

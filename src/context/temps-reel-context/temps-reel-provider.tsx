@@ -14,8 +14,10 @@ import {
     appliquerMessage,
     regrouperParPersonne,
 } from '@/lib/temps-reel/connectes';
+import { annoncesMain, estVerrouille } from '@/lib/temps-reel/main';
 import type {
     Connecte,
+    EtatMain,
     MessageEphemere,
     MessageTempsReel,
     Operation,
@@ -29,12 +31,14 @@ interface Seance {
     etat: EtatCanal;
     connexions: Connecte[];
     versionParticipants: number;
+    main: EtatMain | null;
 }
 
 const DEBUT: Seance = {
     etat: 'connexion',
     connexions: [],
     versionParticipants: 0,
+    main: null,
 };
 
 const estEphemere = (
@@ -47,6 +51,9 @@ const changeLesParticipants = ({ type }: MessageTempsReel): boolean =>
     type !== 'connexion_ouverte' &&
     type !== 'connexion_fermee' &&
     type !== 'operation_appliquee' &&
+    type !== 'main_modifiee' &&
+    type !== 'main_liberee' &&
+    type !== 'main_refusee' &&
     !estEphemere(type);
 
 /**
@@ -82,6 +89,7 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
         synchroniserSchema,
         numeroSchema,
         schemaEnPause,
+        verrouillerSchema,
     } = useChartDB();
     const { compte } = useAuth();
     const { t } = useTranslation();
@@ -113,6 +121,54 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 title: t(`temps_reel.${cas}.title`),
                 description: t(`temps_reel.${cas}.description`),
             });
+        }
+    };
+    const surMainRef = useRef<
+        (
+            message: MessageTempsReel,
+            avant: EtatMain | null,
+            connexions: Connecte[]
+        ) => void
+    >(() => {});
+    surMainRef.current = (message, avant, connexions) => {
+        const moi = connexions.find(({ id }) => id === idCompte);
+        if (!moi) {
+            return;
+        }
+        const perdue =
+            message.type === 'main_liberee'
+                ? message.id === idCompte &&
+                  message.motif !== 'RENDUE' &&
+                  // Le responsable vient de la donner lui-même.
+                  !(moi.estResponsable && message.motif === 'RETIREE')
+                : message.type === 'auth_ok' &&
+                  avant?.detenteur?.id === idCompte &&
+                  message.main?.detenteur?.id !== idCompte;
+        if (perdue) {
+            toast({
+                title: t('prise_de_main.perdue.title'),
+                description: t('prise_de_main.perdue.description'),
+            });
+        }
+        if (message.type === 'main_refusee' && message.id === idCompte) {
+            toast({
+                title: t('prise_de_main.refusee.title'),
+                description: t('prise_de_main.refusee.description'),
+            });
+        }
+        if (
+            (message.type === 'auth_ok' || message.type === 'main_modifiee') &&
+            message.main
+        ) {
+            annoncesMain(avant, message.main, moi).forEach(({ cas, login }) =>
+                toast({
+                    title:
+                        cas === 'obtenue'
+                            ? t('prise_de_main.obtenue.title')
+                            : t(`prise_de_main.${cas}.title`, { login }),
+                    description: t(`prise_de_main.${cas}.description`),
+                })
+            );
         }
     };
     const surSchemaRef = useRef<
@@ -183,6 +239,7 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 ),
             }));
         let connexions: Connecte[] = [];
+        let main: EtatMain | null = null;
         const canal = ouvrirCanal({
             idProjet: diagramId,
             surEtat: (etat) => {
@@ -200,6 +257,14 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 const avant = connexions;
                 const apres = appliquerMessage(avant, message);
                 connexions = apres;
+                const mainAvant = main;
+                if (
+                    message.type === 'auth_ok' ||
+                    message.type === 'main_modifiee'
+                ) {
+                    main = message.main;
+                }
+                const mainApres = main;
                 seulRef.current = apres.length < 2;
                 if (message.type === 'auth_ok') {
                     ephemeres.reinitialiser(
@@ -216,11 +281,13 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 modifier((seance) => ({
                     ...seance,
                     connexions: apres,
+                    main: mainApres,
                     versionParticipants:
                         seance.versionParticipants +
                         (changeLesParticipants(message) ? 1 : 0),
                 }));
                 surConnexionsRef.current(avant, apres);
+                surMainRef.current(message, mainAvant, apres);
                 surSchemaRef.current(message, apres);
             },
             surFin: (motif) => surFinRef.current(motif),
@@ -252,14 +319,20 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                           idCompte
                       ),
                       versionParticipants: seance.versionParticipants,
+                      main: seance.main,
                   }
                 : tempsReelInitialValue,
         [cle, seance, idCompte]
     );
 
     const moi = seance.connexions.find(({ id }) => id === idCompte);
+    const verrouille = !!cle && estVerrouille(seance.main, idCompte);
+    useEffect(() => {
+        verrouillerSchema(verrouille);
+        return () => verrouillerSchema(false);
+    }, [verrouillerSchema, verrouille]);
     const deplacementInterdit =
-        !!cle && !schemaEnPause && !!moi && !moi.estConcepteur;
+        verrouille || (!!cle && !schemaEnPause && !!moi && !moi.estConcepteur);
     const collaboration = useMemo(
         (): CollaborationContext => ({
             gestes: ephemeres.gestes,

@@ -829,6 +829,66 @@ export const fr: LanguageTranslation = {
             },
         },
 
+        prise_de_main: {
+            etats: {
+                libre: 'Main libre',
+                moi: 'Vous avez la main',
+                autre: '{{login}} a la main',
+            },
+            demandes_en_attente_one: '{{count}} demande en attente',
+            demandes_en_attente_other: '{{count}} demandes en attente',
+            aide: {
+                libre: 'Chacun modifie le schéma selon ses rôles. Prenez la main pour être seul à le modifier.',
+                moi: 'Vous êtes seul à pouvoir modifier le schéma. Rendez la main quand vous avez fini.',
+                autre: "Vous ne pouvez pas modifier le schéma tant qu'elle n'est pas rendue.",
+            },
+            demander: 'Demander la main',
+            prendre: 'Prendre la main',
+            rendre: 'Rendre la main',
+            retirer: 'Retirer la main',
+            attente: 'Votre demande attend la réponse du responsable.',
+            annuler: 'Annuler ma demande',
+            demandes: 'Demandes',
+            accepter: 'Accepter',
+            accepter_de: 'Donner la main à {{login}}',
+            refuser: 'Refuser',
+            refuser_de: 'Refuser la demande de {{login}}',
+            obtenue: {
+                title: 'Vous avez la main',
+                description:
+                    'Vous êtes seul à pouvoir modifier le schéma. Rendez la main quand vous avez fini.',
+            },
+            prise: {
+                title: '{{login}} a la main',
+                description:
+                    "Le schéma est en lecture seule jusqu'à ce qu'elle soit rendue.",
+            },
+            demande: {
+                title: '{{login}} demande la main',
+                description:
+                    "Répondez avec le bouton en forme de main, en haut de l'éditeur.",
+            },
+            perdue: {
+                title: "Vous n'avez plus la main",
+                description:
+                    'Le responsable vous l’a retirée, ou votre connexion a été coupée trop longtemps.',
+            },
+            refusee: {
+                title: 'Demande refusée',
+                description: 'Le responsable ne vous a pas donné la main.',
+            },
+            erreurs: {
+                title: 'Action impossible',
+                deja_change:
+                    'La situation vient de changer. Vérifiez qui a la main, puis réessayez.',
+                unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
+                forbidden: 'Vos rôles ne vous permettent pas de faire cela.',
+                network:
+                    'Le serveur est injoignable. Vérifiez votre connexion.',
+                unknown: "Une erreur inattendue s'est produite. Réessayez.",
+            },
+        },
+
         temps_reel: {
             etats: {
                 connexion: 'Connexion…',
@@ -1138,6 +1198,8 @@ export const fr: LanguageTranslation = {
                 not_found: "Projet introuvable. Rien n'a été enregistré.",
                 too_large:
                     "Le fichier est trop volumineux pour le serveur. Rien n'a été enregistré.",
+                main_detenue:
+                    "Quelqu'un d'autre a la main : le schéma est en lecture seule. Rien n'a été enregistré.",
                 validation:
                     "Le serveur a refusé le schéma importé. Rien n'a été enregistré.",
                 network:

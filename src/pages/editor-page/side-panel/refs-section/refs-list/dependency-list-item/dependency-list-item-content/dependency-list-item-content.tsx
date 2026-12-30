@@ -18,7 +18,7 @@ export interface DependencyListItemContentProps {
 export const DependencyListItemContent: React.FC<
     DependencyListItemContentProps
 > = ({ dependency }) => {
-    const { getTable, removeDependency } = useChartDB();
+    const { getTable, removeDependency, readonly } = useChartDB();
     const { deleteElements } = useReactFlow();
     const { t } = useTranslation();
 
@@ -78,6 +78,7 @@ export const DependencyListItemContent: React.FC<
                 <Button
                     variant="ghost"
                     className="h-8 p-2 text-xs"
+                    disabled={readonly}
                     onClick={deleteDependencyHandler}
                 >
                     <Trash2 className="mr-1 size-3.5 text-red-700" />
