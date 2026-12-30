@@ -218,7 +218,20 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 - **Retirer** (même menu) : après confirmation, la personne perd aussitôt l'accès au projet. Ses contributions sont conservées et elle peut être invitée de nouveau. Le responsable ne peut pas être retiré : il doit d'abord transmettre son rôle.
 - Une seule écriture à la fois, abandonnée après 15 secondes sans réponse. La boîte ne peut pas être fermée pendant ce temps. Après chaque envoi au serveur, réussi ou non, la liste est relue : elle montre l'état du serveur.
 - Les erreurs s'affichent dans la boîte.
-- **Pas encore de temps réel** : le back diffuse ces changements, mais le front ne les écoute pas encore. Une liste déjà ouverte ailleurs ne se met pas à jour seule, et une personne retirée ne le voit qu'à sa prochaine action passant par le serveur.
+- La liste ouverte se met à jour seule quand quelqu'un d'autre la change (voir [Temps réel](#temps-réel-ex-02)).
+
+### Temps réel (EX-02)
+
+Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur `/api/projets/{id_projet}/temps-reel`. Les écritures passent toujours par les routes REST ; le WebSocket ne fait que recevoir.
+
+- La barre du haut montre les **personnes en ligne** (une pastille par personne, même avec plusieurs onglets) et l'état : « En direct » ou « Reconnexion… ». Un clic donne les noms et les rôles.
+- Une boîte Participants ouverte est relue à chaque invitation, changement de rôle, transmission ou retrait.
+- Une personne dont les rôles changent, ou qui devient responsable, reçoit une notification. Une personne retirée revient à « Mes projets », avec l'explication.
+- Le jeton d'accès part dans le premier message, jamais dans l'URL.
+- Après une coupure, la reconnexion est automatique : après 1 s, 2 s, 4 s… 30 s au plus, avec une part aléatoire pour que tous les navigateurs ne reviennent pas ensemble.
+- En mode local, aucun WebSocket n'est ouvert.
+
+Le code est dans `src/lib/temps-reel/` (connexion, sans React) et `src/context/temps-reel-context/`.
 
 ### Ouvrir un projet (CU 1.6)
 
@@ -338,7 +351,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -425,7 +438,7 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 Cette première version n'expose qu'une partie des parcours prévus :
 
 - La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour les autres projets du serveur, passer par « Mes projets ».
-- Le front n'écoute pas encore le temps réel : les changements faits par les autres (participants, rôles, schéma) n'apparaissent qu'à la relecture depuis le serveur.
+- Le temps réel ne couvre que les participants : les changements de schéma faits par les autres (tables, colonnes, relations) n'apparaissent qu'à la relecture depuis le serveur, et leurs curseurs ne sont pas affichés.
 - Un participant ne peut pas quitter lui-même un projet : seul le responsable peut le retirer.
 - Un mot de passe oublié ne peut pas être réinitialisé depuis l'application.
 - En mode API, seules les actions listées plus haut passent par le serveur. Les autres modifications (nom du projet, position et couleur des tables, index, modification d'une relation, zones, notes, types personnalisés…) restent dans le navigateur. Celles qui touchent au contenu du schéma (nom du projet, index, modification d'une relation…) déclenchent la boîte « copie locale / serveur » à la prochaine ouverture ; les positions, couleurs, zones, notes et types personnalisés ne sont pas comparés.

@@ -158,8 +158,14 @@ test('inviter, modifier les rôles, transmettre, puis retirer', async ({
     ).toBeChecked();
     await autreContexte.close();
 
-    // La personne retirée n'ouvre plus le projet.
-    await page.reload();
+    // La personne retirée quitte l'éditeur aussitôt (temps réel)…
+    await expect(page).toHaveURL(/\/projets$/);
+    await expect(page.getByRole('alert')).toContainText(
+        "Vous n'avez plus accès au projet"
+    );
+
+    // … et n'ouvre plus le projet.
+    await page.goto(`/diagrams/${idProjet}`);
     await expect(
         page.getByText('Vous ne participez pas à ce projet.', { exact: true })
     ).toBeVisible();
