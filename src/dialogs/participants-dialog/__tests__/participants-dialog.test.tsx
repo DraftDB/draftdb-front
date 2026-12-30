@@ -672,4 +672,47 @@ describe('ParticipantsDialog : gestion par le responsable', () => {
         await screen.findAllByRole('listitem');
         expect(screen.queryByRole('alert')).toBeNull();
     });
+
+    it('invitation refusée, puis transmission réussie : aucune erreur ne reste', async () => {
+        await ouvrirAvecAlerte();
+        mocks.inviter.mockRejectedValue(apiError(422, 'UTILISATEUR_INCONNU'));
+        await saisir('inconnu');
+        await user.click(inviter());
+        await screen.findByText(`${F}.errors.utilisateur_inconnu`);
+        await choisir('bob', 'transmettre');
+        await waitFor(() => expect(mocks.showAlert).toHaveBeenCalled());
+        mocks.lister.mockResolvedValue(APRES_TRANSMISSION);
+
+        await act(async () => mocks.showAlert.mock.calls[0][0].onAction());
+
+        await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('un changement de rôle efface l’erreur du formulaire et garde la saisie', async () => {
+        await ouvrirAvecAlerte();
+        mocks.inviter.mockRejectedValue(apiError(422, 'UTILISATEUR_INCONNU'));
+        await saisir('inconnu');
+        await user.click(inviter());
+        await screen.findByText(`${F}.errors.utilisateur_inconnu`);
+
+        await user.click(caseDe('relecteur', 'zoe'));
+
+        await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+        expect(login()).toHaveValue('inconnu');
+    });
+
+    it('accès perdu (403 à l’écriture et à la relecture) : une seule erreur, plus de formulaire', async () => {
+        await ouvrirAvecAlerte();
+        mocks.modifier.mockRejectedValue(apiError(403));
+        mocks.lister.mockRejectedValue(apiError(403));
+
+        await user.click(caseDe('relecteur', 'zoe'));
+
+        expect(await screen.findAllByRole('alert')).toHaveLength(1);
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            `${K}.errors.forbidden`
+        );
+        expect(screen.queryByRole('textbox')).toBeNull();
+    });
 });

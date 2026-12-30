@@ -59,7 +59,8 @@ export const ParticipantsDialog: React.FC<ParticipantsDialogProps> = ({
 
     // Le droit de gérer vient de la liste. Quand elle manque (relecture en
     // échec), on garde le dernier droit connu : le formulaire reste en place et
-    // la saisie n'est pas perdue. Le serveur contrôle de toute façon l'envoi.
+    // la saisie n'est pas perdue. Un 403 à la lecture est, lui, une réponse
+    // certaine : la personne n'a plus accès au projet.
     const [dernierDroit, setDernierDroit] = useState(false);
     const droitLu =
         etat.statut === 'pret'
@@ -67,7 +68,9 @@ export const ParticipantsDialog: React.FC<ParticipantsDialogProps> = ({
                   ({ id, estResponsable }) =>
                       estResponsable && id === compte?.id
               )
-            : undefined;
+            : etat.statut === 'erreur' && etat.error.kind === 'forbidden'
+              ? false
+              : undefined;
     const estResponsable = droitLu ?? dernierDroit;
 
     useEffect(() => {
@@ -102,6 +105,7 @@ export const ParticipantsDialog: React.FC<ParticipantsDialogProps> = ({
 
     const ecrire = useCallback(
         async (action: () => Promise<ActionParticipantOutcome>) => {
+            setErreurInvitation(null);
             setErreurEcriture(null);
             const outcome = await action();
             if (outcome.status === 'failed') {
@@ -122,6 +126,10 @@ export const ParticipantsDialog: React.FC<ParticipantsDialogProps> = ({
         },
         [ecrire]
     );
+
+    // Écriture et relecture refusées pour la même raison : le dire une fois.
+    const memeErreurQueLaListe =
+        etat.statut === 'erreur' && etat.error.kind === erreurEcriture?.kind;
 
     const relire = useCallback(() => void recharger(), [recharger]);
 
@@ -165,7 +173,7 @@ export const ParticipantsDialog: React.FC<ParticipantsDialogProps> = ({
                     <MessageErreur error={erreurInvitation} />
                 ) : null}
 
-                {erreurEcriture ? (
+                {erreurEcriture && !memeErreurQueLaListe ? (
                     <MessageErreur error={erreurEcriture} />
                 ) : null}
 

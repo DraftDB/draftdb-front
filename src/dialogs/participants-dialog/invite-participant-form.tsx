@@ -64,6 +64,13 @@ export const InviteParticipantForm: React.FC<InviteParticipantFormProps> = ({
         }
     }, [dernierAjout]);
 
+    // Une autre action commence : l'erreur de la dernière invitation est périmée.
+    useEffect(() => {
+        if (bloque) {
+            setApiError(null);
+        }
+    }, [bloque]);
+
     const handleSubmit = useCallback(
         async (event: React.FormEvent<HTMLFormElement>) => {
             event.preventDefault();

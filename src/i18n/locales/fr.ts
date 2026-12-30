@@ -824,7 +824,7 @@ export const fr: LanguageTranslation = {
                 not_found: 'Le projet est introuvable.',
                 validation: 'Le serveur a refusé cette modification.',
                 network:
-                    "Le serveur n'a pas répondu. Vérifiez la liste avant de réessayer.",
+                    "Le serveur n'a pas répondu. Réessayez dans un instant.",
                 unknown: "Une erreur inattendue s'est produite. Réessayez.",
             },
         },

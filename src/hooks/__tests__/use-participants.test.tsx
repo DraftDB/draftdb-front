@@ -211,11 +211,17 @@ describe('useParticipants', () => {
         it("à la réouverture, l'ancienne liste ne réapparaît à aucun rendu", async () => {
             const { rerender, rendus } = await monterPret();
             lister.mockReturnValueOnce(new Promise(() => {}));
-            rendus.length = 0;
             rerender({ projectId: 'p1', actif: false });
+            rendus.length = 0;
             rerender({ projectId: 'p1', actif: true });
             expect(rendus.length).toBeGreaterThan(0);
             expect(rendus.map(({ etat }) => etat.statut)).not.toContain('pret');
+        });
+
+        it('à la fermeture, la liste reste affichée le temps du fondu', async () => {
+            const { result, rerender } = await monterPret();
+            rerender({ projectId: 'p1', actif: false });
+            expect(result.current.etat).toEqual(pret(LISTE_1));
         });
 
         it("au changement de projet, l'ancienne liste ne s'affiche à aucun rendu", async () => {
@@ -426,7 +432,7 @@ describe('useParticipants', () => {
             await act(async () => ecriture.resolve());
             expect(fini).toHaveBeenCalledWith({ status: 'done' });
             expect(lister).toHaveBeenCalledTimes(1);
-            expect(result.current.etat).toEqual(CHARGEMENT);
+            expect(result.current.etat).toEqual(pret(LISTE_1));
             expect(result.current.isPending).toBe(false);
         });
 

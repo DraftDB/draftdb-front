@@ -35,19 +35,25 @@ const CHARGEMENT: EtatParticipants = { statut: 'chargement' };
  *   peut-être quand même.
  */
 export function useParticipants(projectId: string, actif: boolean) {
-    /** Projet de la boîte ouverte ; `null` si elle est fermée. */
-    const projetOuvert = actif ? projectId : null;
     const [vue, setVue] = useState({
-        projet: projetOuvert,
+        projet: projectId,
+        actif,
         etat: CHARGEMENT,
     });
     const [isPending, setIsPending] = useState(false);
 
     // Remise à zéro pendant le rendu, et non dans un effet : sinon l'ancienne
-    // liste s'afficherait un instant.
-    const vueAJour = vue.projet === projetOuvert;
-    if (!vueAJour) {
-        setVue({ projet: projetOuvert, etat: CHARGEMENT });
+    // liste s'afficherait un instant. À la fermeture, la liste reste le temps du
+    // fondu de la boîte ; elle est vidée à la réouverture.
+    let vueAffichee = vue;
+    if (vue.projet !== projectId || vue.actif !== actif) {
+        const fermeture = vue.projet === projectId && !actif;
+        vueAffichee = {
+            projet: projectId,
+            actif,
+            etat: fermeture ? vue.etat : CHARGEMENT,
+        };
+        setVue(vueAffichee);
     }
 
     const projetOuvertRef = useRef<string | null>(null);
@@ -91,7 +97,7 @@ export function useParticipants(projectId: string, actif: boolean) {
                 // Remplacée : on attend la lecture qui a pris le relais.
                 return lectureRef.current?.fin;
             }
-            setVue({ projet: projectId, etat });
+            setVue({ projet: projectId, actif: true, etat });
         };
 
         // Une liste déjà affichée le reste ; une erreur laisse place au chargement.
@@ -167,7 +173,7 @@ export function useParticipants(projectId: string, actif: boolean) {
     );
 
     return {
-        etat: vueAJour ? vue.etat : CHARGEMENT,
+        etat: vueAffichee.etat,
         isPending,
         recharger,
         modifierRoles,

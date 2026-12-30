@@ -216,7 +216,7 @@ Les variables se placent dans `.env.local`, qui n'est pas versionné. Le modèle
 - **Modifier les rôles** : un clic sur une case enregistre aussitôt, y compris sur sa propre ligne. Il faut au moins un rôle : la dernière case cochée d'une ligne est bloquée. Pour échanger deux rôles, cocher le nouveau avant de décocher l'ancien.
 - **Transmettre le rôle de responsable** (menu « ⋯ » d'une autre personne) : après confirmation, on ne peut plus gérer les participants ni créer de version, mais on reste concepteur du projet. La boîte passe en lecture seule. La confirmation est faite par le front : un seul appel part, avec `confirme_transmission: true`.
 - **Retirer** (même menu) : après confirmation, la personne perd aussitôt l'accès au projet. Ses contributions sont conservées et elle peut être invitée de nouveau. Le responsable ne peut pas être retiré : il doit d'abord transmettre son rôle.
-- Une seule écriture à la fois, abandonnée après 15 secondes sans réponse. La boîte ne peut pas être fermée pendant ce temps. Après une invitation réussie, et après toute modification, transmission ou tout retrait (réussi ou non), la liste est relue : elle montre l'état du serveur.
+- Une seule écriture à la fois, abandonnée après 15 secondes sans réponse. La boîte ne peut pas être fermée pendant ce temps. Après chaque envoi au serveur, réussi ou non, la liste est relue : elle montre l'état du serveur.
 - Les erreurs s'affichent dans la boîte.
 - **Pas encore de temps réel** : le back diffuse ces changements, mais le front ne les écoute pas encore. Une liste déjà ouverte ailleurs ne se met pas à jour seule, et une personne retirée ne le voit qu'à sa prochaine action passant par le serveur.
 

@@ -806,8 +806,7 @@ export const en = {
                     "The project manager can't be removed: transfer the role first.",
                 not_found: 'The project could not be found.',
                 validation: 'The server rejected this change.',
-                network:
-                    "The server didn't respond. Check the list before trying again.",
+                network: "The server didn't respond. Try again in a moment.",
                 unknown: 'An unexpected error occurred. Try again.',
             },
         },
