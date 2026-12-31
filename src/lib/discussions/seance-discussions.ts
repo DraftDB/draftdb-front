@@ -2,10 +2,8 @@ import {
     cleErreurDiscussion,
     listerDiscussions,
     ouvrirDiscussion,
-    repondreDiscussion,
 } from '@/lib/api/discussions-api';
 import type { CleErreurDiscussion } from '@/lib/api/discussions-api';
-import { ApiError } from '@/lib/api/http-core';
 import { LONGUEUR_MAX_MESSAGE, longueurMessage } from '@/lib/domain/discussion';
 import type { Discussion, StatutDiscussion } from '@/lib/domain/discussion';
 import { creerMagasin } from '@/lib/temps-reel/ephemeres';
@@ -67,12 +65,9 @@ export interface SeanceDiscussions {
     ecrire: (cle: string, texte: string) => void;
     /** Envoie la saisie `nouvelle:<idElement>`. */
     ouvrir: (idElement: string) => Promise<void>;
-    /** Envoie la saisie `reponse:<idDiscussion>`. */
-    repondre: (idDiscussion: string) => Promise<void>;
 }
 
 export const cleNouvelle = (idElement: string) => `nouvelle:${idElement}`;
-export const cleReponse = (idDiscussion: string) => `reponse:${idDiscussion}`;
 
 const parDateDecroissante = (a: Discussion, b: Discussion) =>
     Date.parse(b.dateOuverture) - Date.parse(a.dateOuverture);
@@ -198,10 +193,6 @@ export const creerSeanceDiscussions = ({
                 envoi: false,
                 erreur: cleErreurDiscussion(error),
             });
-            if (error instanceof ApiError && error.status === 409) {
-                // Quelqu'un a changé la discussion sans qu'on l'ait vu.
-                await charger();
-            }
         }
     };
 
@@ -251,10 +242,6 @@ export const creerSeanceDiscussions = ({
                         });
                     }
                 }
-            ),
-        repondre: (id) =>
-            envoyer(cleReponse(id), (contenu) =>
-                repondreDiscussion(idProjet, id, contenu)
             ),
     };
 };
