@@ -30,6 +30,7 @@ vi.mock('react-i18next', () => {
     // Nouvelle fonction à chaque rendu, comme après un changement de langue.
     return {
         useTranslation: () => ({
+            i18n: { language: 'fr' },
             t: (key: string, valeurs?: object) =>
                 valeurs ? `${key} ${JSON.stringify(valeurs)}` : key,
         }),
@@ -41,6 +42,7 @@ import { useTempsReel } from '@/hooks/use-temps-reel';
 import { clearAuthSession, setAuthSession } from '@/lib/auth/auth-session';
 import { authOk, connecteServeur, FauxWebSocket } from '@/test/faux-websocket';
 import { sessionDeTest } from '@/test/session';
+import { versionServeur } from '@/test/version-fixtures';
 import { TempsReelProvider } from '../temps-reel-provider';
 
 const PROJET = '3f2b8c1e-0000-4000-8000-000000000001';
@@ -298,6 +300,59 @@ describe('TempsReelProvider : participants', () => {
             ).toBeInTheDocument();
         }
     );
+});
+
+describe('TempsReelProvider : versions (CU 3.4)', () => {
+    const TemoinVersions: React.FC = () => (
+        <p>révision {useTempsReel().revisionVersions}</p>
+    );
+    const soumise = (id_soumetteur = 'u2') => ({
+        type: 'version',
+        version: versionServeur({
+            statut: 'EN_ATTENTE',
+            id_soumetteur,
+            soumetteur: 'zoe',
+        }),
+    });
+    const titres = () => mocks.toast.mock.calls.map(([{ title }]) => title);
+
+    it('chaque annonce demande une relecture, sans toucher aux participants', () => {
+        render(
+            <MemoryRouter>
+                <TempsReelProvider>
+                    <Temoin />
+                    <TemoinVersions />
+                </TempsReelProvider>
+            </MemoryRouter>
+        );
+        connecter();
+        expect(screen.getByText('révision 1')).toBeInTheDocument();
+        recevoir(soumise());
+        expect(screen.getByText('révision 2')).toBeInTheDocument();
+        expect(screen.getByText('en_direct|alice,zoe|1')).toBeInTheDocument();
+    });
+
+    it('un relecteur est prévenu, avec le nom de la version', () => {
+        render(arbre());
+        connecter({ est_relecteur: true });
+        recevoir(soumise());
+        expect(titres()).toEqual([
+            'version_workflow.request_toast.title {"login":"zoe"}',
+        ]);
+        expect(mocks.toast.mock.calls[0][0].description).toContain(
+            'Livraison 1'
+        );
+    });
+
+    it.each([
+        ['un non-relecteur', {}, 'u2'],
+        ['le soumetteur, aussi relecteur', { est_relecteur: true }, 'u1'],
+    ])("%s n'est pas prévenu", (_cas, roles, soumetteur) => {
+        render(arbre());
+        connecter(roles);
+        recevoir(soumise(soumetteur));
+        expect(mocks.toast).not.toHaveBeenCalled();
+    });
 });
 
 describe('TempsReelProvider : schéma', () => {

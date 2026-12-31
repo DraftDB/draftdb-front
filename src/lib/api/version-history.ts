@@ -36,6 +36,10 @@ export interface VersionSummary {
     statut: string | null;
     numeroSequence: number | null;
     dateCreation: string | null;
+    /** Demande d'approbation (CU 3.4) ; null tant que la version n'est pas soumise. */
+    dateSoumission: string | null;
+    idSoumetteur: string | null;
+    soumetteur: string | null;
 }
 
 export interface ConsultedVersion {
@@ -73,6 +77,14 @@ function readOptionalText(value: unknown, maxLength: number): string | null {
     return sanitizeServerMessage(value, maxLength);
 }
 
+function readDate(value: unknown): string | null {
+    return typeof value === 'string' &&
+        value.length <= 40 &&
+        !Number.isNaN(Date.parse(value))
+        ? value
+        : null;
+}
+
 /** Valide une version de la liste. Renvoie `null` si elle n'est pas conforme. */
 export function parseVersionSummary(value: unknown): VersionSummary | null {
     if (!isRecord(value)) {
@@ -87,7 +99,6 @@ export function parseVersionSummary(value: unknown): VersionSummary | null {
     const rawNumero = value['numero'];
     const rawSequence = value['numero_sequence'];
     const rawStatut = value['statut'];
-    const rawDate = value['date_creation'];
     return {
         id,
         nature,
@@ -109,12 +120,10 @@ export function parseVersionSummary(value: unknown): VersionSummary | null {
             rawSequence >= 0
                 ? rawSequence
                 : null,
-        dateCreation:
-            typeof rawDate === 'string' &&
-            rawDate.length <= 40 &&
-            !Number.isNaN(Date.parse(rawDate))
-                ? rawDate
-                : null,
+        dateCreation: readDate(value['date_creation']),
+        dateSoumission: readDate(value['date_soumission']),
+        idSoumetteur: readOptionalText(value['id_soumetteur'], 64),
+        soumetteur: readOptionalText(value['soumetteur'], 200),
     };
 }
 

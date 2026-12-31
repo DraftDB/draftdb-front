@@ -35,7 +35,13 @@ const rendre = (
 ) =>
     render(
         <tempsReelContext.Provider
-            value={{ etat, personnes, versionParticipants: 0, main: null }}
+            value={{
+                etat,
+                personnes,
+                versionParticipants: 0,
+                revisionVersions: 0,
+                main: null,
+            }}
         >
             <PersonnesEnLigne />
         </tempsReelContext.Provider>
@@ -122,6 +128,7 @@ describe('PersonnesEnLigne', () => {
                         etat: 'en_direct',
                         personnes: [ALICE],
                         versionParticipants: 0,
+                        revisionVersions: 0,
                         main: null,
                     }}
                 >

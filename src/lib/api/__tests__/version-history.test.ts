@@ -284,12 +284,15 @@ describe('parseVersionSummary', () => {
         });
         expect(Object.keys(version ?? {}).sort()).toEqual([
             'dateCreation',
+            'dateSoumission',
             'description',
             'id',
+            'idSoumetteur',
             'nature',
             'nom',
             'numero',
             'numeroSequence',
+            'soumetteur',
             'statut',
         ]);
     });
