@@ -24,8 +24,8 @@ import type {
 } from '@/lib/api/version-history';
 import type { VersionApiError } from '@/lib/api/version-http';
 import { submitVersion } from '@/lib/api/version-workflow';
+import { formatVersionDate } from '@/lib/domain/version-label';
 import { VersionErrorMessage } from '../common/version-error-message';
-import { VersionProgress } from '../common/version-progress';
 import { VersionStatusBadge } from '../common/version-status-badge';
 import { VersionViewer } from './version-viewer.tsx';
 
@@ -39,7 +39,7 @@ export const ConsultVersionDialog: React.FC<ConsultVersionDialogProps> = ({
 }) => {
     const open = dialog.open;
     const { t } = useTranslation();
-    const { closeConsultVersionDialog, openDecideVersionDialog } = useDialog();
+    const { closeConsultVersionDialog } = useDialog();
     // En mode API, l'UUID du projet est l'identifiant du diagramme.
     const { diagramId } = useChartDB();
     const { revisionVersions } = useTempsReel();
@@ -55,7 +55,6 @@ export const ConsultVersionDialog: React.FC<ConsultVersionDialogProps> = ({
     const versionText = useVersionText();
     const roles = useMyRoles(open);
     const canSubmit = roles.status === 'known' && roles.isDesigner;
-    const canDecide = roles.status === 'known' && roles.isReviewer;
     const { isPending: isSubmitting, write } = useVersionWrite();
     const [submitError, setSubmitError] = useState<VersionApiError | null>(
         null
@@ -235,31 +234,6 @@ export const ConsultVersionDialog: React.FC<ConsultVersionDialogProps> = ({
                                                 text={text}
                                             />
                                             <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                                                {canDecide &&
-                                                version.statut ===
-                                                    'EN_ATTENTE' ? (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        data-testid="decide-version"
-                                                        aria-label={t(
-                                                            'version_workflow.decide_named',
-                                                            { name: text }
-                                                        )}
-                                                        onClick={() =>
-                                                            openDecideVersionDialog(
-                                                                {
-                                                                    versionId:
-                                                                        version.id,
-                                                                }
-                                                            )
-                                                        }
-                                                    >
-                                                        {t(
-                                                            'version_workflow.decide'
-                                                        )}
-                                                    </Button>
-                                                ) : null}
                                                 {canSubmit &&
                                                 version.nature === 'NOMMEE' &&
                                                 version.statut ===
@@ -361,19 +335,31 @@ export const ConsultVersionDialog: React.FC<ConsultVersionDialogProps> = ({
     );
 };
 
-/** Nom, statut, demande d'approbation et décision d'une version. */
+/** Nom, statut et demande d'approbation d'une version. */
 const VersionRow: React.FC<{ version: VersionSummary; text: string }> = ({
     version,
     text,
-}) => (
-    <div className="grid min-w-0 flex-1 basis-48 gap-1">
-        <div className="flex min-w-0 items-center gap-2">
-            {/* Nom venu du serveur : affiché comme du texte, jamais comme du HTML. */}
-            <span className="min-w-0 truncate text-sm" title={text}>
-                {text}
-            </span>
-            <VersionStatusBadge status={version.statut} />
+}) => {
+    const { t, i18n } = useTranslation();
+    const date = (value: string) =>
+        formatVersionDate(new Date(value), i18n.language);
+    return (
+        <div className="grid min-w-0 flex-1 basis-48 gap-1">
+            <div className="flex min-w-0 items-center gap-2">
+                {/* Nom venu du serveur : affiché comme du texte, jamais comme du HTML. */}
+                <span className="min-w-0 truncate text-sm" title={text}>
+                    {text}
+                </span>
+                <VersionStatusBadge status={version.statut} />
+            </div>
+            {version.soumetteur && version.dateSoumission ? (
+                <p className="break-words text-xs text-muted-foreground">
+                    {t('version_workflow.submitted_by', {
+                        login: version.soumetteur,
+                        date: date(version.dateSoumission),
+                    })}
+                </p>
+            ) : null}
         </div>
-        <VersionProgress version={version} />
-    </div>
-);
+    );
+};

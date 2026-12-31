@@ -355,44 +355,6 @@ describe('TempsReelProvider : versions (CU 3.4)', () => {
     });
 });
 
-describe('TempsReelProvider : décisions (CU 3.5)', () => {
-    const decidee = (id_relecteur: string) => ({
-        type: 'version',
-        version: versionServeur({
-            statut: 'REFUSEE',
-            decision: {
-                verdict: 'REFUSEE',
-                motif: 'x',
-                date_decision: '2026-12-31T11:00:00Z',
-                id_relecteur,
-                relecteur: 'zoe',
-            },
-        }),
-    });
-
-    it.each([
-        ['un concepteur est prévenu', {}, 'u2', 1],
-        [
-            'le responsable aussi',
-            { est_concepteur: false, est_responsable: true },
-            'u2',
-            1,
-        ],
-        ['pas un simple relecteur', { est_concepteur: false }, 'u2', 0],
-        ["pas l'auteur de la décision", {}, 'u1', 0],
-    ])('%s', (_cas, roles, relecteur, nombre) => {
-        render(arbre());
-        connecter(roles);
-        recevoir(decidee(relecteur));
-        expect(mocks.toast).toHaveBeenCalledTimes(nombre);
-        if (nombre > 0) {
-            expect(mocks.toast.mock.calls[0][0].title).toBe(
-                'version_workflow.decision_toast.REFUSEE {"login":"zoe"}'
-            );
-        }
-    });
-});
-
 describe('TempsReelProvider : schéma', () => {
     const operation = (autres: Record<string, unknown>) => ({
         type: 'operation_appliquee',

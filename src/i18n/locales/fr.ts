@@ -1086,46 +1086,6 @@ export const fr: LanguageTranslation = {
                 description:
                     "Ouvrez les versions à relire, en haut de l'éditeur.",
             },
-            decide: 'Décider',
-            decide_named: 'Décider pour « {{name}} »',
-            decide_title: 'Approuver ou refuser une version',
-            decide_description:
-                'Une version approuvée peut servir à générer un script de migration. Une décision ne se modifie pas.',
-            decided_by: {
-                APPROUVEE: 'Approuvée par {{login}} le {{date}}',
-                REFUSEE: 'Refusée par {{login}} le {{date}}',
-            },
-            reason_shown: 'Motif :',
-            compare_hint:
-                'Avant de décider, vérifiez ce qui change, et surtout ce qui serait supprimé.',
-            compare_with:
-                'Comparer avec « {{name}} », la précédente version approuvée',
-            no_previous:
-                "Aucune version n'a été approuvée avant celle-ci : tout son schéma est à relire.",
-            browse: 'Consulter les versions',
-            reason: 'Motif',
-            reason_hint: 'Obligatoire pour refuser, facultatif pour approuver.',
-            reason_errors: {
-                required: 'Indiquez un motif pour refuser cette version.',
-                too_long: 'Le motif est trop long.',
-                invalid_characters:
-                    'Le motif contient des caractères interdits.',
-            },
-            approve: 'Approuver',
-            reject: 'Refuser',
-            decided_toast: {
-                APPROUVEE: 'Version approuvée',
-                REFUSEE: 'Version refusée',
-            },
-            decision_toast: {
-                APPROUVEE: '{{login}} a approuvé une version',
-                REFUSEE: '{{login}} a refusé une version',
-                description: 'Le détail est dans la liste des versions.',
-            },
-            reviewer_only:
-                'Seul un relecteur du projet peut approuver ou refuser une version.',
-            not_pending: "Cette version n'attend plus de décision.",
-            no_access: "Vous n'avez plus accès à ce projet.",
             codes: {
                 STATUT_INVALIDE:
                     "Le statut de cette version a changé : cette action n'est plus possible.",

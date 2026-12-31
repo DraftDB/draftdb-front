@@ -15,13 +15,13 @@ import { useVersionHistory } from '@/hooks/use-version-history';
 import { useVersionText } from '@/hooks/use-version-text';
 import { formatVersionDate } from '@/lib/domain/version-label';
 
-/** Versions en attente d'une décision, pour les relecteurs (CU 3.4 et 3.5). */
+/** Versions en attente d'une décision, pour les relecteurs (CU 3.4). */
 export const PendingVersions: React.FC = () => {
     const { t, i18n } = useTranslation();
     const { compte } = useAuth();
     const { diagramId } = useChartDB();
     const { personnes, revisionVersions } = useTempsReel();
-    const { openDecideVersionDialog } = useDialog();
+    const { openConsultVersionDialog } = useDialog();
     const versionText = useVersionText();
     const [open, setOpen] = useState(false);
     const isReviewer = personnes.some(
@@ -92,9 +92,7 @@ export const PendingVersions: React.FC = () => {
                                 })}
                                 onClick={() => {
                                     setOpen(false);
-                                    openDecideVersionDialog({
-                                        versionId: version.id,
-                                    });
+                                    openConsultVersionDialog();
                                 }}
                             >
                                 {t('version_workflow.review')}

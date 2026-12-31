@@ -354,7 +354,7 @@ export interface VersionRequest {
      */
     route?: 'versions' | 'project' | 'scripts/creation';
     /** Sous-route d'une version (POST, avec `versionId`). */
-    action?: 'soumission' | 'decision';
+    action?: 'soumission';
     /** Corps JSON déjà sérialisé (POST seulement). */
     body?: string;
     /** 201 pour une création, 200 pour une lecture. */

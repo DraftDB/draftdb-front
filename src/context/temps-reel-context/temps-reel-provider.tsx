@@ -241,20 +241,6 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 description: `« ${versionText(version)} ». ${t('version_workflow.request_toast.description')}`,
             });
         }
-        const { decision } = version;
-        if (
-            decision &&
-            (moi.estConcepteur || moi.estResponsable) &&
-            decision.idRelecteur !== idCompte
-        ) {
-            toast({
-                title: t(
-                    `version_workflow.decision_toast.${decision.verdict}`,
-                    { login: decision.relecteur ?? '?' }
-                ),
-                description: `« ${versionText(version)} ». ${t('version_workflow.decision_toast.description')}`,
-            });
-        }
     };
     const surFinRef = useRef<(motif: MotifFin) => void>(() => {});
     surFinRef.current = (accesPerdu) => {

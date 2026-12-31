@@ -63,7 +63,6 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Consulter une version antérieure** (CU 3.2) | Menu Actions → « Consulter une version antérieure… » | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}` |
 | **Comparer deux versions** (CU 3.3) | Menu Actions → « Comparer deux versions… » | Les deux lectures du CU 3.2 (et `GET /api/projets/{id}` pour l'état actuel) ; la comparaison est calculée dans le navigateur |
 | **Soumettre une version à approbation** (CU 3.4) | Liste des versions (« Consulter une version antérieure… »), bouton « Soumettre à approbation » | `POST /api/projets/{id}/versions/{id_version}/soumission` (concepteurs seulement) |
-| **Approuver ou refuser une version** (CU 3.5) | Bouton « Versions à relire » en haut de l'éditeur, ou « Décider » dans la liste des versions | `POST /api/projets/{id}/versions/{id_version}/decision` (relecteurs seulement) |
 | **Exporter le schéma en SQL** (CU 3.7) | Menu Actions → « Exporter SQL… » | `POST /api/projets/{id}/scripts/creation` (responsable du projet seulement) |
 
 Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mode-api-draftdb).
@@ -230,7 +229,7 @@ Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur 
 
 - La barre du haut montre les **personnes en ligne** (une pastille par personne, même avec plusieurs onglets) et l'état : « En direct » ou « Reconnexion… ». Un clic donne les noms et les rôles.
 - Une boîte Participants ouverte est relue à chaque invitation, changement de rôle, transmission ou retrait.
-- Quand une version est soumise (message `version`), les relecteurs connectés reçoivent une notification ; quand elle est décidée, ce sont les concepteurs et le responsable. Dans les deux cas, les listes de versions affichées sont relues (voir [CU 3.4](#soumettre-une-version-à-approbation-cu-34) et [CU 3.5](#approuver-ou-refuser-une-version-cu-35)).
+- Quand une version est soumise (message `version`), les relecteurs connectés reçoivent une notification, et les listes de versions affichées sont relues (voir [CU 3.4](#soumettre-une-version-à-approbation-cu-34)).
 - Une personne dont les rôles changent, ou qui devient responsable, reçoit une notification. Une personne retirée revient à « Mes projets », avec l'explication.
 - Le jeton d'accès part dans le premier message, jamais dans l'URL.
 - Après une coupure, la reconnexion est automatique : après 1 s, 2 s, 4 s… 30 s au plus, avec une part aléatoire pour que tous les navigateurs ne reviennent pas ensemble.
@@ -371,16 +370,6 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 - Le message temps réel `version` ne sert qu'à prévenir et à relire : la liste affichée vient toujours de `GET /api/projets/{id}/versions`.
 
 Le code est dans `src/lib/api/version-workflow.ts`, `src/dialogs/consult-version-dialog/` et `src/pages/editor-page/top-navbar/pending-versions.tsx`.
-
-### Approuver ou refuser une version (CU 3.5)
-
-- Un **relecteur** ouvre la demande depuis « Versions à relire » (en haut de l'éditeur) ou avec « Décider » dans la liste des versions.
-- **Comparer avec la précédente version approuvée** se fait en un clic : la boîte du CU 3.3 s'ouvre par-dessus, comparaison déjà lancée, et le motif saisi est gardé. La précédente est la version approuvée dont le numéro est le plus proche avant celui de la version à relire. S'il n'y en a pas, la boîte le dit et propose de consulter les versions.
-- Le **motif** (1000 caractères max) est obligatoire pour refuser, facultatif pour approuver. Une décision ne se modifie pas (RG-20).
-- La décision, son auteur, sa date et son motif s'affichent dans la liste des versions, pour tous les participants.
-- Si un autre relecteur a décidé avant (409 `STATUT_INVALIDE`), la boîte le dit et montre sa décision.
-
-Le code est dans `src/dialogs/decide-version-dialog/` et `src/lib/api/version-workflow.ts`.
 
 ### Exporter le schéma en SQL (CU 3.7)
 

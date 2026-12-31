@@ -27,17 +27,6 @@ const MAX_LIST_BYTES = 1024 * 1024;
 const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024;
 const MAX_VERSIONS = 5000;
 
-export type VersionVerdict = 'APPROUVEE' | 'REFUSEE';
-
-/** Décision d'un relecteur (CU 3.5). Elle ne change plus (RG-20). */
-export interface VersionDecision {
-    verdict: VersionVerdict;
-    motif: string | null;
-    date: string | null;
-    idRelecteur: string | null;
-    relecteur: string | null;
-}
-
 export interface VersionSummary {
     id: string;
     nature: VersionNature;
@@ -51,7 +40,6 @@ export interface VersionSummary {
     dateSoumission: string | null;
     idSoumetteur: string | null;
     soumetteur: string | null;
-    decision: VersionDecision | null;
 }
 
 export interface ConsultedVersion {
@@ -97,23 +85,6 @@ function readDate(value: unknown): string | null {
         : null;
 }
 
-function readDecision(value: unknown): VersionDecision | null {
-    if (!isRecord(value)) {
-        return null;
-    }
-    const verdict = value['verdict'];
-    if (verdict !== 'APPROUVEE' && verdict !== 'REFUSEE') {
-        return null;
-    }
-    return {
-        verdict,
-        motif: readOptionalText(value['motif'], 1000),
-        date: readDate(value['date_decision']),
-        idRelecteur: readOptionalText(value['id_relecteur'], 64),
-        relecteur: readOptionalText(value['relecteur'], 200),
-    };
-}
-
 /** Valide une version de la liste. Renvoie `null` si elle n'est pas conforme. */
 export function parseVersionSummary(value: unknown): VersionSummary | null {
     if (!isRecord(value)) {
@@ -153,7 +124,6 @@ export function parseVersionSummary(value: unknown): VersionSummary | null {
         dateSoumission: readDate(value['date_soumission']),
         idSoumetteur: readOptionalText(value['id_soumetteur'], 64),
         soumetteur: readOptionalText(value['soumetteur'], 200),
-        decision: readDecision(value['decision']),
     };
 }
 
