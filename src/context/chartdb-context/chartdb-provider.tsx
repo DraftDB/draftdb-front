@@ -263,8 +263,7 @@ export const ChartDBProvider: React.FC<
         ]
     );
 
-    /** Affiche ce diagramme, sans toucher à l'historique d'annulation. */
-    const afficherDiagramme: ChartDBContext['loadDiagramFromData'] =
+    const loadDiagramFromData: ChartDBContext['loadDiagramFromData'] =
         useCallback(
             (diagram) => {
                 setDiagramId(diagram.id);
@@ -282,6 +281,9 @@ export const ChartDBProvider: React.FC<
                 setNotes(diagram.notes ?? []);
 
                 events.emit({ action: 'load_diagram', data: { diagram } });
+
+                resetRedoStack();
+                resetUndoStack();
             },
             [
                 setDiagramId,
@@ -298,17 +300,9 @@ export const ChartDBProvider: React.FC<
                 setHighlightedCustomTypeId,
                 events,
                 setNotes,
+                resetRedoStack,
+                resetUndoStack,
             ]
-        );
-
-    const loadDiagramFromData: ChartDBContext['loadDiagramFromData'] =
-        useCallback(
-            (diagram) => {
-                afficherDiagramme(diagram);
-                resetRedoStack();
-                resetUndoStack();
-            },
-            [afficherDiagramme, resetRedoStack, resetUndoStack]
         );
 
     const viderHistorique = useCallback(
@@ -337,7 +331,6 @@ export const ChartDBProvider: React.FC<
         setRelationships,
         setDependencies,
         remplacer: loadDiagramFromData,
-        afficherDiagramme,
         viderHistorique,
         events,
     });

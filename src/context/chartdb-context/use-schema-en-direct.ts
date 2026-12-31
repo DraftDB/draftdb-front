@@ -40,8 +40,6 @@ interface Options {
     setRelationships: Dispatch<SetStateAction<DBRelationship[]>>;
     setDependencies: Dispatch<SetStateAction<DBDependency[]>>;
     remplacer: (diagramme: Diagram) => void;
-    /** Comme `remplacer`, mais garde l'historique d'annulation. */
-    afficherDiagramme: (diagramme: Diagram) => void;
     viderHistorique: () => void;
     events: ChartDBContext['events'];
 }
@@ -328,17 +326,10 @@ export const useSchemaEnDirect = (options: Options): SchemaEnDirect => {
                         dispositions.initialiser(serveur.tables ?? [], numero);
                         dispositions.liberer(numero);
                         afficher((aCopier) => {
-                            const {
-                                diagramme,
-                                afficherDiagramme,
-                                viderHistorique,
-                            } = optionsRef.current;
+                            const { diagramme, remplacer } = optionsRef.current;
                             const connues = idsAffiches(diagramme);
                             const fusion = fusionnerProjet(diagramme, serveur);
-                            // Comme pour une opération reçue : les déplacements
-                            // restent annulables.
-                            viderHistorique();
-                            afficherDiagramme({
+                            remplacer({
                                 ...fusion,
                                 tables: superposerTout(
                                     dispositions,
