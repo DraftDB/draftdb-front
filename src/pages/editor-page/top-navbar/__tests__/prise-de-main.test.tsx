@@ -63,6 +63,7 @@ const rendre = (
                 etat,
                 personnes: [{ ...ALICE, ...roles }],
                 versionParticipants: 0,
+                revisionVersions: 0,
                 main,
             }}
         >

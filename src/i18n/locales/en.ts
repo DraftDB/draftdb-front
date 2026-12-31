@@ -1036,6 +1036,42 @@ export const en = {
             },
         },
 
+        version_workflow: {
+            statuses: {
+                BROUILLON: 'Draft',
+                EN_ATTENTE: 'Pending',
+                APPROUVEE: 'Approved',
+                REFUSEE: 'Rejected',
+            },
+            submit: 'Submit for approval',
+            submit_named: 'Submit "{{name}}" for approval',
+            submitted_by: 'Submitted by {{login}} on {{date}}',
+            submitted_toast: {
+                title: 'Version submitted',
+                description: 'The reviewers of the project can now decide.',
+            },
+            submit_forbidden:
+                'Only a designer of the project can submit a version.',
+            uncertain:
+                'The outcome is uncertain: check the status of the version before trying again.',
+            pending_count_one: '{{count}} version to review',
+            pending_count_other: '{{count}} versions to review',
+            pending_title: 'Versions to review',
+            review: 'Review',
+            review_named: 'Review "{{name}}"',
+            request_toast: {
+                title: '{{login}} requests an approval',
+                description:
+                    'Open the versions to review at the top of the editor.',
+            },
+            codes: {
+                STATUT_INVALIDE:
+                    'The status of this version has changed: this action is no longer possible.',
+                AUCUN_RELECTEUR:
+                    'The project has no reviewer. Ask the manager to give this role to a participant.',
+            },
+        },
+
         compare_versions_dialog: {
             title: 'Compare two versions',
             description:

@@ -39,6 +39,7 @@ export const appliquerMessage = (
         case 'main_modifiee':
         case 'main_liberee':
         case 'main_refusee':
+        case 'version':
         case 'deplacement':
         case 'curseur':
         case 'presence':
