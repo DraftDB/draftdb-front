@@ -285,6 +285,7 @@ describe('parseVersionSummary', () => {
         expect(Object.keys(version ?? {}).sort()).toEqual([
             'dateCreation',
             'dateSoumission',
+            'decision',
             'description',
             'id',
             'idSoumetteur',

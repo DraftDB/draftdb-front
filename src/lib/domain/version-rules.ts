@@ -161,3 +161,13 @@ export function validateVersionForm(
         value: { nom: name.value, description: description.value },
     };
 }
+
+/** Motif d'une décision (CU 3.5) : obligatoire pour un refus (RG-20). */
+export const DECISION_REASON_MAX_LENGTH = 1000;
+
+export function validateDecisionReason(
+    reason: string,
+    { required }: { required: boolean }
+): { value: string; error?: VersionFieldError } {
+    return checkField(reason, DECISION_REASON_MAX_LENGTH, true, required);
+}
