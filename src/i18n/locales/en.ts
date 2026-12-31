@@ -985,6 +985,22 @@ export const en = {
             thread: 'Discussion messages',
             settled_reply:
                 'This discussion is settled: it can no longer be replied to.',
+            filter: 'Discussion status',
+            filter_all: 'All ({{n}})',
+            filter_open: 'Open ({{n}})',
+            filter_settled: 'Settled ({{n}})',
+            empty_filter: 'No discussions with this status.',
+            empty_version:
+                'The project had no discussions at the date of this version.',
+            version_hint:
+                'As they were at the date of this version, read-only.',
+            see_settled_on:
+                'See the discussions about {{element}} ({{n}} settled)',
+            settle: 'Mark as settled',
+            settled_by: '{{login}} settled the discussion',
+            decision: 'Decision:',
+            already_settled:
+                'Someone else just settled this discussion. Your text was not sent.',
             form: {
                 new_label: 'First message',
                 new_placeholder: 'Question, remark or suggestion…',
@@ -992,6 +1008,9 @@ export const en = {
                 reply_label: 'Your reply',
                 reply_placeholder: 'Reply in this thread…',
                 reply_submit: 'Reply',
+                decision_label: 'Decision made (optional, but recommended)',
+                decision_placeholder: 'What was decided, and why…',
+                decision_submit: 'Mark as settled',
                 cancel: 'Cancel',
                 sending: 'Sending…',
                 hint: 'Ctrl or ⌘ + Enter to send',

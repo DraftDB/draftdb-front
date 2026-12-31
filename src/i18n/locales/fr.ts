@@ -1007,6 +1007,22 @@ export const fr: LanguageTranslation = {
             thread: 'Messages de la discussion',
             settled_reply:
                 'Cette discussion est réglée : on ne peut plus y répondre.',
+            filter: 'Statut des discussions',
+            filter_all: 'Toutes ({{n}})',
+            filter_open: 'En cours ({{n}})',
+            filter_settled: 'Réglées ({{n}})',
+            empty_filter: 'Aucune discussion avec ce statut.',
+            empty_version:
+                "Le projet n'avait pas de discussion à la date de cette version.",
+            version_hint:
+                "Telles qu'elles étaient à la date de cette version, en lecture seule.",
+            see_settled_on:
+                'Voir les discussions sur {{element}} ({{n}} réglées)',
+            settle: 'Marquer comme réglée',
+            settled_by: '{{login}} a réglé la discussion',
+            decision: 'Décision :',
+            already_settled:
+                "Quelqu'un d'autre vient de régler cette discussion. Votre texte n'a pas été envoyé.",
             form: {
                 new_label: 'Premier message',
                 new_placeholder: 'Question, remarque ou proposition…',
@@ -1014,6 +1030,10 @@ export const fr: LanguageTranslation = {
                 reply_label: 'Votre réponse',
                 reply_placeholder: 'Répondre dans ce fil…',
                 reply_submit: 'Répondre',
+                decision_label:
+                    'Décision prise (facultative, mais recommandée)',
+                decision_placeholder: 'Ce qui a été décidé, et pourquoi…',
+                decision_submit: 'Marquer comme réglée',
                 cancel: 'Annuler',
                 sending: 'Envoi…',
                 hint: 'Ctrl ou ⌘ + Entrée pour envoyer',

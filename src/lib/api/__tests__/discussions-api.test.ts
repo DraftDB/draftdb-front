@@ -11,6 +11,7 @@ import { fr } from '@/i18n/locales/fr';
 import { ApiError } from '../http-client';
 import {
     cleErreurDiscussion,
+    cloturerDiscussion,
     listerDiscussions,
     ouvrirDiscussion,
     repondreDiscussion,
@@ -73,6 +74,12 @@ describe('listerDiscussions', () => {
         ]);
     });
 
+    it('telles qu’elles étaient à la date d’une version', async () => {
+        repondre([]);
+        await listerDiscussions('p', { idVersion: 'v' });
+        expect(requete()[1]).toBe('/api/projets/p/discussions?id_version=v');
+    });
+
     it('une discussion illisible est écartée, pas les autres', async () => {
         repondre([
             { id_discussion: 'x' },
@@ -117,6 +124,20 @@ describe('repondreDiscussion', () => {
             'POST',
             '/api/projets/p/discussions/d%2F1/messages',
             { contenu: 'Oui' },
+        ]);
+    });
+});
+
+describe('cloturerDiscussion', () => {
+    it.each(['On garde', null])('décision : %s', async (decision) => {
+        repondre(discussionServeur('d1', { statut: 'REGLEE' }));
+        expect((await cloturerDiscussion('p', 'd1', decision))?.statut).toBe(
+            'REGLEE'
+        );
+        expect(requete()).toEqual([
+            'POST',
+            '/api/projets/p/discussions/d1/cloture',
+            { decision },
         ]);
     });
 });

@@ -85,7 +85,7 @@ export const TableNodeContextMenu: React.FC<
             [startFloatingEdgeCreation, table.id]
         );
 
-    const { actif: discussionsActives, montrer } = useDiscussions();
+    const { peutEcrire: peutDiscuter, montrer } = useDiscussions();
     const discuterRef = useRef(false);
     const openDiscussionHandler: React.MouseEventHandler<HTMLDivElement> =
         useCallback((e) => {
@@ -94,7 +94,7 @@ export const TableNodeContextMenu: React.FC<
         }, []);
 
     // Discuter reste possible en lecture seule : relecteur, main à un autre.
-    if (!isDesktop || (readonly && !discussionsActives)) {
+    if (!isDesktop || (readonly && !peutDiscuter)) {
         return <>{children}</>;
     }
     return (
@@ -111,7 +111,7 @@ export const TableNodeContextMenu: React.FC<
                     }
                 }}
             >
-                {discussionsActives ? (
+                {peutDiscuter ? (
                     <ContextMenuItem
                         onClick={openDiscussionHandler}
                         className="flex justify-between gap-3"

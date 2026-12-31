@@ -1,26 +1,29 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ReactFlowProvider } from '@xyflow/react';
-import { X } from 'lucide-react';
+import { MessagesSquare, X } from 'lucide-react';
 import { Button } from '@/components/button/button';
 import { CanvasProvider } from '@/context/canvas-context/canvas-provider';
 import { HorsCollaboration } from '@/context/collaboration-context/hors-collaboration';
 import { ChartDBProvider } from '@/context/chartdb-context/chartdb-provider';
+import { DiscussionsVersionProvider } from '@/context/discussions-context/discussions-version-provider';
 import { HistoryProvider } from '@/context/history-context/history-provider';
 import {
     storageContext,
     storageInitialValue,
 } from '@/context/storage-context/storage-context';
 import { Canvas } from '@/pages/editor-page/canvas/canvas';
+import { DiscussionsSection } from '@/pages/editor-page/side-panel/discussions-section/discussions-section';
 import type { ConsultedVersion } from '@/lib/api/version-history';
 import type { Diagram } from '@/lib/domain/diagram';
-import { diagramFromJSONInput } from '@/lib/export-import-utils';
+import { diagramWithIdsMapFromJSONInput } from '@/lib/export-import-utils';
 import { describeVersion, formatVersionDate } from '@/lib/domain/version-label';
 
 export interface VersionViewerProps {
     consulted: ConsultedVersion;
     onClose: () => void;
+    idProjet: string;
 }
 
 /**
@@ -42,18 +45,31 @@ export interface VersionViewerProps {
 export const VersionViewer: React.FC<VersionViewerProps> = ({
     consulted,
     onClose,
+    idProjet,
 }) => {
     const { t, i18n } = useTranslation();
 
     // L'instantané vient du serveur : il est validé par l'import JSON de
     // ChartDB (le même que « Importer .json ») avant d'être affiché.
-    const diagram = useMemo<Diagram | null>(() => {
+    const { diagram, idsMap } = useMemo<{
+        diagram: Diagram | null;
+        idsMap: ReadonlyMap<string, string>;
+    }>(() => {
         try {
-            return diagramFromJSONInput(JSON.stringify(consulted.diagramme));
+            return diagramWithIdsMapFromJSONInput(
+                JSON.stringify(consulted.diagramme)
+            );
         } catch {
-            return null;
+            return { diagram: null, idsMap: new Map() };
         }
     }, [consulted.diagramme]);
+
+    // Discussions de l'époque (EX-13), en lecture seule elles aussi.
+    const [discussionsOuvertes, setDiscussionsOuvertes] = useState(false);
+    const montrerDiscussions = useCallback(
+        () => setDiscussionsOuvertes(true),
+        []
+    );
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
@@ -96,6 +112,21 @@ export const VersionViewer: React.FC<VersionViewerProps> = ({
                     {t('consult_version_dialog.read_only')}
                 </span>
             </div>
+            {diagram ? (
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="absolute left-3 top-3 z-10 h-9 gap-1 px-3 text-xs"
+                    aria-expanded={discussionsOuvertes}
+                    data-testid="version-discussions-toggle"
+                    onClick={() =>
+                        setDiscussionsOuvertes((ouvertes) => !ouvertes)
+                    }
+                >
+                    <MessagesSquare className="size-4" />
+                    {t('discussions_panel.title')}
+                </Button>
+            ) : null}
             <Button
                 type="button"
                 variant="outline"
@@ -112,33 +143,52 @@ export const VersionViewer: React.FC<VersionViewerProps> = ({
                     <ChartDBProvider diagram={diagram} readonly>
                         <HistoryProvider>
                             <HorsCollaboration>
-                                <ReactFlowProvider>
-                                    <CanvasProvider>
-                                        {/* React Flow exige un parent à taille définie :
+                                <DiscussionsVersionProvider
+                                    idProjet={idProjet}
+                                    idVersion={consulted.version.id}
+                                    idsAffiches={idsMap}
+                                    reveler={montrerDiscussions}
+                                >
+                                    <ReactFlowProvider>
+                                        <CanvasProvider>
+                                            <div className="flex min-h-0 w-full flex-1">
+                                                {discussionsOuvertes ? (
+                                                    <aside
+                                                        aria-label={t(
+                                                            'discussions_panel.title'
+                                                        )}
+                                                        className="flex w-[350px] max-w-full shrink-0 flex-col border-r bg-card pt-14"
+                                                        data-testid="version-discussions"
+                                                    >
+                                                        <DiscussionsSection />
+                                                    </aside>
+                                                ) : null}
+                                                {/* React Flow exige un parent à taille définie :
                                         la zone absolue remplit tout l'écran. */}
-                                        <div
-                                            className="relative min-h-0 w-full flex-1"
-                                            style={{ width: '100vw' }}
-                                        >
-                                            <div
-                                                className="absolute inset-0"
-                                                style={{
-                                                    position: 'absolute',
-                                                    top: 0,
-                                                    right: 0,
-                                                    bottom: 0,
-                                                    left: 0,
-                                                }}
-                                            >
-                                                <Canvas
-                                                    initialTables={
-                                                        diagram.tables ?? []
-                                                    }
-                                                />
+                                                <div className="relative min-h-0 min-w-0 flex-1">
+                                                    <div
+                                                        className="absolute inset-0"
+                                                        style={{
+                                                            position:
+                                                                'absolute',
+                                                            top: 0,
+                                                            right: 0,
+                                                            bottom: 0,
+                                                            left: 0,
+                                                        }}
+                                                    >
+                                                        <Canvas
+                                                            initialTables={
+                                                                diagram.tables ??
+                                                                []
+                                                            }
+                                                        />
+                                                    </div>
+                                                </div>
                                             </div>
-                                        </div>
-                                    </CanvasProvider>
-                                </ReactFlowProvider>
+                                        </CanvasProvider>
+                                    </ReactFlowProvider>
+                                </DiscussionsVersionProvider>
                             </HorsCollaboration>
                         </HistoryProvider>
                     </ChartDBProvider>

@@ -4,6 +4,7 @@ const api = vi.hoisted(() => ({
     listerDiscussions: vi.fn(),
     ouvrirDiscussion: vi.fn(),
     repondreDiscussion: vi.fn(),
+    cloturerDiscussion: vi.fn(),
 }));
 vi.mock('@/lib/api/discussions-api', () => ({
     ...api,
@@ -262,5 +263,59 @@ describe('réponse', () => {
             erreur: 'erreur',
         });
         expect(api.listerDiscussions).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('clôture', () => {
+    const reglee = (nombre: number) => ({
+        ...avecMessages('d1', nombre),
+        statut: 'REGLEE' as const,
+    });
+
+    it.each([
+        [' On garde ', 'On garde'],
+        ['', null],
+        ['  ', null],
+    ])('décision « %s » : envoyée %s', async (texte, decision) => {
+        const seance = creer();
+        seance.recevoir(avecMessages('d1', 1));
+        seance.ecrire('cloture:d1', texte);
+        api.cloturerDiscussion.mockResolvedValue(reglee(2));
+        await seance.cloturer('d1');
+        expect(api.cloturerDiscussion.mock.calls).toEqual([
+            ['p', 'd1', decision],
+        ]);
+        expect(seance.compter('t', 'REGLEE')).toBe(1);
+        expect(seance.compter('t', 'OUVERTE')).toBe(0);
+        expect(seance.brouillon('cloture:d1')).toBeUndefined();
+        expect(seance.vue.lire().aFocaliser).toBe('d1');
+    });
+
+    it('échec : la décision reste', async () => {
+        const seance = creer();
+        seance.ecrire('cloture:d1', 'On garde');
+        api.cloturerDiscussion.mockRejectedValue(new Error('x'));
+        await seance.cloturer('d1');
+        expect(seance.brouillon('cloture:d1')).toEqual({
+            texte: 'On garde',
+            envoi: false,
+            erreur: 'erreur',
+        });
+    });
+
+    it('abandonner efface la saisie, sauf pendant l’envoi', async () => {
+        const seance = creer();
+        seance.ecrire('cloture:d1', 'a');
+        seance.abandonner('cloture:d1');
+        expect(seance.brouillon('cloture:d1')).toBeUndefined();
+
+        seance.ecrire('cloture:d1', 'a');
+        const reponse = differe<unknown>();
+        api.cloturerDiscussion.mockReturnValue(reponse.promesse);
+        const fin = seance.cloturer('d1');
+        seance.abandonner('cloture:d1');
+        expect(seance.brouillon('cloture:d1')?.envoi).toBe(true);
+        reponse.resoudre(reglee(2));
+        await fin;
     });
 });

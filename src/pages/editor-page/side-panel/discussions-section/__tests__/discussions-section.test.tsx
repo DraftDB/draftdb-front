@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     listerDiscussions: vi.fn(),
     ouvrirDiscussion: vi.fn(),
     repondreDiscussion: vi.fn(),
+    cloturerDiscussion: vi.fn(),
     focusOnTable: vi.fn(),
     chartdb: {} as Record<string, unknown>,
 }));
@@ -14,6 +15,7 @@ vi.mock('@/lib/api/discussions-api', () => ({
     listerDiscussions: mocks.listerDiscussions,
     ouvrirDiscussion: mocks.ouvrirDiscussion,
     repondreDiscussion: mocks.repondreDiscussion,
+    cloturerDiscussion: mocks.cloturerDiscussion,
     cleErreurDiscussion: () => 'erreur',
 }));
 vi.mock('@/hooks/use-chartdb', () => ({ useChartDB: () => mocks.chartdb }));
@@ -58,7 +60,9 @@ const rendre = async (
     }
     seance = creerSeanceDiscussions({ idProjet: 'p', reveler: () => {} });
     const rendu = render(
-        <discussionsContext.Provider value={{ ...seance, actif: true }}>
+        <discussionsContext.Provider
+            value={{ ...seance, actif: true, peutEcrire: true }}
+        >
             <DiscussionsSection />
         </discussionsContext.Provider>
     );
@@ -78,7 +82,9 @@ describe('DiscussionsSection : liste', () => {
         mocks.listerDiscussions.mockReturnValue(new Promise(() => {}));
         seance = creerSeanceDiscussions({ idProjet: 'p', reveler: () => {} });
         render(
-            <discussionsContext.Provider value={{ ...seance, actif: true }}>
+            <discussionsContext.Provider
+                value={{ ...seance, actif: true, peutEcrire: true }}
+            >
                 <DiscussionsSection />
             </discussionsContext.Provider>
         );
@@ -224,7 +230,9 @@ describe('DiscussionsSection : ouvrir une discussion', () => {
         expect(zone()).toHaveFocus();
         unmount();
         render(
-            <discussionsContext.Provider value={{ ...seance, actif: true }}>
+            <discussionsContext.Provider
+                value={{ ...seance, actif: true, peutEcrire: true }}
+            >
                 <DiscussionsSection />
             </discussionsContext.Provider>
         );
@@ -236,7 +244,9 @@ describe('DiscussionsSection : ouvrir une discussion', () => {
         await userEvent.type(zone(), 'en cours');
         mocks.chartdb = { tables: [], schemaEnPause: false };
         rerender(
-            <discussionsContext.Provider value={{ ...seance, actif: true }}>
+            <discussionsContext.Provider
+                value={{ ...seance, actif: true, peutEcrire: true }}
+            >
                 <DiscussionsSection />
             </discussionsContext.Provider>
         );
@@ -331,5 +341,113 @@ describe('DiscussionsSection : répondre', () => {
         expect(
             screen.getByRole('button', { name: 'form.reply_submit' })
         ).toBeEnabled();
+    });
+});
+
+describe('DiscussionsSection : clôturer', () => {
+    const cloture = (contenu: string | null) => ({
+        statut: 'REGLEE',
+        messages: [
+            messageServeur('m1', 'Unique ?'),
+            messageServeur('m2', contenu, { nature: 'CLOTURE', auteur: 'bob' }),
+        ],
+    });
+    const demander = async () => {
+        await rendre([discussion('d1')]);
+        await userEvent.click(screen.getByTestId('discussion-toggle'));
+        await userEvent.click(screen.getByTestId('discussion-settle'));
+        return screen.getByLabelText('form.decision_label');
+    };
+    const confirmer = () =>
+        userEvent.click(
+            screen.getByRole('button', { name: 'form.decision_submit' })
+        );
+
+    it('la décision est facultative', async () => {
+        expect(await demander()).toHaveFocus();
+        mocks.cloturerDiscussion.mockResolvedValue(
+            discussion('d1', cloture(null))
+        );
+        await confirmer();
+        expect(mocks.cloturerDiscussion.mock.calls).toEqual([
+            ['p', 'd1', null],
+        ]);
+        expect(screen.getByTestId('discussion-status')).toHaveTextContent(
+            'status_settled'
+        );
+        expect(screen.getByRole('log')).toHaveTextContent('settled_by bob');
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        expect(screen.getByTestId('discussion-toggle')).toHaveFocus();
+    });
+
+    it('la décision est mise en avant, fil replié compris', async () => {
+        await rendre([discussion('d1', cloture('Oui, unique'))]);
+        const carte = cartes()[0];
+        expect(carte).toHaveTextContent('Unique ?');
+        expect(
+            within(carte).getByTestId('discussion-decision').textContent
+        ).toBe('decision Oui, unique');
+        await userEvent.click(screen.getByTestId('discussion-toggle'));
+        expect(screen.getByRole('log')).toHaveTextContent('Oui, unique');
+    });
+
+    it('« Annuler » referme sans rien envoyer', async () => {
+        await userEvent.type(await demander(), 'a');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'form.cancel' })
+        );
+        expect(screen.queryByLabelText('form.decision_label')).toBeNull();
+        expect(mocks.cloturerDiscussion).not.toHaveBeenCalled();
+    });
+
+    it('réglée par un autre pendant la saisie : la décision écrite reste', async () => {
+        const champ = await demander();
+        await userEvent.type(champ, 'Ma décision');
+        act(() => seance.recevoir(discussion('d1', cloture('La sienne'))));
+        expect(champ).toHaveValue('Ma décision');
+        expect(champ).toHaveFocus();
+        expect(
+            screen.getByRole('button', { name: 'form.decision_submit' })
+        ).toBeDisabled();
+    });
+
+    it('filtre par statut ; un fil déplié ne disparaît pas sous les yeux', async () => {
+        await rendre([
+            discussion('d1', cloture(null)),
+            discussion('d2'),
+            discussion('d3'),
+        ]);
+        expect(cartes()).toHaveLength(3);
+        await userEvent.click(
+            screen.getByRole('button', { name: 'filter_settled 1' })
+        );
+        expect(cartes()).toHaveLength(1);
+        const enCours = screen.getByRole('button', { name: 'filter_open 2' });
+        await userEvent.click(enCours);
+        expect(enCours).toHaveAttribute('aria-pressed', 'true');
+        expect(cartes()).toHaveLength(2);
+        await userEvent.click(screen.getAllByTestId('discussion-toggle')[0]);
+        act(() => seance.recevoir(discussion('d2', cloture(null))));
+        expect(cartes()).toHaveLength(2);
+    });
+
+    it('consultation d’une version : lecture seule', async () => {
+        mocks.listerDiscussions.mockResolvedValue([discussion('d1')]);
+        seance = creerSeanceDiscussions({ idProjet: 'p', reveler: () => {} });
+        render(
+            <discussionsContext.Provider
+                value={{ ...seance, actif: true, peutEcrire: false }}
+            >
+                <DiscussionsSection />
+            </discussionsContext.Provider>
+        );
+        await act(() => seance.charger());
+        act(() => seance.montrer('t', 'client'));
+        await userEvent.click(screen.getByTestId('discussion-toggle'));
+        expect(screen.getByText('version_hint')).toBeInTheDocument();
+        expect(screen.getByRole('log')).toBeInTheDocument();
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(screen.queryByTestId('discussion-settle')).toBeNull();
+        expect(screen.queryByTestId('discussion-new')).toBeNull();
     });
 });

@@ -13,9 +13,15 @@ import { useDiscussions } from '@/hooks/use-discussions';
 import { useFocusOn } from '@/hooks/use-focus-on';
 import { locateElement } from '@/lib/coherence/locate-element';
 import { cleNouvelle } from '@/lib/discussions/seance-discussions';
-import type { Discussion } from '@/lib/domain/discussion';
+import type { Discussion, StatutDiscussion } from '@/lib/domain/discussion';
 import { CarteDiscussion } from './carte-discussion';
 import { FormulaireMessage } from './formulaire-message';
+
+const FILTRES = [
+    [null, 'discussions_panel.filter_all'],
+    ['OUVERTE', 'discussions_panel.filter_open'],
+    ['REGLEE', 'discussions_panel.filter_settled'],
+] as const;
 
 /** Discussions du projet, ou d'un seul élément (CU 2.8 à 2.11). */
 export const DiscussionsSection: React.FC = () => {
@@ -23,12 +29,12 @@ export const DiscussionsSection: React.FC = () => {
     const { tables, schemaEnPause } = useChartDB();
     const { focusOnTable } = useFocusOn();
     const seance = useDiscussions();
-    const { charger, changerVue, ecrire, ouvrir } = seance;
+    const { peutEcrire, charger, changerVue, abandonner, ouvrir } = seance;
     const { discussions, chargement, charge, erreur } = useSyncExternalStore(
         seance.etat.abonner,
         seance.etat.lire
     );
-    const { element, rediger, depliees, aFocaliser, demande } =
+    const { element, rediger, filtre, depliees, aFocaliser, demande } =
         useSyncExternalStore(seance.vue.abonner, seance.vue.lire);
 
     // Venu d'une icône du schéma : le focus suit jusqu'au panneau.
@@ -57,10 +63,17 @@ export const DiscussionsSection: React.FC = () => {
         };
     };
 
-    const affichees = element
+    const concernees = element
         ? discussions.filter(({ idElement }) => idElement === element.id)
         : discussions;
-    const cible = element && situer(element.id, affichees.at(0)?.element);
+    const nombre = (statut: StatutDiscussion) =>
+        concernees.filter((discussion) => discussion.statut === statut).length;
+    const reglees = nombre('REGLEE');
+    // Un fil déplié qui change de statut reste là où on est en train de le lire.
+    const affichees = concernees.filter(
+        ({ id, statut }) => !filtre || statut === filtre || depliees.has(id)
+    );
+    const cible = element && situer(element.id, concernees.at(0)?.element);
 
     const deplier = (id: string, depliee: boolean) => {
         const suivantes = new Set(depliees);
@@ -103,7 +116,7 @@ export const DiscussionsSection: React.FC = () => {
                               })
                             : t('discussions_panel.title')}
                     </h2>
-                    {element && !rediger && !cible?.supprime ? (
+                    {peutEcrire && element && !rediger && !cible?.supprime ? (
                         <Button
                             variant="secondary"
                             className="h-8 shrink-0 gap-1 p-2 text-xs"
@@ -115,6 +128,36 @@ export const DiscussionsSection: React.FC = () => {
                         </Button>
                     ) : null}
                 </div>
+                {peutEcrire ? null : (
+                    <p className="text-xs text-muted-foreground">
+                        {t('discussions_panel.version_hint')}
+                    </p>
+                )}
+                {reglees > 0 || filtre ? (
+                    <div
+                        role="group"
+                        aria-label={t('discussions_panel.filter')}
+                        className="flex flex-wrap gap-1"
+                    >
+                        {FILTRES.map(([statut, cle]) => (
+                            <Button
+                                key={cle}
+                                variant={
+                                    filtre === statut ? 'secondary' : 'ghost'
+                                }
+                                className="h-7 px-2 text-xs"
+                                aria-pressed={filtre === statut}
+                                onClick={() => changerVue({ filtre: statut })}
+                            >
+                                {t(cle, {
+                                    n: statut
+                                        ? nombre(statut)
+                                        : concernees.length,
+                                })}
+                            </Button>
+                        ))}
+                    </div>
+                ) : null}
                 {erreur ? (
                     <div
                         role="alert"
@@ -136,7 +179,7 @@ export const DiscussionsSection: React.FC = () => {
                 ) : null}
             </div>
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1 pb-4">
-                {element && rediger ? (
+                {peutEcrire && element && rediger ? (
                     <div className="rounded-xl border bg-card p-3">
                         <FormulaireMessage
                             // Redemandé depuis le schéma : reprend le focus.
@@ -157,7 +200,7 @@ export const DiscussionsSection: React.FC = () => {
                             }
                             onEnvoyer={() => ouvrir(element.id)}
                             onAnnuler={() => {
-                                ecrire(cleNouvelle(element.id), '');
+                                abandonner(cleNouvelle(element.id));
                                 changerVue({ rediger: false });
                             }}
                         />
@@ -200,7 +243,12 @@ export const DiscussionsSection: React.FC = () => {
                         <Loader2 className="size-4 animate-spin" />
                         {t('discussions_panel.loading')}
                     </p>
-                ) : !charge || rediger ? null : element ? (
+                ) : !charge || rediger ? null : filtre &&
+                  concernees.length > 0 ? (
+                    <p className="px-2 py-4 text-sm text-muted-foreground">
+                        {t('discussions_panel.empty_filter')}
+                    </p>
+                ) : element ? (
                     <p
                         className="px-2 py-4 text-sm text-muted-foreground"
                         data-testid="discussions-empty-element"
@@ -210,7 +258,11 @@ export const DiscussionsSection: React.FC = () => {
                 ) : (
                     <EmptyState
                         title={t('discussions_panel.empty')}
-                        description={t('discussions_panel.empty_description')}
+                        description={t(
+                            peutEcrire
+                                ? 'discussions_panel.empty_description'
+                                : 'discussions_panel.empty_version'
+                        )}
                         className="mt-10"
                     />
                 )}

@@ -15,10 +15,41 @@ import {
 const ID_PROJET = '3f2b8c1e-0000-4000-8000-000000000001';
 const ID_TABLE = '3f2b8c1e-0000-4000-8000-0000000000a1';
 const ID_COLONNE = '3f2b8c1e-0000-4000-8000-0000000000c1';
+const ID_VERSION = '3f2b8c1e-0000-4000-8000-0000000000e1';
 const ALICE = connexionSimulee().utilisateur;
 const ZOE = {
     id_utilisateur: '00000000-0000-4000-8000-00000000000b',
     login: 'zoe',
+};
+
+const diagramme = {
+    id: ID_PROJET,
+    name: 'Boutique',
+    databaseType: 'postgresql',
+    tables: [
+        {
+            id: ID_TABLE,
+            name: 'client',
+            x: 100,
+            y: 100,
+            fields: [
+                {
+                    id: ID_COLONNE,
+                    name: 'email',
+                    type: { id: 'text', name: 'text' },
+                    primaryKey: false,
+                    unique: false,
+                    nullable: true,
+                    createdAt: 1,
+                },
+            ],
+            indexes: [],
+            color: '#8eb7ff',
+            isView: false,
+            createdAt: 1,
+        },
+    ],
+    relationships: [],
 };
 
 interface Message {
@@ -45,6 +76,7 @@ interface Discussion {
  */
 const simulerDiscussions = async (page: Page) => {
     const discussions: Discussion[] = [];
+    let discussionsVersion: Discussion[] = [];
     let canal: WebSocketRoute | undefined;
     let panne = false;
     let numero = 0;
@@ -103,35 +135,7 @@ const simulerDiscussions = async (page: Page) => {
                 description: '',
                 type_base: 'postgresql',
                 numero_sequence: 0,
-                diagramme: {
-                    id: ID_PROJET,
-                    name: 'Boutique',
-                    databaseType: 'postgresql',
-                    tables: [
-                        {
-                            id: ID_TABLE,
-                            name: 'client',
-                            x: 100,
-                            y: 100,
-                            fields: [
-                                {
-                                    id: ID_COLONNE,
-                                    name: 'email',
-                                    type: { id: 'text', name: 'text' },
-                                    primaryKey: false,
-                                    unique: false,
-                                    nullable: true,
-                                    createdAt: 1,
-                                },
-                            ],
-                            indexes: [],
-                            color: '#8eb7ff',
-                            isView: false,
-                            createdAt: 1,
-                        },
-                    ],
-                    relationships: [],
-                },
+                diagramme,
             },
         })
     );
@@ -140,7 +144,12 @@ const simulerDiscussions = async (page: Page) => {
         async (route) => {
             const requete = route.request();
             if (requete.method() === 'GET') {
-                return route.fulfill({ json: discussions });
+                const version = new URL(requete.url()).searchParams.get(
+                    'id_version'
+                );
+                return route.fulfill({
+                    json: version ? discussionsVersion : discussions,
+                });
             }
             if (panne) {
                 return route.fulfill({ status: 503, body: '' });
@@ -153,6 +162,12 @@ const simulerDiscussions = async (page: Page) => {
                 ajouterMessage(visee, ALICE, corps.contenu);
                 diffuser(visee);
                 return route.fulfill({ status: 201, json: visee });
+            }
+            if (visee && action === 'cloture') {
+                visee.statut = 'REGLEE';
+                ajouterMessage(visee, ALICE, corps.decision, 'CLOTURE');
+                diffuser(visee);
+                return route.fulfill({ json: visee });
             }
             const discussion = ouvrir(ALICE, corps.id_element, corps.contenu);
             diffuser(discussion);
@@ -200,6 +215,32 @@ const simulerDiscussions = async (page: Page) => {
         zoeRepond: (contenu: string) => {
             ajouterMessage(discussions[0], ZOE, contenu);
             diffuser(discussions[0]);
+        },
+        zoeRegle: (decision: string | null) => {
+            discussions[0].statut = 'REGLEE';
+            ajouterMessage(discussions[0], ZOE, decision, 'CLOTURE');
+            diffuser(discussions[0]);
+        },
+        /** Fige l'état actuel dans une version nommée. */
+        figer: async () => {
+            discussionsVersion = structuredClone(discussions);
+            const version = {
+                id_version: ID_VERSION,
+                nature: 'NOMMEE',
+                numero: 1,
+                nom: 'Livraison 1',
+                description: '',
+                statut: 'BROUILLON',
+                numero_sequence: 0,
+                date_creation: new Date().toISOString(),
+            };
+            await page.route(`**/api/projets/${ID_PROJET}/versions`, (route) =>
+                route.fulfill({ json: [version] })
+            );
+            await page.route(
+                `**/api/projets/${ID_PROJET}/versions/${ID_VERSION}`,
+                (route) => route.fulfill({ json: { ...version, diagramme } })
+            );
         },
         enPanne: (valeur: boolean) => {
             panne = valeur;
@@ -325,6 +366,80 @@ test.describe('Discussions (API simulée), éditeur en lecture seule', () => {
         await expect(zone).toHaveValue('');
         await expect(zone).toBeFocused();
     });
+
+    test('marquer comme réglée, puis retrouver la discussion d’une version', async ({
+        page,
+    }) => {
+        const back = await simulerDiscussions(page);
+        back.zoeOuvre(ID_COLONNE, 'Obligatoire ?');
+        await back.figer();
+        const icone = noeud(page, 'client').getByTestId('discussion-indicator');
+        await expect(icone).toHaveAttribute('data-status', 'open');
+        await icone.click();
+        await page.getByTestId('discussion-toggle').click();
+        await page
+            .getByRole('button', { name: 'Marquer comme réglée' })
+            .click();
+        const decision = page.getByLabel(/^Décision prise/);
+        await expect(decision).toBeFocused();
+        await decision.fill('Oui, obligatoire.');
+        await page
+            .getByRole('button', { name: 'Marquer comme réglée' })
+            .click();
+        await expect(page.getByTestId('discussion-status')).toHaveText(
+            'Réglée'
+        );
+        await expect(page.getByTestId('discussion-toggle')).toBeFocused();
+        await expect(page.getByLabel('Votre réponse')).toHaveCount(0);
+        await expect(icone).toHaveAttribute('data-status', 'settled');
+
+        // La version date d'avant la clôture.
+        await page.getByRole('menuitem', { name: 'Actions' }).click();
+        await page
+            .getByRole('menuitem', { name: /Consulter une version/ })
+            .click();
+        await page
+            .getByRole('button', { name: 'Consulter', exact: true })
+            .click();
+        const version = page.getByRole('dialog', { name: 'Livraison 1' });
+        const iconeVersion = version.getByTestId('discussion-indicator');
+        await expect(iconeVersion).toHaveAttribute('data-status', 'open');
+        await expect(async () => {
+            await iconeVersion.click({ timeout: 1_000 });
+        }).toPass();
+        const panneau = version.getByTestId('version-discussions');
+        await expect(panneau).toContainText('Obligatoire ?');
+        await expect(panneau.getByTestId('discussion-status')).toHaveText(
+            'En cours'
+        );
+        await panneau.getByTestId('discussion-toggle').click();
+        await expect(panneau.getByRole('textbox')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(version).toHaveCount(0);
+        await expect(page.getByTestId('discussion-status')).toHaveText(
+            'Réglée'
+        );
+    });
+
+    test('réglée par un autre pendant la réponse : le texte reste', async ({
+        page,
+    }) => {
+        const back = await simulerDiscussions(page);
+        back.zoeOuvre(ID_TABLE, 'On la renomme ?');
+        await noeud(page, 'client').getByTestId('discussion-indicator').click();
+        await page.getByTestId('discussion-toggle').click();
+        const zone = page.getByLabel('Votre réponse');
+        await zone.fill('Je pense que');
+        back.zoeRegle('Non.');
+        await expect(page.getByTestId('discussion-decision')).toContainText(
+            'Non.'
+        );
+        await expect(zone).toHaveValue('Je pense que');
+        await expect(zone).toBeFocused();
+        await expect(
+            page.getByRole('button', { name: 'Répondre', exact: true })
+        ).toBeDisabled();
+    });
 });
 
 // Contre le VRAI back. Prérequis et lancement : voir full-stack.spec.ts.
@@ -372,6 +487,19 @@ test.describe('Discussions (vrai back)', () => {
             .getByRole('button', { name: 'Répondre', exact: true })
             .click();
         await expect(remi.getByRole('log')).toContainText('Par convention.');
+        await remi
+            .getByRole('button', { name: 'Marquer comme réglée' })
+            .click();
+        await remi.getByLabel(/^Décision prise/).fill('On garde le s.');
+        await remi
+            .getByRole('button', { name: 'Marquer comme réglée' })
+            .click();
+        await expect(alice.getByTestId('discussion-decision')).toContainText(
+            'On garde le s.'
+        );
+        await expect(
+            noeud(alice, 'clients').getByTestId('discussion-indicator')
+        ).toHaveAttribute('data-status', 'settled');
 
         await contexte.close();
     });

@@ -1,5 +1,6 @@
 import {
     cleErreurDiscussion,
+    cloturerDiscussion,
     listerDiscussions,
     ouvrirDiscussion,
     repondreDiscussion,
@@ -32,6 +33,8 @@ export interface VueDiscussions {
     element: { id: string; libelle: string } | null;
     /** Formulaire de nouvelle discussion affiché. */
     rediger: boolean;
+    /** null : tous les statuts. */
+    filtre: StatutDiscussion | null;
     depliees: ReadonlySet<string>;
     /** Discussion dont l'en-tête doit prendre le focus. */
     aFocaliser: string | null;
@@ -65,14 +68,19 @@ export interface SeanceDiscussions {
     changerVue: (vue: Partial<VueDiscussions>) => void;
     /** Sans effet pendant l'envoi de ce texte. */
     ecrire: (cle: string, texte: string) => void;
+    /** Efface la saisie, sauf pendant son envoi. */
+    abandonner: (cle: string) => void;
     /** Envoie la saisie `nouvelle:<idElement>`. */
     ouvrir: (idElement: string) => Promise<void>;
     /** Envoie la saisie `reponse:<idDiscussion>`. */
     repondre: (idDiscussion: string) => Promise<void>;
+    /** Envoie la saisie `cloture:<idDiscussion>`, qui peut être vide. */
+    cloturer: (idDiscussion: string) => Promise<void>;
 }
 
 export const cleNouvelle = (idElement: string) => `nouvelle:${idElement}`;
 export const cleReponse = (idDiscussion: string) => `reponse:${idDiscussion}`;
+export const cleCloture = (idDiscussion: string) => `cloture:${idDiscussion}`;
 
 const parDateDecroissante = (a: Discussion, b: Discussion) =>
     Date.parse(b.dateOuverture) - Date.parse(a.dateOuverture);
@@ -98,10 +106,12 @@ const fusionner = (
 export const creerSeanceDiscussions = ({
     idProjet,
     reveler,
+    lister = listerDiscussions,
 }: {
     idProjet: string;
     /** Rend le panneau visible. */
     reveler: () => void;
+    lister?: typeof listerDiscussions;
 }): SeanceDiscussions => {
     const etat = creerMagasin<EtatDiscussions>({
         discussions: [],
@@ -112,6 +122,7 @@ export const creerSeanceDiscussions = ({
     const vue = creerMagasin<VueDiscussions>({
         element: null,
         rediger: false,
+        filtre: null,
         depliees: new Set(),
         aFocaliser: null,
         demande: 0,
@@ -146,7 +157,7 @@ export const creerSeanceDiscussions = ({
         requete = courante;
         changerEtat({ chargement: true, erreur: null });
         try {
-            const recues = await listerDiscussions(idProjet, {
+            const recues = await lister(idProjet, {
                 signal: courante.signal,
             });
             if (requete === courante) {
@@ -170,14 +181,20 @@ export const creerSeanceDiscussions = ({
     const envoyer = async (
         cle: string,
         action: (contenu: string) => Promise<Discussion | null>,
-        apres?: (discussion: Discussion) => void
+        {
+            facultatif = false,
+            apres,
+        }: {
+            facultatif?: boolean;
+            apres?: (discussion: Discussion) => void;
+        } = {}
     ) => {
         const saisie = brouillon(cle);
         const texte = saisie?.texte ?? '';
         const longueur = longueurMessage(texte);
         if (
             saisie?.envoi ||
-            longueur === 0 ||
+            (longueur === 0 && !facultatif) ||
             longueur > LONGUEUR_MAX_MESSAGE
         ) {
             return;
@@ -225,6 +242,7 @@ export const creerSeanceDiscussions = ({
         montrer: (id, libelle, { rediger = false } = {}) => {
             changerVue({
                 element: { id, libelle },
+                filtre: null,
                 rediger,
                 aFocaliser: null,
                 demande: vue.lire().demande + 1,
@@ -237,24 +255,42 @@ export const creerSeanceDiscussions = ({
                 poserBrouillon(cle, { texte, envoi: false, erreur: null });
             }
         },
+        abandonner: (cle) => {
+            if (!brouillon(cle)?.envoi) {
+                poserBrouillon(cle, undefined);
+            }
+        },
         ouvrir: (idElement) =>
             envoyer(
                 cleNouvelle(idElement),
                 (contenu) => ouvrirDiscussion(idProjet, idElement, contenu),
-                ({ id }) => {
-                    const { element, depliees } = vue.lire();
-                    if (element?.id === idElement) {
-                        changerVue({
-                            rediger: false,
-                            depliees: new Set([...depliees, id]),
-                            aFocaliser: id,
-                        });
-                    }
+                {
+                    apres: ({ id }) => {
+                        const { element, depliees } = vue.lire();
+                        if (element?.id === idElement) {
+                            changerVue({
+                                rediger: false,
+                                filtre: null,
+                                depliees: new Set([...depliees, id]),
+                                aFocaliser: id,
+                            });
+                        }
+                    },
                 }
             ),
         repondre: (id) =>
             envoyer(cleReponse(id), (contenu) =>
                 repondreDiscussion(idProjet, id, contenu)
+            ),
+        cloturer: (id) =>
+            envoyer(
+                cleCloture(id),
+                (contenu) => cloturerDiscussion(idProjet, id, contenu || null),
+                {
+                    facultatif: true,
+                    // Le formulaire disparaît : le focus va à l'en-tête.
+                    apres: () => changerVue({ aFocaliser: id }),
+                }
             ),
     };
 };

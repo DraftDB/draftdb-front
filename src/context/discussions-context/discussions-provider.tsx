@@ -32,6 +32,7 @@ export const DiscussionsProvider: React.FC<React.PropsWithChildren> = ({
                           reveler: () => revelerRef.current(),
                       }),
                       actif: true,
+                      peutEcrire: true,
                   }
                 : discussionsNeutres,
         [idProjet]
