@@ -52,7 +52,7 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas | `POST /api/projets/{id}/relations` |
 | **Modifier une relation** (suite du CU 2.4) | Onglet Refs : crayon pour le nom, liste « Cardinalité » | `PUT /api/projets/{id}/relations/{id_relation}` |
 | **Supprimer une relation** (suite du CU 2.4) | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné | `DELETE /api/projets/{id}/relations/{id_relation}` |
-| **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule) |
+| **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` |
 | **Lister les participants** (CU 1.2) | Menu Actions → « Participants… » | `GET /api/projets/{id}/participants` |
 | **Inviter un participant** (CU 1.2) | Boîte « Participants », formulaire d'invitation | `POST /api/projets/{id}/participants` (responsable du projet seulement) |
 | **Modifier les rôles d'un participant** (CU 1.3) | Boîte « Participants », cases Concepteur et Relecteur de la personne | `PATCH /api/projets/{id}/participants/{id_utilisateur}` (responsable du projet seulement) |
@@ -313,8 +313,8 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 
 ### Vérifier la cohérence du schéma (CU 2.5)
 
-- Onglet **« Vérifier »** de la barre latérale, bouton **« Vérifier avec le serveur »** : `GET /api/projets/{id}/coherence`. Cette route ne fait que lire ; un relecteur peut aussi la lancer. La vérification n'est jamais lancée en tâche de fond.
-- **Erreurs** (le script SQL échouerait) : `NOM_EN_DOUBLE`, `TYPE_INCOMPATIBLE`, `CIBLE_NON_UNIQUE`. **Avertissements** : `TABLE_SANS_CLE_PRIMAIRE`, `NOM_RESERVE`, `NOM_A_PROTEGER`, `TYPE_DIFFERENT`, `RELATION_EN_DOUBLE`, `COLONNE_ORPHELINE` (une colonne comme `client_id` qu'aucune relation ne relie).
+- Onglet **« Vérifier »** de la barre latérale, bouton **« Vérifier avec le serveur »** : `GET /api/projets/{id}/coherence`. Cette route ne modifie jamais le schéma et inscrit la vérification au journal d'activité ; un relecteur peut aussi la lancer. La vérification n'est jamais lancée en tâche de fond.
+- **Erreurs** (le script SQL échouerait) : `NOM_EN_DOUBLE`, `TYPE_INCOMPATIBLE`, `CIBLE_NON_UNIQUE`. **Avertissements** : `TABLE_SANS_CLE_PRIMAIRE`, `NOM_RESERVE`, `NOM_A_PROTEGER`, `TYPE_DIFFERENT`, `RELATION_EN_DOUBLE`, `TYPE_INCONNU`, `COLONNE_ORPHELINE` (une colonne sans clé, relation ni index).
 - L'éditeur affiche les alertes du serveur telles quelles (code et message), les erreurs avant les avertissements, avec l'état vérifié (`numero_sequence`). Si les deux listes sont vides, il affiche « Aucun problème détecté ». L'éditeur ne contient aucune règle de cohérence.
 - Un clic sur une alerte centre la vue sur l'élément concerné : la table (aussi pour une colonne) ou la relation. Une alerte sur un élément que l'éditeur ne connaît pas n'est pas cliquable.
 - Le résultat reste affiché tant que le projet est ouvert, même après un changement d'onglet. Dès que le schéma change (noms, types, clés, relations), il est marqué **périmé**, sans être effacé, jusqu'à la prochaine vérification. Ouvrir un autre projet l'efface.
