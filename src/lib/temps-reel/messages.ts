@@ -1,7 +1,5 @@
 import { z } from 'zod';
 import type { Participant } from '@/lib/api/participants-api';
-import { parseVersionSummary } from '@/lib/api/version-history';
-import type { VersionSummary } from '@/lib/api/version-history';
 
 /**
  * Messages du canal temps réel (contrat § 3.16), traduits au format du front.
@@ -90,9 +88,7 @@ export type MessageTempsReel =
     /** Fin de la main de `id` ; `main_modifiee` suit. */
     | { type: 'main_liberee'; id: string; motif: string }
     /** La demande de `id` est refusée ; `main_modifiee` suit. */
-    | { type: 'main_refusee'; id: string }
-    /** Version soumise ou décidée. */
-    | { type: 'version'; version: VersionSummary };
+    | { type: 'main_refusee'; id: string };
 
 const champsParticipant = {
     id_utilisateur: z.string(),
@@ -148,15 +144,6 @@ const mainSchema = z
         })
     );
 
-const versionSchema = z.unknown().transform((valeur, ctx): VersionSummary => {
-    const version = parseVersionSummary(valeur);
-    if (version === null) {
-        ctx.addIssue({ code: 'custom', message: 'version illisible' });
-        return z.NEVER;
-    }
-    return version;
-});
-
 const auteur = { id_connexion: z.string(), id_utilisateur: z.string() };
 
 // Les champs inconnus sont ignorés.
@@ -210,7 +197,6 @@ const messageSchema = z
             type: z.literal('main_refusee'),
             id_utilisateur: z.string(),
         }),
-        z.object({ type: z.literal('version'), version: versionSchema }),
         z.object({
             type: z.literal('deplacement'),
             ...auteur,

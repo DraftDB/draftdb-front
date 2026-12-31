@@ -13,8 +13,6 @@ export interface TempsReelContext {
      * liste affichée est alors à relire.
      */
     versionParticipants: number;
-    /** Change quand une version a pu être soumise ou décidée : liste à relire. */
-    revisionVersions: number;
     /** null : pas encore connecté, ou serveur sans prise de main. */
     main: EtatMain | null;
 }
@@ -28,7 +26,6 @@ export const tempsReelInitialValue: TempsReelContext = {
     etat: 'inactif',
     personnes: [],
     versionParticipants: 0,
-    revisionVersions: 0,
     main: null,
 };
 

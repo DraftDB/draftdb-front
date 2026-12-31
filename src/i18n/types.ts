@@ -19,7 +19,6 @@ type OptionalTranslationKeys =
     | 'temps_reel'
     | 'prise_de_main'
     | 'script_sql'
-    | 'version_workflow'
     | 'projet_details'
     | 'inscription_page'
     | 'connexion_page'

@@ -353,8 +353,6 @@ export interface VersionRequest {
      * les routes de versions. `scripts/…` : génération d'un script SQL.
      */
     route?: 'versions' | 'project' | 'scripts/creation';
-    /** Sous-route d'une version (POST, avec `versionId`). */
-    action?: 'soumission';
     /** Corps JSON déjà sérialisé (POST seulement). */
     body?: string;
     /** 201 pour une création, 200 pour une lecture. */
@@ -397,13 +395,6 @@ export async function requestVersionApi(
     ) {
         throw new VersionApiError('config');
     }
-    if (
-        request.action !== undefined &&
-        (request.method !== 'POST' || request.versionId === undefined)
-    ) {
-        throw new VersionApiError('config');
-    }
-    const actionPart = request.action === undefined ? '' : `/${request.action}`;
     const isScript = request.route?.startsWith('scripts/') ?? false;
     if (
         isScript &&
@@ -416,7 +407,7 @@ export async function requestVersionApi(
             ? projectUrl
             : isScript
               ? `${projectUrl}/${request.route}`
-              : `${projectUrl}/versions${versionPart}${actionPart}`;
+              : `${projectUrl}/versions${versionPart}`;
 
     // 2. Envoi au nom du compte connecté, relancé une fois après un 401.
     try {

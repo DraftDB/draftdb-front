@@ -62,7 +62,6 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Créer une version nommée** (CU 3.1) | Menu Actions → « Créer une version nommée… » | `POST /api/projets/{id}/versions` (responsable du projet seulement) |
 | **Consulter une version antérieure** (CU 3.2) | Menu Actions → « Consulter une version antérieure… » | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}` |
 | **Comparer deux versions** (CU 3.3) | Menu Actions → « Comparer deux versions… » | Les deux lectures du CU 3.2 (et `GET /api/projets/{id}` pour l'état actuel) ; la comparaison est calculée dans le navigateur |
-| **Soumettre une version à approbation** (CU 3.4) | Liste des versions (« Consulter une version antérieure… »), bouton « Soumettre à approbation » | `POST /api/projets/{id}/versions/{id_version}/soumission` (concepteurs seulement) |
 | **Exporter le schéma en SQL** (CU 3.7) | Menu Actions → « Exporter SQL… » | `POST /api/projets/{id}/scripts/creation` (responsable du projet seulement) |
 
 Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mode-api-draftdb).
@@ -229,7 +228,6 @@ Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur 
 
 - La barre du haut montre les **personnes en ligne** (une pastille par personne, même avec plusieurs onglets) et l'état : « En direct » ou « Reconnexion… ». Un clic donne les noms et les rôles.
 - Une boîte Participants ouverte est relue à chaque invitation, changement de rôle, transmission ou retrait.
-- Quand une version est soumise (message `version`), les relecteurs connectés reçoivent une notification, et les listes de versions affichées sont relues (voir [CU 3.4](#soumettre-une-version-à-approbation-cu-34)).
 - Une personne dont les rôles changent, ou qui devient responsable, reçoit une notification. Une personne retirée revient à « Mes projets », avec l'explication.
 - Le jeton d'accès part dans le premier message, jamais dans l'URL.
 - Après une coupure, la reconnexion est automatique : après 1 s, 2 s, 4 s… 30 s au plus, avec une part aléatoire pour que tous les navigateurs ne reviennent pas ensemble.
@@ -361,16 +359,6 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 - Le résultat montre les deux schémas côte à côte, en lecture seule, avec les tables en couleur (vert : ajoutée, rouge : supprimée, orange : modifiée). L'onglet **« Différences »** résume les éléments ajoutés, supprimés et modifiés, puis liste chaque changement (attribut, valeur avant → après). L'onglet **« Description »** reprend la date et la description de chaque version.
 - Rien n'est conservé : ni les schémas, ni le résultat ne sont écrits. Un schéma illisible affiche « Ces versions ne peuvent pas être comparées : un des schémas est illisible. ».
 
-### Soumettre une version à approbation (CU 3.4)
-
-- La liste des versions (menu **Actions → « Consulter une version antérieure… »**) affiche le statut de chaque version nommée : brouillon, en attente, approuvée ou refusée (RG-19). Pour une version soumise, elle dit par qui et quand.
-- Un **concepteur** voit « Soumettre à approbation » sur chaque version nommée au brouillon. La version passe « En attente ». Une version automatique ne se soumet pas.
-- Refus du serveur (409), expliqués dans la boîte : le projet n'a aucun relecteur (`AUCUN_RELECTEUR`), ou le statut vient de changer (`STATUT_INVALIDE`) ; la liste est alors relue.
-- **Les relecteurs** voient en haut de l'éditeur un bouton avec le nombre de versions à relire ; un clic en donne la liste. Il n'apparaît que s'il y en a. S'ils sont connectés au moment de la demande, une notification les prévient aussi.
-- Le message temps réel `version` ne sert qu'à prévenir et à relire : la liste affichée vient toujours de `GET /api/projets/{id}/versions`.
-
-Le code est dans `src/lib/api/version-workflow.ts`, `src/dialogs/consult-version-dialog/` et `src/pages/editor-page/top-navbar/pending-versions.tsx`.
-
 ### Exporter le schéma en SQL (CU 3.7)
 
 - Pour un projet du serveur, menu **Actions → « Exporter SQL… »**. Le responsable choisit une version ou **« État actuel »**, puis **MySQL** ou **PostgreSQL** (le SGBD du projet est proposé d'office s'il en fait partie).
@@ -410,7 +398,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` contient les deux sortes de tests. `export-sql.spec.ts` et `approbation-version.spec.ts` simulent l'API et le temps réel. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. `export-sql.spec.ts` simule l'API et le temps réel. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -456,7 +444,7 @@ Le job `e2e` joint au run le rapport Playwright et le journal du back (artefact 
 ```
 src/
 ├── lib/auth/         # Session en mémoire, connexion, rafraîchissement, onglets, copies locales, page de retour
-├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts, version-workflow.ts), scripts SQL (scripts.ts)
+├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts), scripts SQL (scripts.ts)
 ├── lib/coherence/    # Repérage des éléments signalés par la vérification de cohérence
 ├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage, règles des versions, différences entre deux schémas)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)

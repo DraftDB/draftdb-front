@@ -43,18 +43,8 @@ export const connexionSimulee = (
     jeton_acces_expire_le: new Date(Date.now() + 5 * 60_000).toISOString(),
 });
 
-/**
- * Listes que l'éditeur demande de lui-même. Sans elles, ces requêtes atteindraient le vrai back
- * quand il tourne, et leur 401 fermerait la session simulée. À appeler avant les autres routes.
- */
-export const simulerListesVides = (page: Page) =>
-    page.route(/\/api\/projets\/[^/]+\/versions$/, (route) =>
-        route.fulfill({ json: [] })
-    );
-
 /** API simulée : compte déjà connecté, sans aucun projet. */
 export const simulerConnexion = async (page: Page) => {
-    await simulerListesVides(page);
     await page.route('**/api/auth/rafraichir', (route) =>
         route.fulfill({ json: connexionSimulee() })
     );

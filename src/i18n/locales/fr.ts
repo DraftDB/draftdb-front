@@ -1057,43 +1057,6 @@ export const fr: LanguageTranslation = {
             },
         },
 
-        version_workflow: {
-            statuses: {
-                BROUILLON: 'Brouillon',
-                EN_ATTENTE: 'En attente',
-                APPROUVEE: 'Approuvée',
-                REFUSEE: 'Refusée',
-            },
-            submit: 'Soumettre à approbation',
-            submit_named: 'Soumettre « {{name}} » à approbation',
-            submitted_by: 'Soumise par {{login}} le {{date}}',
-            submitted_toast: {
-                title: 'Version soumise',
-                description:
-                    'Les relecteurs du projet peuvent maintenant décider.',
-            },
-            submit_forbidden:
-                'Seul un concepteur du projet peut soumettre une version.',
-            uncertain:
-                'Le résultat est incertain : vérifiez le statut de la version avant de réessayer.',
-            pending_count_one: '{{count}} version à relire',
-            pending_count_other: '{{count}} versions à relire',
-            pending_title: 'Versions à relire',
-            review: 'Examiner',
-            review_named: 'Examiner « {{name}} »',
-            request_toast: {
-                title: '{{login}} demande une approbation',
-                description:
-                    "Ouvrez les versions à relire, en haut de l'éditeur.",
-            },
-            codes: {
-                STATUT_INVALIDE:
-                    "Le statut de cette version a changé : cette action n'est plus possible.",
-                AUCUN_RELECTEUR:
-                    "Le projet n'a aucun relecteur. Demandez au responsable de donner ce rôle à un participant.",
-            },
-        },
-
         compare_versions_dialog: {
             title: 'Comparer deux versions',
             description:
