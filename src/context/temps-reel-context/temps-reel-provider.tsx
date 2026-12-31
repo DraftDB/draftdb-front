@@ -4,8 +4,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from '@/components/toast/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { useChartDB } from '@/hooks/use-chartdb';
-import { useDiscussions } from '@/hooks/use-discussions';
-import { useVersionText } from '@/hooks/use-version-text';
 import { isApiConfigured, isUuid } from '@/lib/api/http-core';
 import { ouvrirCanal } from '@/lib/temps-reel/canal';
 import type { EtatCanal, MotifFin } from '@/lib/temps-reel/canal';
@@ -33,7 +31,6 @@ interface Seance {
     etat: EtatCanal;
     connexions: Connecte[];
     versionParticipants: number;
-    revisionVersions: number;
     main: EtatMain | null;
 }
 
@@ -41,7 +38,6 @@ const DEBUT: Seance = {
     etat: 'connexion',
     connexions: [],
     versionParticipants: 0,
-    revisionVersions: 0,
     main: null,
 };
 
@@ -58,8 +54,6 @@ const changeLesParticipants = ({ type }: MessageTempsReel): boolean =>
     type !== 'main_modifiee' &&
     type !== 'main_liberee' &&
     type !== 'main_refusee' &&
-    type !== 'version' &&
-    type !== 'discussion' &&
     !estEphemere(type);
 
 /**
@@ -221,55 +215,6 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 : t(`temps_reel.${cas}.description_anonyme`),
         });
     };
-    const versionText = useVersionText();
-    const surVersionRef = useRef<
-        (message: MessageTempsReel, connexions: Connecte[]) => void
-    >(() => {});
-    surVersionRef.current = (message, connexions) => {
-        const moi = connexions.find(({ id }) => id === idCompte);
-        if (message.type !== 'version' || !moi) {
-            return;
-        }
-        const { version } = message;
-        if (
-            version.statut === 'EN_ATTENTE' &&
-            moi.estRelecteur &&
-            version.idSoumetteur !== idCompte
-        ) {
-            toast({
-                title: t('version_workflow.request_toast.title', {
-                    login: version.soumetteur ?? '?',
-                }),
-                description: `« ${versionText(version)} ». ${t('version_workflow.request_toast.description')}`,
-            });
-        }
-        const { decision } = version;
-        if (
-            decision &&
-            (moi.estConcepteur || moi.estResponsable) &&
-            decision.idRelecteur !== idCompte
-        ) {
-            toast({
-                title: t(
-                    `version_workflow.decision_toast.${decision.verdict}`,
-                    { login: decision.relecteur ?? '?' }
-                ),
-                description: `« ${versionText(version)} ». ${t('version_workflow.decision_toast.description')}`,
-            });
-        }
-    };
-    const { charger, recevoir } = useDiscussions();
-    const surDiscussionsRef = useRef<(message: MessageTempsReel) => void>(
-        () => {}
-    );
-    surDiscussionsRef.current = (message) => {
-        if (message.type === 'auth_ok') {
-            // Les messages d'une coupure sont perdus : tout est relu.
-            void charger();
-        } else if (message.type === 'discussion') {
-            recevoir(message.discussion);
-        }
-    };
     const surFinRef = useRef<(motif: MotifFin) => void>(() => {});
     surFinRef.current = (accesPerdu) => {
         const state: AccesPerduState = { accesPerdu };
@@ -340,18 +285,10 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                     versionParticipants:
                         seance.versionParticipants +
                         (changeLesParticipants(message) ? 1 : 0),
-                    revisionVersions:
-                        seance.revisionVersions +
-                        (message.type === 'auth_ok' ||
-                        message.type === 'version'
-                            ? 1
-                            : 0),
                 }));
                 surConnexionsRef.current(avant, apres);
                 surMainRef.current(message, mainAvant, apres);
                 surSchemaRef.current(message, apres);
-                surVersionRef.current(message, apres);
-                surDiscussionsRef.current(message);
             },
             surFin: (motif) => surFinRef.current(motif),
         });
@@ -382,7 +319,6 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                           idCompte
                       ),
                       versionParticipants: seance.versionParticipants,
-                      revisionVersions: seance.revisionVersions,
                       main: seance.main,
                   }
                 : tempsReelInitialValue,

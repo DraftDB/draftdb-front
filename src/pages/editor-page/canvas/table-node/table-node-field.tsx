@@ -36,7 +36,6 @@ import {
 } from './table-node-dependency-indicator';
 import { useCanvas } from '@/hooks/use-canvas';
 import { useLayout } from '@/hooks/use-layout';
-import { DiscussionButton } from '@/pages/editor-page/discussion-button/discussion-button';
 
 export const LEFT_HANDLE_ID_PREFIX = 'left_rel_';
 export const RIGHT_HANDLE_ID_PREFIX = 'right_rel_';
@@ -44,7 +43,6 @@ export const TARGET_ID_PREFIX = 'target_rel_';
 
 export interface TableNodeFieldProps {
     tableNodeId: string;
-    tableName: string;
     field: DBField;
     focused: boolean;
     highlighted: boolean;
@@ -77,7 +75,6 @@ const arePropsEqual = (
         prevProps.visible === nextProps.visible &&
         prevProps.isConnectable === nextProps.isConnectable &&
         prevProps.tableNodeId === nextProps.tableNodeId &&
-        prevProps.tableName === nextProps.tableName &&
         prevProps.targetEdgeCount === nextProps.targetEdgeCount
     );
 };
@@ -87,7 +84,6 @@ export const TableNodeField: React.FC<TableNodeFieldProps> = React.memo(
         field,
         focused,
         tableNodeId,
-        tableName,
         highlighted,
         visible,
         isConnectable,
@@ -466,12 +462,6 @@ export const TableNodeField: React.FC<TableNodeFieldProps> = React.memo(
                             </TooltipContent>
                         </Tooltip>
                     ) : null}
-                    <DiscussionButton
-                        idElement={field.id}
-                        libelle={`${tableName}.${field.name}`}
-                        className="hover:bg-card"
-                        emptyClassName="hidden group-hover:flex"
-                    />
                 </div>
 
                 <div

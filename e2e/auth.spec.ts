@@ -1,11 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { BrowserContext, Page } from '@playwright/test';
-import {
-    connexionSimulee,
-    creerProjet,
-    simulerConnexion,
-    simulerListesVides,
-} from './helpers';
+import { connexionSimulee, creerProjet, simulerConnexion } from './helpers';
 
 const MOT_DE_PASSE = 'motdepasse-e2e-1';
 
@@ -369,7 +364,6 @@ const ID_PROJET = '3f2b8c1e-0000-4000-8000-000000000001';
 
 /** Création et ouverture d'un projet qui contient une table. */
 const simulerProjet = async (page: Page) => {
-    await simulerListesVides(page);
     const projet = {
         id_projet: ID_PROJET,
         nom: 'Boutique',

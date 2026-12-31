@@ -6,7 +6,7 @@ import { isForbiddenCodePoint } from '@/lib/domain/version-rules';
 
 /**
  * Transport commun des routes `/api/projets/{id_projet}/versions` (CU 3.1 :
- * création, CU 3.2 : liste et consultation) et `…/scripts` (CU 3.6 et 3.7).
+ * création, CU 3.2 : liste et consultation).
  *
  * Mesures de sécurité (voir aussi les tests) :
  * - l'identifiant de projet (et de version) doit être un UUID, puis il est
@@ -26,7 +26,6 @@ const UUID_PATTERN =
 const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_ERROR_BYTES = 8 * 1024;
 const MAX_MESSAGE_LENGTH = 200;
-const MAX_ALERT_LENGTH = 1000;
 
 export type VersionApiErrorKind =
     | 'config'
@@ -40,19 +39,9 @@ export type VersionApiErrorKind =
     | 'aborted'
     | 'bad_response';
 
-/** Perte, avertissement ou erreur du schéma. Codes : liste ouverte. */
-export interface ServerAlert {
-    code: string;
-    /** Déjà nettoyé. À afficher comme du texte seulement. */
-    message: string;
-    elementId: string | null;
-}
-
 interface VersionApiErrorOptions {
     status?: number;
     detail?: string;
-    code?: string;
-    alerts?: ServerAlert[];
     /** Vrai quand une création est partie : la version a peut-être été créée. */
     outcomeUncertain?: boolean;
 }
@@ -62,10 +51,6 @@ export class VersionApiError extends Error {
     readonly status: number | null;
     /** Message du serveur, déjà nettoyé. À afficher comme du texte seulement. */
     readonly detail: string | null;
-    /** Code métier du serveur (`detail.code`). */
-    readonly code: string | null;
-    /** `pertes` ou `erreurs` jointes au refus. */
-    readonly alerts: ServerAlert[];
     readonly outcomeUncertain: boolean;
 
     constructor(
@@ -78,8 +63,6 @@ export class VersionApiError extends Error {
         this.kind = kind;
         this.status = options.status ?? null;
         this.detail = options.detail ?? null;
-        this.code = options.code ?? null;
-        this.alerts = options.alerts ?? [];
         this.outcomeUncertain = options.outcomeUncertain ?? false;
     }
 }
@@ -244,71 +227,24 @@ async function readBodyCapped(
     return text;
 }
 
-/** Valide une liste d'alertes. Renvoie `null` si l'une d'elles est illisible. */
-export function parseAlerts(value: unknown): ServerAlert[] | null {
-    if (!Array.isArray(value)) {
-        return null;
-    }
-    const alerts: ServerAlert[] = [];
-    for (const item of value) {
-        const message = isRecord(item)
-            ? sanitizeServerMessage(item['message'], MAX_ALERT_LENGTH)
-            : null;
-        if (
-            !isRecord(item) ||
-            message === null ||
-            typeof item['code'] !== 'string'
-        ) {
-            return null;
-        }
-        const elementId = item['id_element'];
-        alerts.push({
-            code: item['code'],
-            message,
-            elementId: typeof elementId === 'string' ? elementId : null,
-        });
-    }
-    return alerts;
-}
-
-type ErrorBody = Pick<VersionApiErrorOptions, 'detail' | 'code' | 'alerts'>;
-
-function parseErrorBody(text: string): ErrorBody {
+function extractErrorDetail(text: string): string | null {
     let data: unknown;
     try {
         data = JSON.parse(text);
     } catch {
-        return {};
+        return null;
     }
     if (!isRecord(data)) {
-        return {};
+        return null;
     }
     const detail = data['detail'];
     if (typeof detail === 'string') {
-        return { detail: sanitizeServerMessage(detail) ?? undefined };
+        return sanitizeServerMessage(detail);
     }
     if (Array.isArray(detail) && isRecord(detail[0])) {
-        return { detail: sanitizeServerMessage(detail[0]['msg']) ?? undefined };
+        return sanitizeServerMessage(detail[0]['msg']);
     }
-    if (isRecord(detail)) {
-        const code = detail['code'];
-        const rawAlerts = detail['pertes'] ?? detail['erreurs'];
-        const alerts =
-            rawAlerts === undefined ? undefined : parseAlerts(rawAlerts);
-        if (alerts === null) {
-            // Une perte illisible ne doit jamais être passée sous silence.
-            throw new VersionApiError('bad_response');
-        }
-        return {
-            detail: sanitizeServerMessage(detail['message']) ?? undefined,
-            code:
-                typeof code === 'string' && /^[A-Z_]{1,50}$/.test(code)
-                    ? code
-                    : undefined,
-            alerts,
-        };
-    }
-    return {};
+    return null;
 }
 
 function isJson(response: Response): boolean {
@@ -350,18 +286,14 @@ export interface VersionRequest {
     /**
      * `project` : lecture de l'état actuel (`GET /api/projets/{id}`, CU 1.6),
      * pour comparer une version avec l'état courant (CU 3.3). Par défaut,
-     * les routes de versions. `scripts/…` : génération d'un script SQL.
+     * les routes de versions.
      */
-    route?: 'versions' | 'project' | 'scripts/creation' | 'scripts/migration';
-    /** Sous-route d'une version (POST, avec `versionId`). */
-    action?: 'soumission' | 'decision';
+    route?: 'versions' | 'project';
     /** Corps JSON déjà sérialisé (POST seulement). */
     body?: string;
     /** 201 pour une création, 200 pour une lecture. */
     expectedStatus: 200 | 201;
     maxSuccessBytes: number;
-    /** Taille maximale d'un refus : 8 ko, plus s'il porte une liste. */
-    maxErrorBytes?: number;
 }
 
 /**
@@ -397,26 +329,10 @@ export async function requestVersionApi(
     ) {
         throw new VersionApiError('config');
     }
-    if (
-        request.action !== undefined &&
-        (request.method !== 'POST' || request.versionId === undefined)
-    ) {
-        throw new VersionApiError('config');
-    }
-    const actionPart = request.action === undefined ? '' : `/${request.action}`;
-    const isScript = request.route?.startsWith('scripts/') ?? false;
-    if (
-        isScript &&
-        (request.method !== 'POST' || request.versionId !== undefined)
-    ) {
-        throw new VersionApiError('config');
-    }
     const url =
         request.route === 'project'
             ? projectUrl
-            : isScript
-              ? `${projectUrl}/${request.route}`
-              : `${projectUrl}/versions${versionPart}${actionPart}`;
+            : `${projectUrl}/versions${versionPart}`;
 
     // 2. Envoi au nom du compte connecté, relancé une fois après un 401.
     try {
@@ -500,23 +416,22 @@ async function sendOnce(
             throw new VersionApiError('unavailable', { status });
         }
         if (status >= 400 && status < 500) {
-            let body: ErrorBody = {};
+            let detail: string | null = null;
             if (isJson(response)) {
-                let text = '';
                 try {
-                    text = await readBodyCapped(
-                        response,
-                        request.maxErrorBytes ?? MAX_ERROR_BYTES,
-                        false
+                    detail = extractErrorDetail(
+                        await readBodyCapped(response, MAX_ERROR_BYTES, false)
                     );
                 } catch {
-                    // Refus illisible : seul le code HTTP est connu.
+                    detail = null;
                 }
-                body = parseErrorBody(text);
             } else {
                 await response.body?.cancel().catch(() => undefined);
             }
-            throw new VersionApiError('invalid', { status, ...body });
+            throw new VersionApiError('invalid', {
+                status,
+                detail: detail ?? undefined,
+            });
         }
         await response.body?.cancel().catch(() => undefined);
         if (status >= 500) {

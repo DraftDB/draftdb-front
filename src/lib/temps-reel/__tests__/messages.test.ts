@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { authOk, connecteServeur } from '@/test/faux-websocket';
-import { VERSION_1, versionServeur } from '@/test/version-fixtures';
 import { lireMessage } from '../messages';
 
 const lire = (message: unknown) => lireMessage(JSON.stringify(message));
@@ -131,19 +130,6 @@ describe('lireMessage', () => {
                 apres: null,
             },
         });
-    });
-
-    it('version soumise ou décidée', () => {
-        expect(
-            lire({
-                type: 'version',
-                version: versionServeur({ statut: 'EN_ATTENTE' }),
-            })
-        ).toMatchObject({
-            type: 'version',
-            version: { id: VERSION_1, statut: 'EN_ATTENTE' },
-        });
-        expect(lire({ type: 'version', version: { nom: 'x' } })).toBeNull();
     });
 
     it.each([

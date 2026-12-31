@@ -4,7 +4,6 @@ import React from 'react';
 import { DiagramName } from './diagram-name';
 import { LanguageNav } from './language-nav/language-nav';
 import { Menu } from './menu/menu';
-import { PendingVersions } from './pending-versions';
 import { PersonnesEnLigne } from './personnes-en-ligne';
 import { CompteMenu } from '@/components/compte-menu/compte-menu';
 import { Button } from '@/components/button/button';
@@ -32,7 +31,6 @@ export const TopNavbarMobile: React.FC<TopNavbarMobileProps> = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <PendingVersions />
                         <PersonnesEnLigne />
                         <LienGithub />
                         <LanguageNav />

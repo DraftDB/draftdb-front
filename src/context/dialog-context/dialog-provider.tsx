@@ -8,13 +8,9 @@ import { OpenDiagramDialog } from '@/dialogs/open-diagram-dialog/open-diagram-di
 import { CreateVersionDialog } from '@/dialogs/create-version-dialog/create-version-dialog';
 import { ConsultVersionDialog } from '@/dialogs/consult-version-dialog/consult-version-dialog';
 import { CompareVersionsDialog } from '@/dialogs/compare-versions-dialog/compare-versions-dialog';
-import type { CompareVersionsDialogProps } from '@/dialogs/compare-versions-dialog/compare-versions-dialog';
-import { DecideVersionDialog } from '@/dialogs/decide-version-dialog/decide-version-dialog';
 import { ParticipantsDialog } from '@/dialogs/participants-dialog/participants-dialog';
 import type { ExportSQLDialogProps } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportSQLDialog } from '@/dialogs/export-sql-dialog/export-sql-dialog';
-import { ExportScriptDialog } from '@/dialogs/export-script-dialog/export-script-dialog';
-import { MigrationScriptDialog } from '@/dialogs/migration-script-dialog/migration-script-dialog';
 import { DatabaseType } from '@/lib/domain/database-type';
 import type { CreateRelationshipDialogProps } from '@/dialogs/create-relationship-dialog/create-relationship-dialog';
 import { CreateRelationshipDialog } from '@/dialogs/create-relationship-dialog/create-relationship-dialog';
@@ -71,24 +67,6 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
     const [openCompareVersionsDialog, setOpenCompareVersionsDialog] =
         useState(false);
 
-    const [compareVersionsDialogParams, setCompareVersionsDialogParams] =
-        useState<Omit<CompareVersionsDialogProps, 'dialog'>>();
-    const openCompareVersionsDialogHandler: DialogContext['openCompareVersionsDialog'] =
-        useCallback((params) => {
-            setCompareVersionsDialogParams(params);
-            setOpenCompareVersionsDialog(true);
-        }, []);
-
-    // Decide version dialog (API mode)
-    const [openDecideVersionDialog, setOpenDecideVersionDialog] =
-        useState(false);
-    const [decideVersionId, setDecideVersionId] = useState('');
-    const openDecideVersionDialogHandler: DialogContext['openDecideVersionDialog'] =
-        useCallback(({ versionId }) => {
-            setDecideVersionId(versionId);
-            setOpenDecideVersionDialog(true);
-        }, []);
-
     const [openParticipantsDialog, setOpenParticipantsDialog] = useState(false);
 
     const [openCreateRelationshipDialog, setOpenCreateRelationshipDialog] =
@@ -133,13 +111,6 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             },
             [setOpenExportSQLDialog]
         );
-
-    // Export script dialog (API mode)
-    const [openExportScriptDialog, setOpenExportScriptDialog] = useState(false);
-
-    // Migration script dialog (API mode)
-    const [openMigrationScriptDialog, setOpenMigrationScriptDialog] =
-        useState(false);
 
     // Import database dialog
     const [openImportDatabaseDialog, setOpenImportDatabaseDialog] =
@@ -234,22 +205,14 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                     setOpenConsultVersionDialog(true),
                 closeConsultVersionDialog: () =>
                     setOpenConsultVersionDialog(false),
-                openCompareVersionsDialog: openCompareVersionsDialogHandler,
+                openCompareVersionsDialog: () =>
+                    setOpenCompareVersionsDialog(true),
                 closeCompareVersionsDialog: () =>
                     setOpenCompareVersionsDialog(false),
-                openDecideVersionDialog: openDecideVersionDialogHandler,
-                closeDecideVersionDialog: () =>
-                    setOpenDecideVersionDialog(false),
                 openParticipantsDialog: () => setOpenParticipantsDialog(true),
                 closeParticipantsDialog: () => setOpenParticipantsDialog(false),
                 openExportSQLDialog: openExportSQLDialogHandler,
                 closeExportSQLDialog: () => setOpenExportSQLDialog(false),
-                openExportScriptDialog: () => setOpenExportScriptDialog(true),
-                closeExportScriptDialog: () => setOpenExportScriptDialog(false),
-                openMigrationScriptDialog: () =>
-                    setOpenMigrationScriptDialog(true),
-                closeMigrationScriptDialog: () =>
-                    setOpenMigrationScriptDialog(false),
                 openCreateRelationshipDialog:
                     openCreateRelationshipDialogHandler,
                 closeCreateRelationshipDialog: () =>
@@ -290,22 +253,13 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             />
             <CreateVersionDialog dialog={{ open: openCreateVersionDialog }} />
             <ConsultVersionDialog dialog={{ open: openConsultVersionDialog }} />
-            <DecideVersionDialog
-                dialog={{ open: openDecideVersionDialog }}
-                versionId={decideVersionId}
-            />
             <CompareVersionsDialog
                 dialog={{ open: openCompareVersionsDialog }}
-                {...compareVersionsDialogParams}
             />
             <ParticipantsDialog dialog={{ open: openParticipantsDialog }} />
             <ExportSQLDialog
                 dialog={{ open: openExportSQLDialog }}
                 {...exportSQLDialogParams}
-            />
-            <ExportScriptDialog dialog={{ open: openExportScriptDialog }} />
-            <MigrationScriptDialog
-                dialog={{ open: openMigrationScriptDialog }}
             />
             <CreateRelationshipDialog
                 dialog={{ open: openCreateRelationshipDialog }}

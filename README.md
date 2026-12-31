@@ -52,11 +52,7 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Relier deux tables par une clé étrangère** (CU 2.4) | Bouton « Ajouter une Relation » de l'onglet Refs, lien tracé entre deux colonnes sur le canevas | `POST /api/projets/{id}/relations` |
 | **Modifier une relation** (suite du CU 2.4) | Onglet Refs : crayon pour le nom, liste « Cardinalité » | `PUT /api/projets/{id}/relations/{id_relation}` |
 | **Supprimer une relation** (suite du CU 2.4) | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné | `DELETE /api/projets/{id}/relations/{id_relation}` |
-| **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` |
-| **Ouvrir une discussion sur une table ou une colonne** (CU 2.8) | Clic droit sur une table du canevas, icône de discussion d'une table ou d'une colonne (canevas et liste latérale), onglet « Discussions » | `GET` et `POST /api/projets/{id}/discussions` |
-| **Répondre dans une discussion** (CU 2.9) | Onglet « Discussions », discussion dépliée | `POST /api/projets/{id}/discussions/{id_discussion}/messages` |
-| **Clôturer une discussion** (CU 2.10) | « Marquer comme réglée » sous le fil | `POST /api/projets/{id}/discussions/{id_discussion}/cloture` |
-| **Rouvrir une discussion** (CU 2.11) | « Rouvrir la discussion » sous un fil réglé | `POST /api/projets/{id}/discussions/{id_discussion}/reouverture` |
+| **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` (lecture seule) |
 | **Lister les participants** (CU 1.2) | Menu Actions → « Participants… » | `GET /api/projets/{id}/participants` |
 | **Inviter un participant** (CU 1.2) | Boîte « Participants », formulaire d'invitation | `POST /api/projets/{id}/participants` (responsable du projet seulement) |
 | **Modifier les rôles d'un participant** (CU 1.3) | Boîte « Participants », cases Concepteur et Relecteur de la personne | `PATCH /api/projets/{id}/participants/{id_utilisateur}` (responsable du projet seulement) |
@@ -66,10 +62,6 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Créer une version nommée** (CU 3.1) | Menu Actions → « Créer une version nommée… » | `POST /api/projets/{id}/versions` (responsable du projet seulement) |
 | **Consulter une version antérieure** (CU 3.2) | Menu Actions → « Consulter une version antérieure… » | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}` |
 | **Comparer deux versions** (CU 3.3) | Menu Actions → « Comparer deux versions… » | Les deux lectures du CU 3.2 (et `GET /api/projets/{id}` pour l'état actuel) ; la comparaison est calculée dans le navigateur |
-| **Soumettre une version à approbation** (CU 3.4) | Liste des versions (« Consulter une version antérieure… »), bouton « Soumettre à approbation » | `POST /api/projets/{id}/versions/{id_version}/soumission` (concepteurs seulement) |
-| **Approuver ou refuser une version** (CU 3.5) | Bouton « Versions à relire » en haut de l'éditeur, ou « Décider » dans la liste des versions | `POST /api/projets/{id}/versions/{id_version}/decision` (relecteurs seulement) |
-| **Exporter le schéma en SQL** (CU 3.7) | Menu Actions → « Exporter SQL… » | `POST /api/projets/{id}/scripts/creation` (responsable du projet seulement) |
-| **Générer un script de migration** (CU 3.6) | Menu Actions → « Script de migration… » | `POST /api/projets/{id}/scripts/migration` (responsable du projet seulement) |
 
 Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mode-api-draftdb).
 
@@ -235,7 +227,6 @@ Quand un projet du serveur est ouvert, l'éditeur garde un WebSocket ouvert sur 
 
 - La barre du haut montre les **personnes en ligne** (une pastille par personne, même avec plusieurs onglets) et l'état : « En direct » ou « Reconnexion… ». Un clic donne les noms et les rôles.
 - Une boîte Participants ouverte est relue à chaque invitation, changement de rôle, transmission ou retrait.
-- Quand une version est soumise (message `version`), les relecteurs connectés reçoivent une notification ; quand elle est décidée, ce sont les concepteurs et le responsable. Dans les deux cas, les listes de versions affichées sont relues (voir [CU 3.4](#soumettre-une-version-à-approbation-cu-34) et [CU 3.5](#approuver-ou-refuser-une-version-cu-35)).
 - Une personne dont les rôles changent, ou qui devient responsable, reçoit une notification. Une personne retirée revient à « Mes projets », avec l'explication.
 - Le jeton d'accès part dans le premier message, jamais dans l'URL.
 - Après une coupure, la reconnexion est automatique : après 1 s, 2 s, 4 s… 30 s au plus, avec une part aléatoire pour que tous les navigateurs ne reviennent pas ensemble.
@@ -322,29 +313,12 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 
 ### Vérifier la cohérence du schéma (CU 2.5)
 
-- Onglet **« Vérifier »** de la barre latérale, bouton **« Vérifier avec le serveur »** : `GET /api/projets/{id}/coherence`. Cette route ne modifie jamais le schéma et inscrit la vérification au journal d'activité ; un relecteur peut aussi la lancer. La vérification n'est jamais lancée en tâche de fond.
-- **Erreurs** (le script SQL échouerait) : `NOM_EN_DOUBLE`, `TYPE_INCOMPATIBLE`, `CIBLE_NON_UNIQUE`. **Avertissements** : `TABLE_SANS_CLE_PRIMAIRE`, `NOM_RESERVE`, `NOM_A_PROTEGER`, `TYPE_DIFFERENT`, `RELATION_EN_DOUBLE`, `TYPE_INCONNU`, `COLONNE_ORPHELINE` (une colonne sans clé, relation ni index).
+- Onglet **« Vérifier »** de la barre latérale, bouton **« Vérifier avec le serveur »** : `GET /api/projets/{id}/coherence`. Cette route ne fait que lire ; un relecteur peut aussi la lancer. La vérification n'est jamais lancée en tâche de fond.
+- **Erreurs** (le script SQL échouerait) : `NOM_EN_DOUBLE`, `TYPE_INCOMPATIBLE`, `CIBLE_NON_UNIQUE`. **Avertissements** : `TABLE_SANS_CLE_PRIMAIRE`, `NOM_RESERVE`, `NOM_A_PROTEGER`, `TYPE_DIFFERENT`, `RELATION_EN_DOUBLE`, `COLONNE_ORPHELINE` (une colonne comme `client_id` qu'aucune relation ne relie).
 - L'éditeur affiche les alertes du serveur telles quelles (code et message), les erreurs avant les avertissements, avec l'état vérifié (`numero_sequence`). Si les deux listes sont vides, il affiche « Aucun problème détecté ». L'éditeur ne contient aucune règle de cohérence.
 - Un clic sur une alerte centre la vue sur l'élément concerné : la table (aussi pour une colonne) ou la relation. Une alerte sur un élément que l'éditeur ne connaît pas n'est pas cliquable.
 - Le résultat reste affiché tant que le projet est ouvert, même après un changement d'onglet. Dès que le schéma change (noms, types, clés, relations), il est marqué **périmé**, sans être effacé, jusqu'à la prochaine vérification. Ouvrir un autre projet l'efface.
 - En cas d'erreur (réseau, 401, 403, réponse inattendue), un message s'affiche et le dernier résultat obtenu reste affiché. En mode local, la vérification n'est pas disponible.
-
-### Discussions (CU 2.8 à 2.11)
-
-Une table ou une colonne peut porter des fils de discussion. L'onglet **« Discussions »** de la barre latérale les montre tous, les plus récents d'abord ; une icône signale chaque élément discuté, sur le canevas et dans la liste des tables. En mode local, rien de cela n'apparaît.
-
-- **Ouvrir** : clic droit sur une table → « Ouvrir une discussion », ou l'icône de discussion d'une table ou d'une colonne (au survol sur le canevas). Le panneau s'ouvre sur l'élément, le curseur dans le formulaire. `Ctrl` ou `⌘` + `Entrée` envoie. Un message a de 1 à 2000 caractères.
-- **Répondre** : déplier une discussion, écrire sous le fil. On ne répond pas à une discussion réglée (409 `DISCUSSION_REGLEE`) ; si elle est réglée pendant la saisie, le texte reste affiché. On répond encore quand l'élément a été supprimé (RG-25).
-- **Marquer comme réglée** : la décision est facultative, mais recommandée. Elle est mise en avant dans le fil et sur la carte repliée. L'icône de l'élément change quand toutes ses discussions sont réglées. Une discussion réglée reste consultable : des boutons filtrent « Toutes », « En cours » et « Réglées ».
-- **Rouvrir** : la raison est facultative. La décision reste visible dans le fil, et on peut de nouveau répondre. Si quelqu'un d'autre règle ou rouvre la discussion pendant la saisie, le texte reste affiché, avec l'explication.
-- **Tout participant** peut écrire, même relecteur et même quand quelqu'un d'autre a la main (RG-29) : la lecture seule de l'éditeur ne concerne que le schéma.
-- Un clic sur l'icône d'un élément discuté montre ses discussions ; la cible d'une discussion centre la vue sur sa table.
-- Une discussion suit son élément par son identifiant : elle affiche son nom actuel. Si l'élément est supprimé, elle reste dans le panneau, avec « Élément supprimé ».
-- **En direct** : le message `discussion` du canal temps réel contient la discussion entière. La liste est relue à l'ouverture du projet et à chaque connexion au canal. Comme chaque changement ajoute un message et que rien n'est retiré, l'éditeur garde toujours la version la plus longue d'un fil, quel que soit l'ordre d'arrivée.
-- **La saisie n'est jamais perdue** par un message reçu, un changement d'onglet ou un envoi refusé. Elle vit en mémoire : fermer ou recharger le projet l'efface.
-- Les textes du serveur sont affichés comme du texte brut, sans HTML ni Markdown.
-
-Le code est dans `src/lib/api/discussions-api.ts` (requêtes), `src/lib/discussions/` (état et saisies, sans React), `src/context/discussions-context/`, `src/pages/editor-page/side-panel/discussions-section/` (panneau) et `src/pages/editor-page/discussion-button/` (icônes). L'état est hors de React : un message reçu ne redessine que le panneau et les icônes dont le nombre change, pas le canevas.
 
 ### Importer un dump SQL (CU 1.5)
 
@@ -372,8 +346,7 @@ Le code est dans `src/lib/api/discussions-api.ts` (requêtes), `src/lib/discussi
 
 - Menu **Actions → « Consulter une version antérieure… »**. La liste est relue à chaque ouverture avec `GET /api/projets/{id}/versions`, sans les diagrammes. Une version nommée s'affiche par son nom ; une version automatique par « Version automatique » et sa date. Sans version : « Ce projet n'a encore aucune version. ». En cas d'erreur, un bouton « Réessayer » relance la lecture.
 - Le bouton **« Consulter »** charge la version avec `GET /api/projets/{id}/versions/{id_version}` (le back inscrit cette consultation au journal du projet).
-- La version s'affiche **en lecture seule**, en plein écran à la place de l'éditeur : le canevas, avec le nom de la version et « Lecture seule » en haut. La croix « Fermer la version » ou la touche Échap ramène à l'éditeur.
-- Le bouton **« Discussions »** et les icônes du canevas montrent les discussions telles qu'elles étaient à la date de la version (EX-13), avec `GET /api/projets/{id}/discussions?id_version=<id_version>`. On ne peut ni y répondre, ni les régler, ni les rouvrir. L'import JSON donne de nouveaux identifiants aux éléments affichés : l'éditeur fait la correspondance.
+- La version s'affiche **en lecture seule**, en plein écran à la place de l'éditeur : le canevas seul, avec le nom de la version et « Lecture seule » en haut. La croix « Fermer la version » ou la touche Échap ramène à l'éditeur.
 - Le diagramme figé reste **en mémoire** : il n'est jamais écrit dans le navigateur (ni IndexedDB, ni `localStorage`) et ne touche pas au schéma courant. Il passe par l'import JSON de ChartDB avant l'affichage ; s'il est illisible, la vue affiche « Cette version ne peut pas être affichée. ».
 
 ### Comparer deux versions (CU 3.3)
@@ -384,46 +357,6 @@ Le code est dans `src/lib/api/discussions-api.ts` (requêtes), `src/lib/discussi
 - Tables, colonnes, index et relations sont associés par identifiant : un élément renommé est « modifié », pas supprimé puis ajouté. La position, la largeur et la couleur d'une table ne comptent pas.
 - Le résultat montre les deux schémas côte à côte, en lecture seule, avec les tables en couleur (vert : ajoutée, rouge : supprimée, orange : modifiée). L'onglet **« Différences »** résume les éléments ajoutés, supprimés et modifiés, puis liste chaque changement (attribut, valeur avant → après). L'onglet **« Description »** reprend la date et la description de chaque version.
 - Rien n'est conservé : ni les schémas, ni le résultat ne sont écrits. Un schéma illisible affiche « Ces versions ne peuvent pas être comparées : un des schémas est illisible. ».
-
-### Soumettre une version à approbation (CU 3.4)
-
-- La liste des versions (menu **Actions → « Consulter une version antérieure… »**) affiche le statut de chaque version nommée : brouillon, en attente, approuvée ou refusée (RG-19). Pour une version soumise, elle dit par qui et quand.
-- Un **concepteur** voit « Soumettre à approbation » sur chaque version nommée au brouillon. La version passe « En attente ». Une version automatique ne se soumet pas.
-- Refus du serveur (409), expliqués dans la boîte : le projet n'a aucun relecteur (`AUCUN_RELECTEUR`), ou le statut vient de changer (`STATUT_INVALIDE`) ; la liste est alors relue.
-- **Les relecteurs** voient en haut de l'éditeur un bouton avec le nombre de versions à relire ; un clic en donne la liste. Il n'apparaît que s'il y en a. S'ils sont connectés au moment de la demande, une notification les prévient aussi.
-- Le message temps réel `version` ne sert qu'à prévenir et à relire : la liste affichée vient toujours de `GET /api/projets/{id}/versions`.
-
-Le code est dans `src/lib/api/version-workflow.ts`, `src/dialogs/consult-version-dialog/` et `src/pages/editor-page/top-navbar/pending-versions.tsx`.
-
-### Approuver ou refuser une version (CU 3.5)
-
-- Un **relecteur** ouvre la demande depuis « Versions à relire » (en haut de l'éditeur) ou avec « Décider » dans la liste des versions.
-- **Comparer avec la précédente version approuvée** se fait en un clic : la boîte du CU 3.3 s'ouvre par-dessus, comparaison déjà lancée, et le motif saisi est gardé. La précédente est la version approuvée dont le numéro est le plus proche avant celui de la version à relire. S'il n'y en a pas, la boîte le dit et propose de consulter les versions.
-- Le **motif** (1000 caractères max) est obligatoire pour refuser, facultatif pour approuver. Une décision ne se modifie pas (RG-20).
-- La décision, son auteur, sa date et son motif s'affichent dans la liste des versions, pour tous les participants.
-- Si un autre relecteur a décidé avant (409 `STATUT_INVALIDE`), la boîte le dit et montre sa décision.
-
-Le code est dans `src/dialogs/decide-version-dialog/` et `src/lib/api/version-workflow.ts`.
-
-### Exporter le schéma en SQL (CU 3.7)
-
-- Pour un projet du serveur, menu **Actions → « Exporter SQL… »**. Le responsable choisit une version ou **« État actuel »**, puis **MySQL** ou **PostgreSQL** (le SGBD du projet est proposé d'office s'il en fait partie).
-- **Le script vient toujours du serveur**, qui le conserve avec la version qu'il décrit (RG-22) : tout fichier livré est retrouvable. L'export SQL calculé dans le navigateur n'est donc pas proposé pour ces projets. Il reste inchangé en mode local et pour un diagramme qui n'est pas sur le serveur.
-- Exporter l'état actuel crée d'abord une version automatique. Ce qui n'existe que dans le navigateur (index, zones, notes…) n'est pas dans le script.
-- La boîte affiche les avertissements du serveur, un aperçu du script et un bouton de téléchargement. Le contenu et le nom du fichier (`nom_fichier`) sont gardés exactement tels que reçus.
-- Un autre participant peut ouvrir la boîte : elle lui explique que seul le responsable peut exporter.
-- Un schéma vide ou incohérent est refusé (422) ; dans le second cas, chaque erreur est listée. La demande est abandonnée après 60 secondes, ou à la fermeture de la boîte.
-
-Le code est dans `src/lib/api/scripts.ts`, `src/dialogs/export-script-dialog/` et `src/dialogs/common/` (choix de la version et du SGBD, résultat).
-
-### Générer un script de migration (CU 3.6)
-
-- Pour un projet du serveur, menu **Actions → « Script de migration… »**. Le responsable choisit la version de départ, la version d'arrivée et le SGBD. Par défaut, la migration va de l'avant-dernière version approuvée à la dernière.
-- **L'arrivée est toujours une version approuvée** (EX-15) : les autres ne sont pas proposées. Le départ peut être n'importe quelle version du projet. Sans version approuvée, la boîte explique comment en obtenir une.
-- **Les pertes sont montrées avant** (EX-04). S'il y en a, le serveur ne génère rien et les liste (409 `PERTES_A_CONFIRMER`). « Confirmer les pertes et générer » renvoie la demande avec `pertes_confirmees: true`. Changer une version ou le SGBD annule cette confirmation. Une liste de pertes illisible fait refuser la réponse.
-- Le résultat s'affiche comme pour l'export SQL, avec la liste des pertes. DraftDB n'exécute jamais le script.
-
-Le code est dans `src/dialogs/migration-script-dialog/` et `src/lib/api/scripts.ts`.
 
 ### Erreurs
 
@@ -453,7 +386,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` et `discussions.spec.ts` contiennent les deux sortes de tests. `export-sql.spec.ts`, `approbation-version.spec.ts` et `script-migration.spec.ts` simulent l'API et le temps réel ; le dernier contient aussi un parcours complet contre le vrai back. Les tests « full stack » (`auth.spec.ts` et `discussions.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -499,13 +432,12 @@ Le job `e2e` joint au run le rapport Playwright et le journal du back (artefact 
 ```
 src/
 ├── lib/auth/         # Session en mémoire, connexion, rafraîchissement, onglets, copies locales, page de retour
-├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, discussions, import de dump, versions (versions.ts, version-history.ts, version-http.ts, version-workflow.ts), scripts SQL (scripts.ts)
+├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts)
 ├── lib/coherence/    # Repérage des éléments signalés par la vérification de cohérence
-├── lib/discussions/  # Discussions du projet ouvert : état, messages reçus, saisies en cours
 ├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage, règles des versions, différences entre deux schémas)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)
-├── dialogs/          # Boîtes de dialogue (création de projet, participants, nom de table, import de dump, création, consultation et comparaison de versions, export SQL et script de migration par le serveur…)
+├── dialogs/          # Boîtes de dialogue (création de projet, participants, nom de table, import de dump, création, consultation et comparaison de versions…)
 ├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence, useCreateVersion, useInviteParticipant, useParticipants, useVersionHistory, useCompareVersions)
 ├── pages/            # Pages routées : éditeur (editor-page), connexion, inscription, projets, compte
 ├── components/       # Composants UI (shadcn/ui, Radix UI)

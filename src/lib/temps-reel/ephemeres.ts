@@ -50,7 +50,7 @@ export interface Ephemeres {
 
 const DUREE_MS = 5_000;
 
-export const creerMagasin = <T>(initiale: T) => {
+const creerMagasin = <T>(initiale: T) => {
     let valeur = initiale;
     const abonnes = new Set<() => void>();
     return {
