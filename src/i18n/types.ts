@@ -13,7 +13,6 @@ type OptionalTranslationKeys =
     | 'import_dump_dialog'
     | 'projet_conflict_dialog'
     | 'coherence_panel'
-    | 'discussions_panel'
     | 'create_version_dialog'
     | 'invite_participant_dialog'
     | 'participants_dialog'

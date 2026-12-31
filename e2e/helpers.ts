@@ -48,7 +48,7 @@ export const connexionSimulee = (
  * quand il tourne, et leur 401 fermerait la session simulée. À appeler avant les autres routes.
  */
 export const simulerListesVides = (page: Page) =>
-    page.route(/\/api\/projets\/[^/]+\/(versions|discussions)$/, (route) =>
+    page.route(/\/api\/projets\/[^/]+\/versions$/, (route) =>
         route.fulfill({ json: [] })
     );
 

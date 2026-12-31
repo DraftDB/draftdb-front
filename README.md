@@ -53,7 +53,6 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Modifier une relation** (suite du CU 2.4) | Onglet Refs : crayon pour le nom, liste « Cardinalité » | `PUT /api/projets/{id}/relations/{id_relation}` |
 | **Supprimer une relation** (suite du CU 2.4) | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné | `DELETE /api/projets/{id}/relations/{id_relation}` |
 | **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` |
-| **Ouvrir une discussion sur une table ou une colonne** (CU 2.8) | Clic droit sur une table du canevas, icône de discussion d'une table ou d'une colonne (canevas et liste latérale), onglet « Discussions » | `GET` et `POST /api/projets/{id}/discussions` |
 | **Lister les participants** (CU 1.2) | Menu Actions → « Participants… » | `GET /api/projets/{id}/participants` |
 | **Inviter un participant** (CU 1.2) | Boîte « Participants », formulaire d'invitation | `POST /api/projets/{id}/participants` (responsable du projet seulement) |
 | **Modifier les rôles d'un participant** (CU 1.3) | Boîte « Participants », cases Concepteur et Relecteur de la personne | `PATCH /api/projets/{id}/participants/{id_utilisateur}` (responsable du projet seulement) |
@@ -326,20 +325,6 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 - Le résultat reste affiché tant que le projet est ouvert, même après un changement d'onglet. Dès que le schéma change (noms, types, clés, relations), il est marqué **périmé**, sans être effacé, jusqu'à la prochaine vérification. Ouvrir un autre projet l'efface.
 - En cas d'erreur (réseau, 401, 403, réponse inattendue), un message s'affiche et le dernier résultat obtenu reste affiché. En mode local, la vérification n'est pas disponible.
 
-### Discussions (CU 2.8 à 2.11)
-
-Une table ou une colonne peut porter des fils de discussion. L'onglet **« Discussions »** de la barre latérale les montre tous, les plus récents d'abord ; une icône signale chaque élément discuté, sur le canevas et dans la liste des tables. En mode local, rien de cela n'apparaît.
-
-- **Ouvrir** : clic droit sur une table → « Ouvrir une discussion », ou l'icône de discussion d'une table ou d'une colonne (au survol sur le canevas). Le panneau s'ouvre sur l'élément, le curseur dans le formulaire. `Ctrl` ou `⌘` + `Entrée` envoie. Un message a de 1 à 2000 caractères.
-- **Tout participant** peut écrire, même relecteur et même quand quelqu'un d'autre a la main (RG-29) : la lecture seule de l'éditeur ne concerne que le schéma.
-- Un clic sur l'icône d'un élément discuté montre ses discussions ; la cible d'une discussion centre la vue sur sa table.
-- Une discussion suit son élément par son identifiant : elle affiche son nom actuel. Si l'élément est supprimé, elle reste dans le panneau, avec « Élément supprimé ».
-- **En direct** : le message `discussion` du canal temps réel contient la discussion entière. La liste est relue à l'ouverture du projet et à chaque connexion au canal. Comme chaque changement ajoute un message et que rien n'est retiré, l'éditeur garde toujours la version la plus longue d'un fil, quel que soit l'ordre d'arrivée.
-- **La saisie n'est jamais perdue** par un message reçu, un changement d'onglet ou un envoi refusé. Elle vit en mémoire : fermer ou recharger le projet l'efface.
-- Les textes du serveur sont affichés comme du texte brut, sans HTML ni Markdown.
-
-Le code est dans `src/lib/api/discussions-api.ts` (requêtes), `src/lib/discussions/` (état et saisies, sans React), `src/context/discussions-context/`, `src/pages/editor-page/side-panel/discussions-section/` (panneau) et `src/pages/editor-page/discussion-button/` (icônes). L'état est hors de React : un message reçu ne redessine que le panneau et les icônes dont le nombre change, pas le canevas.
-
 ### Importer un dump SQL (CU 1.5)
 
 - Menu **Actions → Importer Base de Données → Dump SQL (serveur)**, visible seulement en mode API. Le dialogue accepte un fichier `.sql` et propose deux dialectes : PostgreSQL ou MySQL (détecté automatiquement quand c'est possible).
@@ -446,7 +431,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` et `discussions.spec.ts` contiennent les deux sortes de tests. `export-sql.spec.ts`, `approbation-version.spec.ts` et `script-migration.spec.ts` simulent l'API et le temps réel ; le dernier contient aussi un parcours complet contre le vrai back. Les tests « full stack » (`auth.spec.ts` et `discussions.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. `export-sql.spec.ts`, `approbation-version.spec.ts` et `script-migration.spec.ts` simulent l'API et le temps réel ; le dernier contient aussi un parcours complet contre le vrai back. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -492,9 +477,8 @@ Le job `e2e` joint au run le rapport Playwright et le journal du back (artefact 
 ```
 src/
 ├── lib/auth/         # Session en mémoire, connexion, rafraîchissement, onglets, copies locales, page de retour
-├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, discussions, import de dump, versions (versions.ts, version-history.ts, version-http.ts, version-workflow.ts), scripts SQL (scripts.ts)
+├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts, version-workflow.ts), scripts SQL (scripts.ts)
 ├── lib/coherence/    # Repérage des éléments signalés par la vérification de cohérence
-├── lib/discussions/  # Discussions du projet ouvert : état, messages reçus, saisies en cours
 ├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage, règles des versions, différences entre deux schémas)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)

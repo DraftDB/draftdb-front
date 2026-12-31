@@ -978,58 +978,6 @@ export const fr: LanguageTranslation = {
                 "Le résultat est incertain : consultez l'historique des versions avant de réessayer.",
         },
 
-        discussions_panel: {
-            // Césure : l'onglet est plus étroit que le mot.
-            nav_label: 'Discus\u00ADsions',
-            title: 'Discussions',
-            title_element: 'Discussions sur {{element}}',
-            show_all: 'Toutes les discussions',
-            new: 'Nouvelle discussion',
-            open_on_element: 'Ouvrir une discussion',
-            open_on: 'Ouvrir une discussion sur {{element}}',
-            see_on: 'Voir les discussions sur {{element}} ({{n}} en cours)',
-            hidden_columns:
-                'Discussions en cours sur des colonnes masquées : {{n}}',
-            loading: 'Chargement des discussions…',
-            retry: 'Réessayer',
-            empty: 'Aucune discussion',
-            empty_description:
-                "Pour en ouvrir une, utilisez l'icône de discussion d'une table ou d'une colonne.",
-            empty_element: 'Aucune discussion sur cet élément.',
-            go_to_element: 'Afficher {{element}} sur le schéma',
-            deleted_element: 'Élément supprimé',
-            deleted_new:
-                'Cet élément a été supprimé : on ne peut plus y ouvrir de discussion. Votre texte reste ici tant que le projet est ouvert.',
-            status_open: 'En cours',
-            status_settled: 'Réglée',
-            message_count_one: '{{count}} message',
-            message_count_other: '{{count}} messages',
-            thread: 'Messages de la discussion',
-            form: {
-                new_label: 'Premier message',
-                new_placeholder: 'Question, remarque ou proposition…',
-                new_submit: 'Ouvrir la discussion',
-                cancel: 'Annuler',
-                sending: 'Envoi…',
-                hint: 'Ctrl ou ⌘ + Entrée pour envoyer',
-                counter: '{{n}} / {{max}} caractères',
-            },
-            errors: {
-                load_title: 'Impossible de charger les discussions.',
-                send_title:
-                    "Le message n'a pas été envoyé. Votre texte est conservé.",
-                network:
-                    "Le serveur n'a pas répondu. Vérifiez le fil avant de renvoyer un message.",
-                unauthenticated: 'Votre session a expiré. Reconnectez-vous.',
-                forbidden: "Vous n'avez pas accès à ce projet.",
-                not_found: 'Le projet ou la discussion est introuvable.',
-                element_introuvable:
-                    "Cet élément n'existe pas ou plus sur le serveur.",
-                validation: 'Le serveur a refusé ce message.',
-                unknown: "Une erreur inattendue s'est produite.",
-            },
-        },
-
         coherence_panel: {
             nav_label: 'Vérifier',
             title: 'Cohérence du schéma',

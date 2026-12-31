@@ -18,8 +18,6 @@ import { supportsCustomTypes } from '@/lib/domain/database-capabilities';
 import { DBMLSection } from './dbml-section/dbml-section';
 import { RefsSection } from './refs-section/refs-section';
 import { CoherenceSection } from './coherence-section/coherence-section';
-import { DiscussionsSection } from './discussions-section/discussions-section';
-import { useDiscussions } from '@/hooks/use-discussions';
 import { VisualsSection } from './visuals-section/visuals-section';
 
 export interface SidePanelProps {}
@@ -29,7 +27,6 @@ export const SidePanel: React.FC<SidePanelProps> = () => {
     const { databaseType } = useChartDB();
     const { selectSidebarSection, selectedSidebarSection } = useLayout();
     const { isMd: isDesktop } = useBreakpoint('md');
-    const { actif: discussionsActives } = useDiscussions();
 
     return (
         <aside className="flex h-full flex-col overflow-hidden">
@@ -64,11 +61,6 @@ export const SidePanel: React.FC<SidePanelProps> = () => {
                                 <SelectItem value="coherence">
                                     {t('coherence_panel.nav_label')}
                                 </SelectItem>
-                                {discussionsActives ? (
-                                    <SelectItem value="discussions">
-                                        {t('discussions_panel.title')}
-                                    </SelectItem>
-                                ) : null}
                                 {supportsCustomTypes(databaseType) ? (
                                     <SelectItem value="customTypes">
                                         {t(
@@ -91,8 +83,6 @@ export const SidePanel: React.FC<SidePanelProps> = () => {
                 <VisualsSection />
             ) : selectedSidebarSection === 'coherence' ? (
                 <CoherenceSection />
-            ) : selectedSidebarSection === 'discussions' ? (
-                <DiscussionsSection />
             ) : (
                 <CustomTypesSection />
             )}
