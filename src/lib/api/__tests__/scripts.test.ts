@@ -6,8 +6,9 @@ import {
     reponseJson,
     scriptServeur,
     VERSION_1,
+    VERSION_2,
 } from '@/test/version-fixtures';
-import { generateCreationScript } from '../scripts';
+import { generateCreationScript, generateMigrationScript } from '../scripts';
 import type { VersionRequestOptions } from '../version-http';
 
 const envoyer = (
@@ -139,5 +140,106 @@ describe('generateCreationScript (CU 3.7)', () => {
         const erreur = await resultat.catch((e: unknown) => e);
         expect(erreur).toMatchObject({ code: 'SCHEMA_INCOHERENT' });
         expect((erreur as { alerts: unknown[] }).alerts).toHaveLength(300);
+    });
+});
+
+describe('generateMigrationScript (CU 3.6)', () => {
+    const PERTE = {
+        code: 'COLONNE_SUPPRIMEE',
+        message: 'La colonne clients.email est supprimée.',
+        id_element: null,
+    };
+    const demander = (reponse: Response, lossesConfirmed = false) => {
+        const fetchImpl = vi.fn(async () => reponse);
+        const resultat = generateMigrationScript(
+            PROJET,
+            {
+                dialect: 'mysql',
+                sourceVersionId: VERSION_1,
+                targetVersionId: VERSION_2,
+                lossesConfirmed,
+            },
+            {
+                baseUrl: '/',
+                currentOrigin: 'http://localhost:5173',
+                fetchImpl: fetchImpl as unknown as typeof fetch,
+            }
+        );
+        const appels = fetchImpl.mock.calls as unknown as [
+            string,
+            RequestInit,
+        ][];
+        return { appels, resultat };
+    };
+    const migration = (champs = {}) =>
+        reponseJson(
+            scriptServeur({
+                nature: 'MIGRATION',
+                dialecte: 'mysql',
+                id_version_depart: VERSION_1,
+                id_version_arrivee: VERSION_2,
+                pertes: [PERTE],
+                ...champs,
+            }),
+            201
+        );
+
+    it.each([true, false])(
+        'envoie les deux versions et pertes_confirmees=%s',
+        async (confirmees) => {
+            const { appels, resultat } = demander(migration(), confirmees);
+            await expect(resultat).resolves.toMatchObject({
+                nature: 'MIGRATION',
+                losses: [{ message: PERTE.message }],
+            });
+            expect(appels[0][0]).toBe(
+                `/api/projets/${PROJET}/scripts/migration`
+            );
+            expect(JSON.parse(String(appels[0][1].body))).toEqual({
+                dialecte: 'mysql',
+                id_version_depart: VERSION_1,
+                id_version_arrivee: VERSION_2,
+                pertes_confirmees: confirmees,
+            });
+        }
+    );
+
+    it('409 PERTES_A_CONFIRMER : toutes les pertes sont lues', async () => {
+        const { resultat } = demander(
+            reponseJson(
+                {
+                    detail: {
+                        code: 'PERTES_A_CONFIRMER',
+                        message: 'x',
+                        pertes: [PERTE],
+                    },
+                },
+                409
+            )
+        );
+        await expect(resultat).rejects.toMatchObject({
+            code: 'PERTES_A_CONFIRMER',
+            alerts: [{ message: PERTE.message }],
+        });
+    });
+
+    it.each([
+        ['une perte illisible dans le refus', { pertes: [{ code: 'X' }] }],
+        ['des pertes qui ne sont pas une liste', { pertes: 'aucune' }],
+    ])('%s : la réponse est refusée', async (_cas, champs) => {
+        const { resultat } = demander(
+            reponseJson(
+                { detail: { code: 'PERTES_A_CONFIRMER', ...champs } },
+                409
+            )
+        );
+        await expect(resultat).rejects.toMatchObject({ kind: 'bad_response' });
+    });
+
+    it('script d’autres versions que celles demandées : refusé', async () => {
+        const { resultat } = demander(
+            migration({ id_version_arrivee: VERSION_1 })
+        );
+        await expect(resultat).rejects.toMatchObject({ kind: 'bad_response' });
     });
 });

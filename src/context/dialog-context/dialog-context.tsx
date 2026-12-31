@@ -56,6 +56,10 @@ export interface DialogContext {
     openExportScriptDialog: () => void;
     closeExportScriptDialog: () => void;
 
+    // Migration script dialog (API mode)
+    openMigrationScriptDialog: () => void;
+    closeMigrationScriptDialog: () => void;
+
     // Create relationship dialog
     openCreateRelationshipDialog: (
         params?: Omit<CreateRelationshipDialogProps, 'dialog'>
@@ -130,6 +134,8 @@ export const dialogContext = createContext<DialogContext>({
     closeExportSQLDialog: emptyFn,
     openExportScriptDialog: emptyFn,
     closeExportScriptDialog: emptyFn,
+    openMigrationScriptDialog: emptyFn,
+    closeMigrationScriptDialog: emptyFn,
     closeCreateRelationshipDialog: emptyFn,
     openCreateRelationshipDialog: emptyFn,
     openImportDatabaseDialog: emptyFn,

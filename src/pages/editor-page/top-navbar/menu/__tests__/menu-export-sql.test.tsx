@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     diagramId: '',
     openExportScriptDialog: vi.fn(),
     openExportSQLDialog: vi.fn(),
+    openMigrationScriptDialog: vi.fn(),
 }));
 vi.mock('@/lib/env', () => mocks.env);
 vi.mock('@/hooks/use-chartdb', () => ({
@@ -50,6 +51,12 @@ describe('Menu Actions : export SQL (CU 3.7)', () => {
         expect(mocks.openExportSQLDialog).not.toHaveBeenCalled();
     });
 
+    it('projet du serveur : script de migration (CU 3.6)', async () => {
+        await ouvrirActions();
+        await userEvent.click(screen.getByTestId('migration-script-menu-item'));
+        expect(mocks.openMigrationScriptDialog).toHaveBeenCalledOnce();
+    });
+
     it.each([
         ['mode local', '', PROJET],
         ['diagramme local', '/', 'abc'],
@@ -58,6 +65,7 @@ describe('Menu Actions : export SQL (CU 3.7)', () => {
         mocks.diagramId = id;
         await ouvrirActions();
         expect(screen.queryByTestId('export-script-menu-item')).toBeNull();
+        expect(screen.queryByTestId('migration-script-menu-item')).toBeNull();
         expect(
             screen.getByRole('menuitem', { name: 'menu.actions.export_sql' })
         ).toHaveAttribute('aria-haspopup', 'menu');
