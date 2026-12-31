@@ -39,6 +39,7 @@ import type { DBSchema } from '@/lib/domain';
 import { defaultSchemas } from '@/lib/data/default-schemas';
 import { useDiagramFilter } from '@/context/diagram-filter-context/use-diagram-filter';
 import { useDeleteTable } from '@/hooks/use-delete-table';
+import { DiscussionButton } from '@/pages/editor-page/discussion-button/discussion-button';
 
 export interface TableListItemHeaderProps {
     table: DBTable;
@@ -320,6 +321,12 @@ export const TableListItemHeader: React.FC<TableListItemHeaderProps> = ({
                                 View
                             </span>
                         ) : null}
+                        <DiscussionButton
+                            idElement={table.id}
+                            libelle={table.name}
+                            className="h-8 min-w-8"
+                            emptyClassName="focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                        />
                         <div className="flex flex-row-reverse md:hidden md:group-hover:flex">
                             {!readonly ? (
                                 <ListItemHeaderButton onClick={enterEditMode}>

@@ -19,6 +19,7 @@ import {
     FolderOpen,
     CodeXml,
     ListChecks,
+    MessagesSquare,
 } from 'lucide-react';
 import { Table, Workflow } from 'lucide-react';
 import { useLayout } from '@/hooks/use-layout';
@@ -30,6 +31,7 @@ import { supportsCustomTypes } from '@/lib/domain/database-capabilities';
 import { DOCS_URL, GITHUB_URL, ouvrirLien } from '@/lib/liens';
 import { PastilleGlissante } from '@/components/pastille-glissante/pastille-glissante';
 import { useDialog } from '@/hooks/use-dialog';
+import { useDiscussions } from '@/hooks/use-discussions';
 import { Separator } from '@/components/separator/separator';
 
 export interface SidebarItem {
@@ -52,6 +54,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
     const { t } = useTranslation();
     const { isMd: isDesktop } = useBreakpoint('md');
     const { databaseType } = useChartDB();
+    const { actif: discussionsActives } = useDiscussions();
     const { openCreateDiagramDialog, openOpenDiagramDialog } = useDialog();
 
     const diagramItems: SidebarItem[] = useMemo(
@@ -127,6 +130,19 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
                 },
                 active: selectedSidebarSection === 'coherence',
             },
+            ...(discussionsActives
+                ? [
+                      {
+                          title: t('discussions_panel.nav_label'),
+                          icon: MessagesSquare,
+                          onClick: () => {
+                              showSidePanel();
+                              selectSidebarSection('discussions');
+                          },
+                          active: selectedSidebarSection === 'discussions',
+                      },
+                  ]
+                : []),
             {
                 title: t('editor_sidebar.visuals'),
                 icon: Group,
@@ -145,6 +161,7 @@ export const EditorSidebar: React.FC<EditorSidebarProps> = () => {
             showSidePanel,
             databaseType,
             selectVisualsTab,
+            discussionsActives,
         ]
     );
 

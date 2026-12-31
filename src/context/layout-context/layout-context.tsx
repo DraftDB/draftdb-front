@@ -7,7 +7,8 @@ export type SidebarSection =
     | 'refs'
     | 'customTypes'
     | 'visuals'
-    | 'coherence';
+    | 'coherence'
+    | 'discussions';
 
 export type VisualsTab = 'areas' | 'notes';
 

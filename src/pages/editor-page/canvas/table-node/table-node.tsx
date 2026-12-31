@@ -55,6 +55,10 @@ import { TableEditMode } from './table-edit-mode/table-edit-mode';
 import { useCanvas } from '@/hooks/use-canvas';
 import { useCollaboration } from '@/hooks/use-collaboration';
 import { SelectionDistante } from './selection-distante';
+import {
+    DiscussionButton,
+    HiddenDiscussionsHint,
+} from '@/pages/editor-page/discussion-button/discussion-button';
 
 export const TABLE_RELATIONSHIP_SOURCE_HANDLE_ID_PREFIX = 'table_rel_source_';
 export const TABLE_RELATIONSHIP_TARGET_HANDLE_ID_PREFIX = 'table_rel_target_';
@@ -338,6 +342,14 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
             editModeInitialFieldCount,
         ]);
 
+        const hiddenFieldIds = useMemo(
+            () =>
+                fields
+                    .filter((field) => !visibleFields.includes(field))
+                    .map(({ id }) => id),
+            [fields, visibleFields]
+        );
+
         const isPartOfCreatingRelationship = useMemo(
             () =>
                 tempFloatingEdge?.sourceNodeId === id ||
@@ -586,6 +598,12 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                                 </Label>
                             )}
                         </div>
+                        <DiscussionButton
+                            idElement={table.id}
+                            libelle={table.name}
+                            className="text-current hover:bg-card/60 hover:text-current"
+                            emptyClassName="hidden group-hover:flex"
+                        />
                         <div className="hidden shrink-0 flex-row group-hover:flex">
                             {readonly ? null : (
                                 <Button
@@ -626,6 +644,7 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                                 key={field.id}
                                 focused={focused}
                                 tableNodeId={id}
+                                tableName={table.name}
                                 field={field}
                                 highlighted={highlightedFieldIds.has(field.id)}
                                 visible={true}
@@ -650,6 +669,9 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                                 <>
                                     <ChevronDown className="mr-1 size-3.5" />
                                     {t('show_more')}
+                                    <HiddenDiscussionsHint
+                                        idsColonnes={hiddenFieldIds}
+                                    />
                                 </>
                             )}
                         </div>
