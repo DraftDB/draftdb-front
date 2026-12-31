@@ -45,12 +45,15 @@ import { ReadonlyDiagram } from './readonly-diagram';
 export interface CompareVersionsDialogProps {
     /** Même forme que les autres boîtes : l'état d'ouverture vient du DialogProvider. */
     dialog: { open: boolean };
+    /** Versions à comparer dès l'ouverture (relecture, CU 3.5). */
+    initial?: { first: string; second: string };
 }
 
 const KINDS: DiffKind[] = ['added', 'removed', 'changed'];
 
 export const CompareVersionsDialog: React.FC<CompareVersionsDialogProps> = ({
     dialog,
+    initial,
 }) => {
     const open = dialog.open;
     const { t, i18n } = useTranslation();
@@ -63,14 +66,18 @@ export const CompareVersionsDialog: React.FC<CompareVersionsDialogProps> = ({
     const [first, setFirst] = useState('');
     const [second, setSecond] = useState('');
 
-    // À chaque ouverture : choix et résultat repartent de zéro.
+    // À chaque ouverture : choix et résultat repartent de zéro, ou des versions
+    // demandées.
     useEffect(() => {
         if (open) {
-            setFirst('');
-            setSecond('');
+            setFirst(initial?.first ?? '');
+            setSecond(initial?.second ?? '');
             reset();
+            if (initial) {
+                void compare(initial.first, initial.second);
+            }
         }
-    }, [open, reset]);
+    }, [open, initial, compare, reset]);
 
     const versionText = useCallback(
         (version: VersionSummary): string => {

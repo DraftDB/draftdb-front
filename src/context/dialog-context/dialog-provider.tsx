@@ -8,6 +8,8 @@ import { OpenDiagramDialog } from '@/dialogs/open-diagram-dialog/open-diagram-di
 import { CreateVersionDialog } from '@/dialogs/create-version-dialog/create-version-dialog';
 import { ConsultVersionDialog } from '@/dialogs/consult-version-dialog/consult-version-dialog';
 import { CompareVersionsDialog } from '@/dialogs/compare-versions-dialog/compare-versions-dialog';
+import type { CompareVersionsDialogProps } from '@/dialogs/compare-versions-dialog/compare-versions-dialog';
+import { DecideVersionDialog } from '@/dialogs/decide-version-dialog/decide-version-dialog';
 import { ParticipantsDialog } from '@/dialogs/participants-dialog/participants-dialog';
 import type { ExportSQLDialogProps } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportSQLDialog } from '@/dialogs/export-sql-dialog/export-sql-dialog';
@@ -67,6 +69,24 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
 
     const [openCompareVersionsDialog, setOpenCompareVersionsDialog] =
         useState(false);
+
+    const [compareVersionsDialogParams, setCompareVersionsDialogParams] =
+        useState<Omit<CompareVersionsDialogProps, 'dialog'>>();
+    const openCompareVersionsDialogHandler: DialogContext['openCompareVersionsDialog'] =
+        useCallback((params) => {
+            setCompareVersionsDialogParams(params);
+            setOpenCompareVersionsDialog(true);
+        }, []);
+
+    // Decide version dialog (API mode)
+    const [openDecideVersionDialog, setOpenDecideVersionDialog] =
+        useState(false);
+    const [decideVersionId, setDecideVersionId] = useState('');
+    const openDecideVersionDialogHandler: DialogContext['openDecideVersionDialog'] =
+        useCallback(({ versionId }) => {
+            setDecideVersionId(versionId);
+            setOpenDecideVersionDialog(true);
+        }, []);
 
     const [openParticipantsDialog, setOpenParticipantsDialog] = useState(false);
 
@@ -209,10 +229,12 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                     setOpenConsultVersionDialog(true),
                 closeConsultVersionDialog: () =>
                     setOpenConsultVersionDialog(false),
-                openCompareVersionsDialog: () =>
-                    setOpenCompareVersionsDialog(true),
+                openCompareVersionsDialog: openCompareVersionsDialogHandler,
                 closeCompareVersionsDialog: () =>
                     setOpenCompareVersionsDialog(false),
+                openDecideVersionDialog: openDecideVersionDialogHandler,
+                closeDecideVersionDialog: () =>
+                    setOpenDecideVersionDialog(false),
                 openParticipantsDialog: () => setOpenParticipantsDialog(true),
                 closeParticipantsDialog: () => setOpenParticipantsDialog(false),
                 openExportSQLDialog: openExportSQLDialogHandler,
@@ -259,8 +281,13 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             />
             <CreateVersionDialog dialog={{ open: openCreateVersionDialog }} />
             <ConsultVersionDialog dialog={{ open: openConsultVersionDialog }} />
+            <DecideVersionDialog
+                dialog={{ open: openDecideVersionDialog }}
+                versionId={decideVersionId}
+            />
             <CompareVersionsDialog
                 dialog={{ open: openCompareVersionsDialog }}
+                {...compareVersionsDialogParams}
             />
             <ParticipantsDialog dialog={{ open: openParticipantsDialog }} />
             <ExportSQLDialog

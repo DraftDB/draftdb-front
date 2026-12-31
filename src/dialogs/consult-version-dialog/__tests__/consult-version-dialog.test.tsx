@@ -9,7 +9,10 @@ const mocks = vi.hoisted(() => ({
     submitVersion: vi.fn(),
     roles: {} as Record<string, unknown>,
     toast: vi.fn(),
-    dialogs: { closeConsultVersionDialog: vi.fn() },
+    dialogs: {
+        closeConsultVersionDialog: vi.fn(),
+        openDecideVersionDialog: vi.fn(),
+    },
 }));
 vi.mock('@/lib/api/version-history', async (original) => ({
     ...(await original<typeof HistoryModule>()),
@@ -142,5 +145,39 @@ describe('ConsultVersionDialog : soumettre une version (CU 3.4)', () => {
         await ouvrir();
         await userEvent.dblClick(soumettre()!);
         expect(mocks.submitVersion).toHaveBeenCalledOnce();
+    });
+});
+
+describe('ConsultVersionDialog : décisions (CU 3.5)', () => {
+    it('affiche la décision, son auteur et son motif, en texte brut', async () => {
+        mocks.listVersions.mockResolvedValue([
+            parseVersionSummary(
+                versionServeur({
+                    statut: 'REFUSEE',
+                    decision: {
+                        verdict: 'REFUSEE',
+                        motif: 'Clé <b>manquante</b>',
+                        date_decision: '2026-12-31T11:00:00Z',
+                        id_relecteur: 'u3',
+                        relecteur: 'remi',
+                    },
+                })
+            )!,
+        ]);
+        const [ligne] = await ouvrir();
+        const decision = within(ligne).getByTestId('version-decision');
+        expect(decision).toHaveTextContent(/decided_by.REFUSEE \[remi \| /);
+        expect(decision).toHaveTextContent('Clé <b>manquante</b>');
+    });
+
+    it('un relecteur décide depuis la liste ; un autre ne le peut pas', async () => {
+        await ouvrir();
+        expect(screen.queryByTestId('decide-version')).toBeNull();
+        mocks.roles = { status: 'known', isReviewer: true };
+        await ouvrir();
+        await userEvent.click(screen.getByTestId('decide-version'));
+        expect(mocks.dialogs.openDecideVersionDialog).toHaveBeenCalledWith({
+            versionId: VERSION_2,
+        });
     });
 });

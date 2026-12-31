@@ -7,7 +7,12 @@ import {
     VERSION_1,
     versionServeur,
 } from '@/test/version-fixtures';
-import { submitVersion } from '../version-workflow';
+import { parseVersionSummary } from '../version-history';
+import {
+    decideVersion,
+    findPreviousApproved,
+    submitVersion,
+} from '../version-workflow';
 
 const options = (reponse: Response) => {
     const fetchImpl = vi.fn(async () => reponse);
@@ -68,5 +73,79 @@ describe('submitVersion (CU 3.4)', () => {
             submitVersion(PROJET, '../autre', opts)
         ).rejects.toMatchObject({ kind: 'config' });
         expect(opts.appels).toHaveLength(0);
+    });
+});
+
+describe('decideVersion (CU 3.5)', () => {
+    const decidee = versionServeur({
+        statut: 'REFUSEE',
+        decision: {
+            verdict: 'REFUSEE',
+            motif: 'Clé <b>manquante</b>',
+            date_decision: '2026-12-31T11:00:00Z',
+            id_relecteur: 'u3',
+            relecteur: 'remi',
+        },
+    });
+
+    it('envoie le verdict et le motif, et lit la décision', async () => {
+        const opts = options(reponseJson(decidee, 201));
+        await expect(
+            decideVersion(
+                PROJET,
+                VERSION_1,
+                { verdict: 'REFUSEE', motif: 'Clé manquante' },
+                opts
+            )
+        ).resolves.toMatchObject({
+            statut: 'REFUSEE',
+            decision: {
+                verdict: 'REFUSEE',
+                motif: 'Clé <b>manquante</b>',
+                date: '2026-12-31T11:00:00Z',
+                idRelecteur: 'u3',
+                relecteur: 'remi',
+            },
+        });
+        const [url, init] = opts.appels[0];
+        expect(url).toBe(
+            `/api/projets/${PROJET}/versions/${VERSION_1}/decision`
+        );
+        expect(JSON.parse(String(init.body))).toEqual({
+            verdict: 'REFUSEE',
+            motif: 'Clé manquante',
+        });
+    });
+
+    it('déjà décidée : 409', async () => {
+        const opts = options(
+            reponseJson(
+                { detail: { code: 'STATUT_INVALIDE', message: 'x' } },
+                409
+            )
+        );
+        await expect(
+            decideVersion(
+                PROJET,
+                VERSION_1,
+                { verdict: 'APPROUVEE', motif: null },
+                opts
+            )
+        ).rejects.toMatchObject({ code: 'STATUT_INVALIDE' });
+    });
+});
+
+describe('findPreviousApproved', () => {
+    const version = (numero: number, statut: string) =>
+        parseVersionSummary(versionServeur({ numero, statut }))!;
+    const V1 = version(1, 'APPROUVEE');
+    const V2 = version(2, 'APPROUVEE');
+    const V3 = version(3, 'REFUSEE');
+    const V4 = version(4, 'EN_ATTENTE');
+    const V5 = version(5, 'APPROUVEE');
+
+    it("la plus récente approuvée avant celle-ci, quel que soit l'ordre de la liste", () => {
+        expect(findPreviousApproved([V1, V5, V2, V4, V3], V4)).toBe(V2);
+        expect(findPreviousApproved([V5, V4, V3], V4)).toBeNull();
     });
 });

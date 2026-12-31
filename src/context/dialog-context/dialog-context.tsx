@@ -11,6 +11,8 @@ import type { ImportDiagramDialogProps } from '@/dialogs/import-diagram-dialog/i
 import type { CreateRelationshipDialogProps } from '@/dialogs/create-relationship-dialog/create-relationship-dialog';
 import type { OpenDiagramDialogProps } from '@/dialogs/open-diagram-dialog/open-diagram-dialog';
 import type { CreateDiagramDialogProps } from '@/dialogs/create-diagram-dialog/create-diagram-dialog';
+import type { CompareVersionsDialogProps } from '@/dialogs/compare-versions-dialog/compare-versions-dialog';
+import type { DecideVersionDialogProps } from '@/dialogs/decide-version-dialog/decide-version-dialog';
 
 export interface DialogContext {
     // Create diagram dialog
@@ -31,8 +33,17 @@ export interface DialogContext {
     openConsultVersionDialog: () => void;
     closeConsultVersionDialog: () => void;
 
-    openCompareVersionsDialog: () => void;
+    openCompareVersionsDialog: (
+        params?: Omit<CompareVersionsDialogProps, 'dialog'>
+    ) => void;
     closeCompareVersionsDialog: () => void;
+
+    // Decide version dialog (API mode)
+    openDecideVersionDialog: (
+        params: Omit<DecideVersionDialogProps, 'dialog'>
+    ) => void;
+    closeDecideVersionDialog: () => void;
+
     // Participants dialog (API mode)
     openParticipantsDialog: () => void;
     closeParticipantsDialog: () => void;
@@ -111,6 +122,8 @@ export const dialogContext = createContext<DialogContext>({
     closeConsultVersionDialog: emptyFn,
     openCompareVersionsDialog: emptyFn,
     closeCompareVersionsDialog: emptyFn,
+    openDecideVersionDialog: emptyFn,
+    closeDecideVersionDialog: emptyFn,
     openParticipantsDialog: emptyFn,
     closeParticipantsDialog: emptyFn,
     openExportSQLDialog: emptyFn,

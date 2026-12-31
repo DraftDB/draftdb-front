@@ -6,7 +6,7 @@ import type * as HistoryModule from '@/lib/api/version-history';
 
 const mocks = vi.hoisted(() => ({
     listVersions: vi.fn(),
-    openConsultVersionDialog: vi.fn(),
+    openDecideVersionDialog: vi.fn(),
 }));
 vi.mock('@/lib/api/version-history', async (original) => ({
     ...(await original<typeof HistoryModule>()),
@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 describe('PendingVersions : demandes des relecteurs (CU 3.4)', () => {
-    it('compte et liste les versions en attente, et mène à la liste', async () => {
+    it('compte et liste les versions en attente, et mène à la décision', async () => {
         render(arbre(true));
         const bouton = await screen.findByTestId('pending-versions');
         expect(bouton).toHaveAccessibleName(
@@ -82,7 +82,9 @@ describe('PendingVersions : demandes des relecteurs (CU 3.4)', () => {
         expect(bulle.getAllByRole('listitem')).toHaveLength(1);
         expect(bulle.getByRole('listitem')).toHaveTextContent('Livraison 2');
         await userEvent.click(bulle.getByRole('button'));
-        expect(mocks.openConsultVersionDialog).toHaveBeenCalledOnce();
+        expect(mocks.openDecideVersionDialog).toHaveBeenCalledWith({
+            versionId: VERSION_2,
+        });
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 

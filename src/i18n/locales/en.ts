@@ -1064,6 +1064,45 @@ export const en = {
                 description:
                     'Open the versions to review at the top of the editor.',
             },
+            decide: 'Decide',
+            decide_named: 'Decide on "{{name}}"',
+            decide_title: 'Approve or reject a version',
+            decide_description:
+                'An approved version can be used to generate a migration script. A decision cannot be changed.',
+            decided_by: {
+                APPROUVEE: 'Approved by {{login}} on {{date}}',
+                REFUSEE: 'Rejected by {{login}} on {{date}}',
+            },
+            reason_shown: 'Reason:',
+            compare_hint:
+                'Before deciding, check what changes, and above all what would be deleted.',
+            compare_with:
+                'Compare with "{{name}}", the previous approved version',
+            no_previous:
+                'No version was approved before this one: its whole schema is to be reviewed.',
+            browse: 'Browse the versions',
+            reason: 'Reason',
+            reason_hint: 'Required to reject, optional to approve.',
+            reason_errors: {
+                required: 'Give a reason to reject this version.',
+                too_long: 'The reason is too long.',
+                invalid_characters: 'The reason contains forbidden characters.',
+            },
+            approve: 'Approve',
+            reject: 'Reject',
+            decided_toast: {
+                APPROUVEE: 'Version approved',
+                REFUSEE: 'Version rejected',
+            },
+            decision_toast: {
+                APPROUVEE: '{{login}} approved a version',
+                REFUSEE: '{{login}} rejected a version',
+                description: 'The details are in the list of versions.',
+            },
+            reviewer_only:
+                'Only a reviewer of the project can approve or reject a version.',
+            not_pending: 'This version is no longer waiting for a decision.',
+            no_access: 'You no longer have access to this project.',
             codes: {
                 STATUT_INVALIDE:
                     'The status of this version has changed: this action is no longer possible.',
