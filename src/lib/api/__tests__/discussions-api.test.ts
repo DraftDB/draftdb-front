@@ -13,6 +13,7 @@ import {
     cleErreurDiscussion,
     listerDiscussions,
     ouvrirDiscussion,
+    repondreDiscussion,
 } from '../discussions-api';
 
 const fetchMock = vi.fn();
@@ -108,6 +109,18 @@ describe('ouvrirDiscussion', () => {
     });
 });
 
+describe('repondreDiscussion', () => {
+    it('envoie le message dans la discussion', async () => {
+        repondre(discussionServeur('d/1'), 201);
+        expect((await repondreDiscussion('p', 'd/1', 'Oui'))?.id).toBe('d/1');
+        expect(requete()).toEqual([
+            'POST',
+            '/api/projets/p/discussions/d%2F1/messages',
+            { contenu: 'Oui' },
+        ]);
+    });
+});
+
 describe('cleErreurDiscussion', () => {
     it.each([
         [0, undefined, 'network'],
@@ -116,6 +129,8 @@ describe('cleErreurDiscussion', () => {
         [403, undefined, 'forbidden'],
         [404, 'ELEMENT_INTROUVABLE', 'element_introuvable'],
         [404, undefined, 'not_found'],
+        [409, 'DISCUSSION_REGLEE', 'discussion_reglee'],
+        [409, undefined, 'unknown'],
         [422, undefined, 'validation'],
         [500, undefined, 'unknown'],
     ])('%s %s : %s, traduite', (status, code, cas) => {

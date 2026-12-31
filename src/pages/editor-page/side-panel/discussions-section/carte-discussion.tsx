@@ -6,6 +6,7 @@ import { Button } from '@/components/button/button';
 import type { Discussion } from '@/lib/domain/discussion';
 import { cn } from '@/lib/utils';
 import { DateMessage, FilDiscussion } from './fil-discussion';
+import { ReponseDiscussion } from './reponse-discussion';
 
 export interface CarteDiscussionProps {
     discussion: Discussion;
@@ -135,6 +136,7 @@ export const CarteDiscussion: React.FC<CarteDiscussionProps> = ({
             {depliee ? (
                 <div id={idFil} className="flex flex-col gap-3 border-t p-3">
                     <FilDiscussion messages={messages} />
+                    <ReponseDiscussion idDiscussion={id} statut={statut} />
                 </div>
             ) : null}
         </li>

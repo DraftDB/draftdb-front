@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
     listerDiscussions: vi.fn(),
     ouvrirDiscussion: vi.fn(),
+    repondreDiscussion: vi.fn(),
 }));
 vi.mock('@/lib/api/discussions-api', () => ({
     ...api,
     cleErreurDiscussion: () => 'erreur',
 }));
 
+import { ApiError } from '@/lib/api/http-core';
 import { discussionSchema } from '@/lib/domain/discussion';
 import { discussionServeur, messageServeur } from '@/test/discussions';
 import { creerSeanceDiscussions } from '../seance-discussions';
@@ -217,5 +219,48 @@ describe('ouverture', () => {
         seance.ecrire('nouvelle:t', 'en cours');
         seance.recevoir(discussion('d1'));
         expect(seance.brouillon('nouvelle:t')?.texte).toBe('en cours');
+    });
+});
+
+describe('réponse', () => {
+    it('ajoute le message et vide la saisie de ce fil seulement', async () => {
+        const seance = creer();
+        seance.recevoir(avecMessages('d1', 1));
+        seance.ecrire('reponse:d1', ' Oui ');
+        seance.ecrire('reponse:d2', 'autre fil');
+        api.repondreDiscussion.mockResolvedValue(avecMessages('d1', 2));
+        await seance.repondre('d1');
+        expect(api.repondreDiscussion.mock.calls).toEqual([['p', 'd1', 'Oui']]);
+        expect(seance.etat.lire().discussions[0].messages).toHaveLength(2);
+        expect(seance.brouillon('reponse:d1')).toBeUndefined();
+        expect(seance.brouillon('reponse:d2')?.texte).toBe('autre fil');
+    });
+
+    it('l’écho du canal arrivé avant la réponse ne double rien', async () => {
+        const seance = creer();
+        seance.recevoir(avecMessages('d1', 1));
+        seance.ecrire('reponse:d1', 'Oui');
+        api.repondreDiscussion.mockImplementation(async () => {
+            seance.recevoir(avecMessages('d1', 2));
+            seance.recevoir(avecMessages('d1', 3));
+            return avecMessages('d1', 2);
+        });
+        await seance.repondre('d1');
+        expect(ids(seance)).toEqual(['d1']);
+        expect(seance.etat.lire().discussions[0].messages).toHaveLength(3);
+    });
+
+    it('réglée entre-temps (409) : saisie gardée, liste relue', async () => {
+        const seance = creer();
+        seance.ecrire('reponse:d1', 'Oui');
+        api.repondreDiscussion.mockRejectedValue(
+            new ApiError({ status: 409, message: 'x' })
+        );
+        await seance.repondre('d1');
+        expect(seance.brouillon('reponse:d1')).toMatchObject({
+            texte: 'Oui',
+            erreur: 'erreur',
+        });
+        expect(api.listerDiscussions).toHaveBeenCalledTimes(1);
     });
 });

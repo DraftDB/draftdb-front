@@ -1005,10 +1005,15 @@ export const fr: LanguageTranslation = {
             message_count_one: '{{count}} message',
             message_count_other: '{{count}} messages',
             thread: 'Messages de la discussion',
+            settled_reply:
+                'Cette discussion est réglée : on ne peut plus y répondre.',
             form: {
                 new_label: 'Premier message',
                 new_placeholder: 'Question, remarque ou proposition…',
                 new_submit: 'Ouvrir la discussion',
+                reply_label: 'Votre réponse',
+                reply_placeholder: 'Répondre dans ce fil…',
+                reply_submit: 'Répondre',
                 cancel: 'Annuler',
                 sending: 'Envoi…',
                 hint: 'Ctrl ou ⌘ + Entrée pour envoyer',
@@ -1025,6 +1030,8 @@ export const fr: LanguageTranslation = {
                 not_found: 'Le projet ou la discussion est introuvable.',
                 element_introuvable:
                     "Cet élément n'existe pas ou plus sur le serveur.",
+                discussion_reglee:
+                    'Cette discussion vient d’être réglée : on ne peut plus y répondre.',
                 validation: 'Le serveur a refusé ce message.',
                 unknown: "Une erreur inattendue s'est produite.",
             },

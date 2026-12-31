@@ -54,6 +54,7 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Supprimer une relation** (suite du CU 2.4) | « Supprimer » dans l'onglet Refs ou sur le lien du canevas, touche Suppr sur un lien sélectionné | `DELETE /api/projets/{id}/relations/{id_relation}` |
 | **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` |
 | **Ouvrir une discussion sur une table ou une colonne** (CU 2.8) | Clic droit sur une table du canevas, icône de discussion d'une table ou d'une colonne (canevas et liste latérale), onglet « Discussions » | `GET` et `POST /api/projets/{id}/discussions` |
+| **Répondre dans une discussion** (CU 2.9) | Onglet « Discussions », discussion dépliée | `POST /api/projets/{id}/discussions/{id_discussion}/messages` |
 | **Lister les participants** (CU 1.2) | Menu Actions → « Participants… » | `GET /api/projets/{id}/participants` |
 | **Inviter un participant** (CU 1.2) | Boîte « Participants », formulaire d'invitation | `POST /api/projets/{id}/participants` (responsable du projet seulement) |
 | **Modifier les rôles d'un participant** (CU 1.3) | Boîte « Participants », cases Concepteur et Relecteur de la personne | `PATCH /api/projets/{id}/participants/{id_utilisateur}` (responsable du projet seulement) |
@@ -331,6 +332,7 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 Une table ou une colonne peut porter des fils de discussion. L'onglet **« Discussions »** de la barre latérale les montre tous, les plus récents d'abord ; une icône signale chaque élément discuté, sur le canevas et dans la liste des tables. En mode local, rien de cela n'apparaît.
 
 - **Ouvrir** : clic droit sur une table → « Ouvrir une discussion », ou l'icône de discussion d'une table ou d'une colonne (au survol sur le canevas). Le panneau s'ouvre sur l'élément, le curseur dans le formulaire. `Ctrl` ou `⌘` + `Entrée` envoie. Un message a de 1 à 2000 caractères.
+- **Répondre** : déplier une discussion, écrire sous le fil. On ne répond pas à une discussion réglée (409 `DISCUSSION_REGLEE`) ; si elle est réglée pendant la saisie, le texte reste affiché. On répond encore quand l'élément a été supprimé (RG-25).
 - **Tout participant** peut écrire, même relecteur et même quand quelqu'un d'autre a la main (RG-29) : la lecture seule de l'éditeur ne concerne que le schéma.
 - Un clic sur l'icône d'un élément discuté montre ses discussions ; la cible d'une discussion centre la vue sur sa table.
 - Une discussion suit son élément par son identifiant : elle affiche son nom actuel. Si l'élément est supprimé, elle reste dans le panneau, avec « Élément supprimé ».

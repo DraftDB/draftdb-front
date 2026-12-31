@@ -983,10 +983,15 @@ export const en = {
             message_count_one: '{{count}} message',
             message_count_other: '{{count}} messages',
             thread: 'Discussion messages',
+            settled_reply:
+                'This discussion is settled: it can no longer be replied to.',
             form: {
                 new_label: 'First message',
                 new_placeholder: 'Question, remark or suggestion…',
                 new_submit: 'Start the discussion',
+                reply_label: 'Your reply',
+                reply_placeholder: 'Reply in this thread…',
+                reply_submit: 'Reply',
                 cancel: 'Cancel',
                 sending: 'Sending…',
                 hint: 'Ctrl or ⌘ + Enter to send',
@@ -1002,6 +1007,8 @@ export const en = {
                 not_found: 'The project or discussion could not be found.',
                 element_introuvable:
                     'This element does not exist on the server, or no longer does.',
+                discussion_reglee:
+                    'This discussion was just settled: it can no longer be replied to.',
                 validation: 'The server refused this message.',
                 unknown: 'An unexpected error occurred.',
             },

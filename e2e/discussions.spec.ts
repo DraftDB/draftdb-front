@@ -146,6 +146,14 @@ const simulerDiscussions = async (page: Page) => {
                 return route.fulfill({ status: 503, body: '' });
             }
             const corps = requete.postDataJSON();
+            const [, id, action] =
+                /discussions\/(\w+)\/(\w+)$/.exec(requete.url()) ?? [];
+            const visee = discussions.find((d) => d.id_discussion === id);
+            if (visee && action === 'messages') {
+                ajouterMessage(visee, ALICE, corps.contenu);
+                diffuser(visee);
+                return route.fulfill({ status: 201, json: visee });
+            }
             const discussion = ouvrir(ALICE, corps.id_element, corps.contenu);
             diffuser(discussion);
             return route.fulfill({ status: 201, json: discussion });
@@ -189,6 +197,10 @@ const simulerDiscussions = async (page: Page) => {
         /** Ce que fait zoe, vu par alice. */
         zoeOuvre: (idElement: string, contenu: string) =>
             diffuser(ouvrir(ZOE, idElement, contenu)),
+        zoeRepond: (contenu: string) => {
+            ajouterMessage(discussions[0], ZOE, contenu);
+            diffuser(discussions[0]);
+        },
         enPanne: (valeur: boolean) => {
             panne = valeur;
         },
@@ -292,6 +304,27 @@ test.describe('Discussions (API simulée), éditeur en lecture seule', () => {
             .click();
         await expect(cartes(page)).toHaveCount(2);
     });
+
+    test('répondre dans une discussion', async ({ page }) => {
+        const back = await simulerDiscussions(page);
+        back.zoeOuvre(ID_TABLE, 'On la renomme ?');
+        await noeud(page, 'client').getByTestId('discussion-indicator').click();
+        await page.getByTestId('discussion-toggle').click();
+        const zone = page.getByLabel('Votre réponse');
+        const messages = page.getByTestId('discussion-message');
+
+        await zone.fill('Oui, « clients »');
+        back.zoeRepond('Au pluriel ?');
+        await expect(messages).toHaveCount(2);
+        await expect(zone).toHaveValue('Oui, « clients »');
+        await page
+            .getByRole('button', { name: 'Répondre', exact: true })
+            .click();
+        await expect(messages).toHaveCount(3);
+        await expect(messages.last()).toContainText('Oui, « clients »');
+        await expect(zone).toHaveValue('');
+        await expect(zone).toBeFocused();
+    });
 });
 
 // Contre le VRAI back. Prérequis et lancement : voir full-stack.spec.ts.
@@ -333,6 +366,12 @@ test.describe('Discussions (vrai back)', () => {
             .getByTestId('discussion-indicator')
             .click();
         await expect(cartes(alice)).toContainText('Pourquoi un s ?');
+        await alice.getByTestId('discussion-toggle').click();
+        await alice.getByLabel('Votre réponse').fill('Par convention.');
+        await alice
+            .getByRole('button', { name: 'Répondre', exact: true })
+            .click();
+        await expect(remi.getByRole('log')).toContainText('Par convention.');
 
         await contexte.close();
     });
