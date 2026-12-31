@@ -983,7 +983,8 @@ export const en = {
             message_count_one: '{{count}} message',
             message_count_other: '{{count}} messages',
             thread: 'Discussion messages',
-            settled_reply: 'This discussion is settled. Reopen it to reply.',
+            settled_reply:
+                'This discussion is settled: it can no longer be replied to.',
             filter: 'Discussion status',
             filter_all: 'All ({{n}})',
             filter_open: 'Open ({{n}})',
@@ -1000,11 +1001,6 @@ export const en = {
             decision: 'Decision:',
             already_settled:
                 'Someone else just settled this discussion. Your text was not sent.',
-            reopen: 'Reopen the discussion',
-            reopened_by: '{{login}} reopened the discussion',
-            reason: 'Reason:',
-            already_open:
-                'Someone else just reopened this discussion. Your text was not sent.',
             form: {
                 new_label: 'First message',
                 new_placeholder: 'Question, remark or suggestion…',
@@ -1015,9 +1011,6 @@ export const en = {
                 decision_label: 'Decision made (optional, but recommended)',
                 decision_placeholder: 'What was decided, and why…',
                 decision_submit: 'Mark as settled',
-                reason_label: 'Reason (optional)',
-                reason_placeholder: 'Why reopen it…',
-                reason_submit: 'Reopen the discussion',
                 cancel: 'Cancel',
                 sending: 'Sending…',
                 hint: 'Ctrl or ⌘ + Enter to send',
@@ -1034,8 +1027,7 @@ export const en = {
                 element_introuvable:
                     'This element does not exist on the server, or no longer does.',
                 discussion_reglee:
-                    'This discussion was just settled. Reopen it to reply.',
-                discussion_ouverte: 'This discussion is already open.',
+                    'This discussion was just settled: it can no longer be replied to.',
                 validation: 'The server refused this message.',
                 unknown: 'An unexpected error occurred.',
             },

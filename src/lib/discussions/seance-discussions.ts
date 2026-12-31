@@ -4,7 +4,6 @@ import {
     listerDiscussions,
     ouvrirDiscussion,
     repondreDiscussion,
-    rouvrirDiscussion,
 } from '@/lib/api/discussions-api';
 import type { CleErreurDiscussion } from '@/lib/api/discussions-api';
 import { ApiError } from '@/lib/api/http-core';
@@ -77,15 +76,11 @@ export interface SeanceDiscussions {
     repondre: (idDiscussion: string) => Promise<void>;
     /** Envoie la saisie `cloture:<idDiscussion>`, qui peut être vide. */
     cloturer: (idDiscussion: string) => Promise<void>;
-    /** Envoie la saisie `reouverture:<idDiscussion>`, qui peut être vide. */
-    rouvrir: (idDiscussion: string) => Promise<void>;
 }
 
 export const cleNouvelle = (idElement: string) => `nouvelle:${idElement}`;
 export const cleReponse = (idDiscussion: string) => `reponse:${idDiscussion}`;
 export const cleCloture = (idDiscussion: string) => `cloture:${idDiscussion}`;
-export const cleReouverture = (idDiscussion: string) =>
-    `reouverture:${idDiscussion}`;
 
 const parDateDecroissante = (a: Discussion, b: Discussion) =>
     Date.parse(b.dateOuverture) - Date.parse(a.dateOuverture);
@@ -227,18 +222,6 @@ export const creerSeanceDiscussions = ({
         }
     };
 
-    /** Clôture ou réouverture : le texte est facultatif. */
-    const changerStatut = (
-        id: string,
-        cle: string,
-        action: typeof cloturerDiscussion
-    ) =>
-        envoyer(cle, (contenu) => action(idProjet, id, contenu || null), {
-            facultatif: true,
-            // Le formulaire disparaît : le focus va à l'en-tête.
-            apres: () => changerVue({ aFocaliser: id }),
-        });
-
     return {
         etat,
         vue,
@@ -299,8 +282,15 @@ export const creerSeanceDiscussions = ({
             envoyer(cleReponse(id), (contenu) =>
                 repondreDiscussion(idProjet, id, contenu)
             ),
-        cloturer: (id) => changerStatut(id, cleCloture(id), cloturerDiscussion),
-        rouvrir: (id) =>
-            changerStatut(id, cleReouverture(id), rouvrirDiscussion),
+        cloturer: (id) =>
+            envoyer(
+                cleCloture(id),
+                (contenu) => cloturerDiscussion(idProjet, id, contenu || null),
+                {
+                    facultatif: true,
+                    // Le formulaire disparaît : le focus va à l'en-tête.
+                    apres: () => changerVue({ aFocaliser: id }),
+                }
+            ),
     };
 };

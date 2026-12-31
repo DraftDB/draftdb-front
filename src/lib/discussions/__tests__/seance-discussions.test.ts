@@ -5,7 +5,6 @@ const api = vi.hoisted(() => ({
     ouvrirDiscussion: vi.fn(),
     repondreDiscussion: vi.fn(),
     cloturerDiscussion: vi.fn(),
-    rouvrirDiscussion: vi.fn(),
 }));
 vi.mock('@/lib/api/discussions-api', () => ({
     ...api,
@@ -318,21 +317,5 @@ describe('clôture', () => {
         expect(seance.brouillon('cloture:d1')?.envoi).toBe(true);
         reponse.resoudre(reglee(2));
         await fin;
-    });
-});
-
-describe('réouverture', () => {
-    it.each([
-        ['Nouveau besoin', 'Nouveau besoin'],
-        ['', null],
-    ])('raison « %s » : envoyée %s', async (texte, raison) => {
-        const seance = creer();
-        seance.recevoir({ ...avecMessages('d1', 2), statut: 'REGLEE' });
-        seance.ecrire('reouverture:d1', texte);
-        api.rouvrirDiscussion.mockResolvedValue(avecMessages('d1', 3));
-        await seance.rouvrir('d1');
-        expect(api.rouvrirDiscussion.mock.calls).toEqual([['p', 'd1', raison]]);
-        expect(seance.compter('t', 'OUVERTE')).toBe(1);
-        expect(seance.brouillon('reouverture:d1')).toBeUndefined();
     });
 });

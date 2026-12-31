@@ -71,17 +71,6 @@ export const cloturerDiscussion = (
         decision,
     });
 
-/** `raison` : null si rien n'est noté. */
-export const rouvrirDiscussion = (
-    idProjet: string,
-    idDiscussion: string,
-    raison: string | null
-): Promise<Discussion | null> =>
-    ecrire(
-        `${chemin(idProjet)}/${encodeURIComponent(idDiscussion)}/reouverture`,
-        { raison }
-    );
-
 const casErreur = (error: unknown) => {
     if (isServeurIndisponible(error)) {
         return 'network';
@@ -101,9 +90,7 @@ const casErreur = (error: unknown) => {
         case 409:
             return error.code === 'DISCUSSION_REGLEE'
                 ? 'discussion_reglee'
-                : error.code === 'DISCUSSION_OUVERTE'
-                  ? 'discussion_ouverte'
-                  : 'unknown';
+                : 'unknown';
         case 422:
             return 'validation';
         default:

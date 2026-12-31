@@ -163,12 +163,6 @@ const simulerDiscussions = async (page: Page) => {
                 diffuser(visee);
                 return route.fulfill({ status: 201, json: visee });
             }
-            if (visee && action === 'reouverture') {
-                visee.statut = 'OUVERTE';
-                ajouterMessage(visee, ALICE, corps.raison, 'REOUVERTURE');
-                diffuser(visee);
-                return route.fulfill({ json: visee });
-            }
             if (visee && action === 'cloture') {
                 visee.statut = 'REGLEE';
                 ajouterMessage(visee, ALICE, corps.decision, 'CLOTURE');
@@ -445,32 +439,6 @@ test.describe('Discussions (API simulée), éditeur en lecture seule', () => {
         await expect(
             page.getByRole('button', { name: 'Répondre', exact: true })
         ).toBeDisabled();
-
-        // Rouvrir : la décision reste, et la réponse gardée peut partir.
-        await page
-            .getByRole('button', { name: 'Rouvrir la discussion' })
-            .click();
-        const raison = page.getByLabel('Raison (facultative)');
-        await expect(raison).toBeFocused();
-        await raison.fill('Pas tranché.');
-        await page
-            .getByRole('button', { name: 'Rouvrir la discussion' })
-            .click();
-        await expect(page.getByTestId('discussion-status')).toHaveText(
-            'En cours'
-        );
-        await expect(page.getByRole('log')).toContainText('Pas tranché.');
-        await expect(page.getByTestId('discussion-decision')).toContainText(
-            'Non.'
-        );
-        await expect(
-            noeud(page, 'client').getByTestId('discussion-indicator')
-        ).toHaveAttribute('data-status', 'open');
-        await expect(zone).toHaveValue('Je pense que');
-        await page
-            .getByRole('button', { name: 'Répondre', exact: true })
-            .click();
-        await expect(page.getByTestId('discussion-message')).toHaveCount(4);
     });
 });
 
@@ -532,15 +500,6 @@ test.describe('Discussions (vrai back)', () => {
         await expect(
             noeud(alice, 'clients').getByTestId('discussion-indicator')
         ).toHaveAttribute('data-status', 'settled');
-        await alice
-            .getByRole('button', { name: 'Rouvrir la discussion' })
-            .click();
-        await alice
-            .getByRole('button', { name: 'Rouvrir la discussion' })
-            .click();
-        await expect(remi.getByTestId('discussion-status')).toHaveText(
-            'En cours'
-        );
 
         await contexte.close();
     });
