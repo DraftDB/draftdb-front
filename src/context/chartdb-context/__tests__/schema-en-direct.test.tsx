@@ -309,6 +309,21 @@ describe('modifications des autres', () => {
         expect(restent).toEqual(['modifierTables', 'updateArea']);
     });
 
+    it('relecture après un trou : les déplacements restent annulables', async () => {
+        const { result } = monter();
+        mocks.ouvrirProjet.mockResolvedValue(
+            reponseOuverture(12, projet([table('t', { name: 'client' })]))
+        );
+        await act(async () => result.current.synchroniserSchema(12));
+        expect(noms(result)).toEqual(['client']);
+        expect(pile.resetUndoStack).not.toHaveBeenCalled();
+        const [[garder]] = pile.filtrer.mock.calls;
+        const restent = ['updateIndex', 'modifierTables'].filter((action) =>
+            garder({ action } as RedoUndoAction)
+        );
+        expect(restent).toEqual(['modifierTables']);
+    });
+
     it('import : le projet est relu et remplace tout', async () => {
         const { result } = monter();
         mocks.ouvrirProjet.mockResolvedValue(
