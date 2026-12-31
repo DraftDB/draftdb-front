@@ -14,6 +14,7 @@ import { ParticipantsDialog } from '@/dialogs/participants-dialog/participants-d
 import type { ExportSQLDialogProps } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportSQLDialog } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportScriptDialog } from '@/dialogs/export-script-dialog/export-script-dialog';
+import { MigrationScriptDialog } from '@/dialogs/migration-script-dialog/migration-script-dialog';
 import { DatabaseType } from '@/lib/domain/database-type';
 import type { CreateRelationshipDialogProps } from '@/dialogs/create-relationship-dialog/create-relationship-dialog';
 import { CreateRelationshipDialog } from '@/dialogs/create-relationship-dialog/create-relationship-dialog';
@@ -136,6 +137,10 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
     // Export script dialog (API mode)
     const [openExportScriptDialog, setOpenExportScriptDialog] = useState(false);
 
+    // Migration script dialog (API mode)
+    const [openMigrationScriptDialog, setOpenMigrationScriptDialog] =
+        useState(false);
+
     // Import database dialog
     const [openImportDatabaseDialog, setOpenImportDatabaseDialog] =
         useState(false);
@@ -241,6 +246,10 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                 closeExportSQLDialog: () => setOpenExportSQLDialog(false),
                 openExportScriptDialog: () => setOpenExportScriptDialog(true),
                 closeExportScriptDialog: () => setOpenExportScriptDialog(false),
+                openMigrationScriptDialog: () =>
+                    setOpenMigrationScriptDialog(true),
+                closeMigrationScriptDialog: () =>
+                    setOpenMigrationScriptDialog(false),
                 openCreateRelationshipDialog:
                     openCreateRelationshipDialogHandler,
                 closeCreateRelationshipDialog: () =>
@@ -295,6 +304,9 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                 {...exportSQLDialogParams}
             />
             <ExportScriptDialog dialog={{ open: openExportScriptDialog }} />
+            <MigrationScriptDialog
+                dialog={{ open: openMigrationScriptDialog }}
+            />
             <CreateRelationshipDialog
                 dialog={{ open: openCreateRelationshipDialog }}
                 {...createRelationshipDialogParams}
