@@ -13,7 +13,7 @@ import { DatabaseType } from '@/lib/domain/database-type';
 
 /**
  * Scripts SQL générés par le serveur : `POST /api/projets/{id_projet}/scripts/…`
- * (CU 3.7 : création, CU 3.6 : migration). Le serveur conserve chaque script, rattaché à la version
+ * (CU 3.7 : création). Le serveur conserve chaque script, rattaché à la version
  * qu'il décrit (RG-22) : c'est pourquoi le navigateur n'en produit pas lui-même
  * en mode API.
  *
@@ -63,15 +63,6 @@ export interface CreationScriptRequest {
     dialect: ScriptDialect;
     /** null : l'état courant, que le serveur enregistre d'abord en version. */
     versionId: string | null;
-}
-
-export interface MigrationScriptRequest {
-    dialect: ScriptDialect;
-    sourceVersionId: string;
-    /** Version approuvée. */
-    targetVersionId: string;
-    /** Faux : le serveur refuse (409) et liste les pertes, s'il y en a. */
-    lossesConfirmed: boolean;
 }
 
 /**
@@ -146,38 +137,4 @@ export async function generateCreationScript(
         { timeoutMs: TIMEOUT_MS, ...options }
     );
     return parseScript(text, { nature: 'CREATION', dialect });
-}
-
-export async function generateMigrationScript(
-    projectId: string,
-    request: MigrationScriptRequest,
-    options: VersionRequestOptions = {}
-): Promise<GeneratedScript> {
-    const { dialect, sourceVersionId, targetVersionId } = request;
-    const text = await requestVersionApi(
-        {
-            method: 'POST',
-            projectId,
-            route: 'scripts/migration',
-            body: JSON.stringify({
-                dialecte: dialect,
-                id_version_depart: sourceVersionId,
-                id_version_arrivee: targetVersionId,
-                pertes_confirmees: request.lossesConfirmed,
-            }),
-            expectedStatus: 201,
-            maxSuccessBytes: MAX_SCRIPT_BYTES,
-            maxErrorBytes: MAX_ERROR_BYTES,
-        },
-        { timeoutMs: TIMEOUT_MS, ...options }
-    );
-    const script = parseScript(text, { nature: 'MIGRATION', dialect });
-    if (
-        script.sourceVersionId?.toLowerCase() !==
-            sourceVersionId.toLowerCase() ||
-        script.targetVersionId.toLowerCase() !== targetVersionId.toLowerCase()
-    ) {
-        throw new VersionApiError('bad_response', { outcomeUncertain: true });
-    }
-    return script;
 }

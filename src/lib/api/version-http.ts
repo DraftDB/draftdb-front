@@ -6,7 +6,7 @@ import { isForbiddenCodePoint } from '@/lib/domain/version-rules';
 
 /**
  * Transport commun des routes `/api/projets/{id_projet}/versions` (CU 3.1 :
- * création, CU 3.2 : liste et consultation) et `…/scripts` (CU 3.6 et 3.7).
+ * création, CU 3.2 : liste et consultation) et `…/scripts` (CU 3.7).
  *
  * Mesures de sécurité (voir aussi les tests) :
  * - l'identifiant de projet (et de version) doit être un UUID, puis il est
@@ -352,7 +352,7 @@ export interface VersionRequest {
      * pour comparer une version avec l'état courant (CU 3.3). Par défaut,
      * les routes de versions. `scripts/…` : génération d'un script SQL.
      */
-    route?: 'versions' | 'project' | 'scripts/creation' | 'scripts/migration';
+    route?: 'versions' | 'project' | 'scripts/creation';
     /** Sous-route d'une version (POST, avec `versionId`). */
     action?: 'soumission' | 'decision';
     /** Corps JSON déjà sérialisé (POST seulement). */

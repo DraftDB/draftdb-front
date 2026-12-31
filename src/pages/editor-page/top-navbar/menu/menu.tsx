@@ -63,7 +63,6 @@ export const Menu: React.FC<MenuProps> = () => {
         openParticipantsDialog,
         openExportSQLDialog,
         openExportScriptDialog,
-        openMigrationScriptDialog,
         openImportDatabaseDialog,
         openExportImageDialog,
         openExportDiagramDialog,
@@ -212,12 +211,6 @@ export const Menu: React.FC<MenuProps> = () => {
                             </MenubarItem>
                             <MenubarItem onClick={compareVersions}>
                                 {t('menu.actions.compare_versions')}
-                            </MenubarItem>
-                            <MenubarItem
-                                data-testid="migration-script-menu-item"
-                                onClick={openMigrationScriptDialog}
-                            >
-                                {t('migration_script.menu_item')}
                             </MenubarItem>
                             <MenubarSeparator />
                             <MenubarItem onClick={openParticipantsDialog}>

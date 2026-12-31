@@ -1047,7 +1047,6 @@ export const fr: LanguageTranslation = {
             result: 'Script généré',
             ready: 'Le script est prêt.',
             warnings: 'Avertissements',
-            losses: 'Supprimé, ou risque d’être perdu',
             preview: 'Aperçu du script',
             download: 'Télécharger le fichier',
             close: 'Fermer',
@@ -1132,31 +1131,6 @@ export const fr: LanguageTranslation = {
                     "Le statut de cette version a changé : cette action n'est plus possible.",
                 AUCUN_RELECTEUR:
                     "Le projet n'a aucun relecteur. Demandez au responsable de donner ce rôle à un participant.",
-            },
-        },
-
-        migration_script: {
-            menu_item: 'Script de migration…',
-            title: 'Générer un script de migration',
-            description:
-                "Le script fait passer une base d'une version du schéma à une autre. DraftDB ne l'exécute jamais.",
-            manager_only:
-                'Seul le responsable du projet peut générer un script de migration.',
-            no_approved:
-                "Aucune version n'est encore approuvée. Soumettez une version, puis demandez à un relecteur de l'approuver : une migration mène toujours à une version approuvée.",
-            source: 'Version de départ',
-            target: "Version d'arrivée",
-            target_hint:
-                "Seules les versions approuvées sont proposées à l'arrivée.",
-            losses_title:
-                'Cette migration supprime ou risque de faire perdre :',
-            losses_hint:
-                "Aucun script n'a encore été généré. Vérifiez cette liste avant de confirmer.",
-            confirm_losses: 'Confirmer les pertes et générer',
-            codes: {
-                VERSION_NON_APPROUVEE:
-                    "La version d'arrivée n'est pas approuvée : le script ne peut pas être généré.",
-                VERSIONS_IDENTIQUES: 'Choisissez deux versions différentes.',
             },
         },
 

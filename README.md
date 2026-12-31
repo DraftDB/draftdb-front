@@ -65,7 +65,6 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Soumettre une version à approbation** (CU 3.4) | Liste des versions (« Consulter une version antérieure… »), bouton « Soumettre à approbation » | `POST /api/projets/{id}/versions/{id_version}/soumission` (concepteurs seulement) |
 | **Approuver ou refuser une version** (CU 3.5) | Bouton « Versions à relire » en haut de l'éditeur, ou « Décider » dans la liste des versions | `POST /api/projets/{id}/versions/{id_version}/decision` (relecteurs seulement) |
 | **Exporter le schéma en SQL** (CU 3.7) | Menu Actions → « Exporter SQL… » | `POST /api/projets/{id}/scripts/creation` (responsable du projet seulement) |
-| **Générer un script de migration** (CU 3.6) | Menu Actions → « Script de migration… » | `POST /api/projets/{id}/scripts/migration` (responsable du projet seulement) |
 
 Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mode-api-draftdb).
 
@@ -394,15 +393,6 @@ Le code est dans `src/dialogs/decide-version-dialog/` et `src/lib/api/version-wo
 
 Le code est dans `src/lib/api/scripts.ts`, `src/dialogs/export-script-dialog/` et `src/dialogs/common/` (choix de la version et du SGBD, résultat).
 
-### Générer un script de migration (CU 3.6)
-
-- Pour un projet du serveur, menu **Actions → « Script de migration… »**. Le responsable choisit la version de départ, la version d'arrivée et le SGBD. Par défaut, la migration va de l'avant-dernière version approuvée à la dernière.
-- **L'arrivée est toujours une version approuvée** (EX-15) : les autres ne sont pas proposées. Le départ peut être n'importe quelle version du projet. Sans version approuvée, la boîte explique comment en obtenir une.
-- **Les pertes sont montrées avant** (EX-04). S'il y en a, le serveur ne génère rien et les liste (409 `PERTES_A_CONFIRMER`). « Confirmer les pertes et générer » renvoie la demande avec `pertes_confirmees: true`. Changer une version ou le SGBD annule cette confirmation. Une liste de pertes illisible fait refuser la réponse.
-- Le résultat s'affiche comme pour l'export SQL, avec la liste des pertes. DraftDB n'exécute jamais le script.
-
-Le code est dans `src/dialogs/migration-script-dialog/` et `src/lib/api/scripts.ts`.
-
 ### Erreurs
 
 Les erreurs du serveur s'affichent dans une notification (sauf pour les versions et les participants, dont les erreurs restent dans la boîte ouverte) : réseau injoignable, 401 (session expirée), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide), sauf pour les participants, où il signale une personne déjà présente ou un responsable qui ne peut pas être retiré. Pour un 422, le message exact du back est affiché.
@@ -431,7 +421,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` contient les deux sortes de tests. `export-sql.spec.ts`, `approbation-version.spec.ts` et `script-migration.spec.ts` simulent l'API et le temps réel ; le dernier contient aussi un parcours complet contre le vrai back. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. `export-sql.spec.ts` et `approbation-version.spec.ts` simulent l'API et le temps réel. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -482,7 +472,7 @@ src/
 ├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage, règles des versions, différences entre deux schémas)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)
-├── dialogs/          # Boîtes de dialogue (création de projet, participants, nom de table, import de dump, création, consultation et comparaison de versions, export SQL et script de migration par le serveur…)
+├── dialogs/          # Boîtes de dialogue (création de projet, participants, nom de table, import de dump, création, consultation et comparaison de versions, export SQL par le serveur…)
 ├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence, useCreateVersion, useInviteParticipant, useParticipants, useVersionHistory, useCompareVersions)
 ├── pages/            # Pages routées : éditeur (editor-page), connexion, inscription, projets, compte
 ├── components/       # Composants UI (shadcn/ui, Radix UI)

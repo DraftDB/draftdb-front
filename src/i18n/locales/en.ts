@@ -1026,7 +1026,6 @@ export const en = {
             result: 'Generated script',
             ready: 'The script is ready.',
             warnings: 'Warnings',
-            losses: 'Deleted, or may be lost',
             preview: 'Script preview',
             download: 'Download the file',
             close: 'Close',
@@ -1109,29 +1108,6 @@ export const en = {
                     'The status of this version has changed: this action is no longer possible.',
                 AUCUN_RELECTEUR:
                     'The project has no reviewer. Ask the manager to give this role to a participant.',
-            },
-        },
-
-        migration_script: {
-            menu_item: 'Migration script…',
-            title: 'Generate a migration script',
-            description:
-                'The script turns a database from one version of the schema into another. DraftDB never runs it.',
-            manager_only:
-                'Only the project manager can generate a migration script.',
-            no_approved:
-                'No version is approved yet. Submit a version, then ask a reviewer to approve it: a migration always goes to an approved version.',
-            source: 'From version',
-            target: 'To version',
-            target_hint: 'Only approved versions can be the target.',
-            losses_title: 'This migration deletes or may lose:',
-            losses_hint:
-                'No script has been generated yet. Check this list before you confirm.',
-            confirm_losses: 'Confirm the losses and generate',
-            codes: {
-                VERSION_NON_APPROUVEE:
-                    'The target version is not approved: the script cannot be generated.',
-                VERSIONS_IDENTIQUES: 'Choose two different versions.',
             },
         },
 
