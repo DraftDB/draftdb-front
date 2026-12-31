@@ -30,6 +30,7 @@ vi.mock('@/lib/api/discussions-api', () => ({
     ouvrirDiscussion: vi.fn(),
     repondreDiscussion: vi.fn(),
     cloturerDiscussion: vi.fn(),
+    rouvrirDiscussion: vi.fn(),
     cleErreurDiscussion: () => 'erreur',
 }));
 

@@ -15,6 +15,7 @@ import {
     listerDiscussions,
     ouvrirDiscussion,
     repondreDiscussion,
+    rouvrirDiscussion,
 } from '../discussions-api';
 
 const fetchMock = vi.fn();
@@ -142,6 +143,20 @@ describe('cloturerDiscussion', () => {
     });
 });
 
+describe('rouvrirDiscussion', () => {
+    it.each(['Nouveau besoin', null])('raison : %s', async (raison) => {
+        repondre(discussionServeur('d1'));
+        expect((await rouvrirDiscussion('p', 'd1', raison))?.statut).toBe(
+            'OUVERTE'
+        );
+        expect(requete()).toEqual([
+            'POST',
+            '/api/projets/p/discussions/d1/reouverture',
+            { raison },
+        ]);
+    });
+});
+
 describe('cleErreurDiscussion', () => {
     it.each([
         [0, undefined, 'network'],
@@ -151,6 +166,7 @@ describe('cleErreurDiscussion', () => {
         [404, 'ELEMENT_INTROUVABLE', 'element_introuvable'],
         [404, undefined, 'not_found'],
         [409, 'DISCUSSION_REGLEE', 'discussion_reglee'],
+        [409, 'DISCUSSION_OUVERTE', 'discussion_ouverte'],
         [409, undefined, 'unknown'],
         [422, undefined, 'validation'],
         [500, undefined, 'unknown'],

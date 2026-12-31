@@ -1,5 +1,5 @@
 import React from 'react';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MessageDiscussion } from '@/lib/domain/discussion';
 import { formatVersionDate } from '@/lib/domain/version-label';
@@ -52,6 +52,16 @@ export const FilDiscussion: React.FC<{ messages: MessageDiscussion[] }> = ({
                                             login: auteur,
                                         })}
                                     </>
+                                ) : nature === 'REOUVERTURE' ? (
+                                    <>
+                                        <RotateCcw
+                                            aria-hidden
+                                            className="size-3.5 text-marque"
+                                        />
+                                        {t('discussions_panel.reopened_by', {
+                                            login: auteur,
+                                        })}
+                                    </>
                                 ) : (
                                     auteur
                                 )}
@@ -63,6 +73,11 @@ export const FilDiscussion: React.FC<{ messages: MessageDiscussion[] }> = ({
                             <Decision contenu={contenu} />
                         ) : (
                             <p className="select-text whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+                                {nature === 'REOUVERTURE' ? (
+                                    <span className="font-semibold">
+                                        {t('discussions_panel.reason')}{' '}
+                                    </span>
+                                ) : null}
                                 {contenu}
                             </p>
                         )}

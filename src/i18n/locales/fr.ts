@@ -1006,7 +1006,7 @@ export const fr: LanguageTranslation = {
             message_count_other: '{{count}} messages',
             thread: 'Messages de la discussion',
             settled_reply:
-                'Cette discussion est réglée : on ne peut plus y répondre.',
+                'Cette discussion est réglée. Rouvrez-la pour y répondre.',
             filter: 'Statut des discussions',
             filter_all: 'Toutes ({{n}})',
             filter_open: 'En cours ({{n}})',
@@ -1023,6 +1023,11 @@ export const fr: LanguageTranslation = {
             decision: 'Décision :',
             already_settled:
                 "Quelqu'un d'autre vient de régler cette discussion. Votre texte n'a pas été envoyé.",
+            reopen: 'Rouvrir la discussion',
+            reopened_by: '{{login}} a rouvert la discussion',
+            reason: 'Raison :',
+            already_open:
+                "Quelqu'un d'autre vient de rouvrir cette discussion. Votre texte n'a pas été envoyé.",
             form: {
                 new_label: 'Premier message',
                 new_placeholder: 'Question, remarque ou proposition…',
@@ -1034,6 +1039,9 @@ export const fr: LanguageTranslation = {
                     'Décision prise (facultative, mais recommandée)',
                 decision_placeholder: 'Ce qui a été décidé, et pourquoi…',
                 decision_submit: 'Marquer comme réglée',
+                reason_label: 'Raison (facultative)',
+                reason_placeholder: 'Pourquoi la rouvrir…',
+                reason_submit: 'Rouvrir la discussion',
                 cancel: 'Annuler',
                 sending: 'Envoi…',
                 hint: 'Ctrl ou ⌘ + Entrée pour envoyer',
@@ -1051,7 +1059,8 @@ export const fr: LanguageTranslation = {
                 element_introuvable:
                     "Cet élément n'existe pas ou plus sur le serveur.",
                 discussion_reglee:
-                    'Cette discussion vient d’être réglée : on ne peut plus y répondre.',
+                    'Cette discussion vient d’être réglée. Rouvrez-la pour y répondre.',
+                discussion_ouverte: 'Cette discussion est déjà ouverte.',
                 validation: 'Le serveur a refusé ce message.',
                 unknown: "Une erreur inattendue s'est produite.",
             },

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     ouvrirDiscussion: vi.fn(),
     repondreDiscussion: vi.fn(),
     cloturerDiscussion: vi.fn(),
+    rouvrirDiscussion: vi.fn(),
     focusOnTable: vi.fn(),
     chartdb: {} as Record<string, unknown>,
 }));
@@ -16,6 +17,7 @@ vi.mock('@/lib/api/discussions-api', () => ({
     ouvrirDiscussion: mocks.ouvrirDiscussion,
     repondreDiscussion: mocks.repondreDiscussion,
     cloturerDiscussion: mocks.cloturerDiscussion,
+    rouvrirDiscussion: mocks.rouvrirDiscussion,
     cleErreurDiscussion: () => 'erreur',
 }));
 vi.mock('@/hooks/use-chartdb', () => ({ useChartDB: () => mocks.chartdb }));
@@ -449,5 +451,90 @@ describe('DiscussionsSection : clôturer', () => {
         expect(screen.queryByRole('textbox')).toBeNull();
         expect(screen.queryByTestId('discussion-settle')).toBeNull();
         expect(screen.queryByTestId('discussion-new')).toBeNull();
+    });
+});
+
+describe('DiscussionsSection : rouvrir', () => {
+    const REGLEE = [
+        messageServeur('m1', 'Unique ?'),
+        messageServeur('m2', 'Oui, unique', { nature: 'CLOTURE' }),
+    ];
+    const reglee = () =>
+        discussion('d1', { statut: 'REGLEE', messages: REGLEE });
+    const rouverte = (raison: string | null) =>
+        discussion('d1', {
+            messages: [
+                ...REGLEE,
+                messageServeur('m3', raison, {
+                    nature: 'REOUVERTURE',
+                    auteur: 'bob',
+                }),
+            ],
+        });
+    const demander = async () => {
+        await rendre([reglee()]);
+        await userEvent.click(screen.getByTestId('discussion-toggle'));
+        await userEvent.click(screen.getByTestId('discussion-reopen'));
+        return screen.getByLabelText('form.reason_label');
+    };
+    const confirmer = () =>
+        userEvent.click(
+            screen.getByRole('button', { name: 'form.reason_submit' })
+        );
+
+    it('avec une raison : la décision reste visible, on peut répondre', async () => {
+        const champ = await demander();
+        expect(champ).toHaveFocus();
+        await userEvent.type(champ, 'Nouveau besoin');
+        mocks.rouvrirDiscussion.mockResolvedValue(rouverte('Nouveau besoin'));
+        await confirmer();
+        expect(mocks.rouvrirDiscussion.mock.calls).toEqual([
+            ['p', 'd1', 'Nouveau besoin'],
+        ]);
+        const fil = screen.getByRole('log');
+        expect(fil).toHaveTextContent('decision Oui, unique');
+        expect(fil).toHaveTextContent(/reopened_by bob.*reason Nouveau besoin/);
+        expect(screen.getByTestId('discussion-status')).toHaveTextContent(
+            'status_open'
+        );
+        expect(screen.getByLabelText('form.reply_label')).toBeInTheDocument();
+    });
+
+    it('la raison est facultative', async () => {
+        await demander();
+        mocks.rouvrirDiscussion.mockResolvedValue(rouverte(null));
+        await confirmer();
+        expect(mocks.rouvrirDiscussion.mock.calls).toEqual([['p', 'd1', null]]);
+        expect(screen.getByRole('log')).not.toHaveTextContent('reason');
+    });
+
+    it('une discussion ouverte ne se rouvre pas', async () => {
+        await rendre([rouverte(null)]);
+        await userEvent.click(screen.getByTestId('discussion-toggle'));
+        expect(screen.queryByTestId('discussion-reopen')).toBeNull();
+        expect(screen.getByTestId('discussion-settle')).toBeInTheDocument();
+    });
+
+    it('rouverte par un autre pendant la saisie : la raison écrite reste', async () => {
+        const champ = await demander();
+        await userEvent.type(champ, 'Ma raison');
+        act(() => seance.recevoir(rouverte('La sienne')));
+        expect(champ).toHaveValue('Ma raison');
+        expect(champ).toHaveFocus();
+        expect(screen.getByTestId('discussion-form-blocked')).toHaveTextContent(
+            'already_open'
+        );
+    });
+
+    it('réglée pendant une réponse, puis rouverte : la réponse peut partir', async () => {
+        await rendre([discussion('d1', { messages: REGLEE.slice(0, 1) })]);
+        await userEvent.click(screen.getByTestId('discussion-toggle'));
+        await userEvent.type(zone(), 'en cours');
+        act(() => seance.recevoir(reglee()));
+        const envoi = screen.getByRole('button', { name: 'form.reply_submit' });
+        expect(envoi).toBeDisabled();
+        act(() => seance.recevoir(rouverte(null)));
+        expect(zone()).toHaveValue('en cours');
+        expect(envoi).toBeEnabled();
     });
 });
