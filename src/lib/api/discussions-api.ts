@@ -47,6 +47,16 @@ export const ouvrirDiscussion = (
 ): Promise<Discussion | null> =>
     ecrire(chemin(idProjet), { id_element: idElement, contenu });
 
+/** Refusé (409 `DISCUSSION_REGLEE`) si la discussion est réglée. */
+export const repondreDiscussion = (
+    idProjet: string,
+    idDiscussion: string,
+    contenu: string
+): Promise<Discussion | null> =>
+    ecrire(`${chemin(idProjet)}/${encodeURIComponent(idDiscussion)}/messages`, {
+        contenu,
+    });
+
 const casErreur = (error: unknown) => {
     if (isServeurIndisponible(error)) {
         return 'network';
@@ -63,6 +73,10 @@ const casErreur = (error: unknown) => {
             return error.code === 'ELEMENT_INTROUVABLE'
                 ? 'element_introuvable'
                 : 'not_found';
+        case 409:
+            return error.code === 'DISCUSSION_REGLEE'
+                ? 'discussion_reglee'
+                : 'unknown';
         case 422:
             return 'validation';
         default:

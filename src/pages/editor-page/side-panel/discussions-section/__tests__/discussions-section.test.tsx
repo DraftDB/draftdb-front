@@ -6,12 +6,14 @@ import userEvent from '@testing-library/user-event';
 const mocks = vi.hoisted(() => ({
     listerDiscussions: vi.fn(),
     ouvrirDiscussion: vi.fn(),
+    repondreDiscussion: vi.fn(),
     focusOnTable: vi.fn(),
     chartdb: {} as Record<string, unknown>,
 }));
 vi.mock('@/lib/api/discussions-api', () => ({
     listerDiscussions: mocks.listerDiscussions,
     ouvrirDiscussion: mocks.ouvrirDiscussion,
+    repondreDiscussion: mocks.repondreDiscussion,
     cleErreurDiscussion: () => 'erreur',
 }));
 vi.mock('@/hooks/use-chartdb', () => ({ useChartDB: () => mocks.chartdb }));
@@ -186,7 +188,9 @@ describe('DiscussionsSection : ouvrir une discussion', () => {
         expect(mocks.ouvrirDiscussion.mock.calls).toEqual([
             ['p', 't', 'Pourquoi ?'],
         ]);
-        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        expect(
+            screen.queryByLabelText('form.new_label')
+        ).not.toBeInTheDocument();
         expect(screen.getByRole('log')).toHaveTextContent('Pourquoi ?');
         expect(screen.getByTestId('discussion-toggle')).toHaveFocus();
     });
@@ -264,5 +268,68 @@ describe('DiscussionsSection : ouvrir une discussion', () => {
         expect(
             screen.getByRole('button', { name: 'form.new_submit' })
         ).toBeDisabled();
+    });
+});
+
+describe('DiscussionsSection : répondre', () => {
+    const deplier = async (autres = {}) => {
+        await rendre([discussion('d1', autres)]);
+        await userEvent.click(screen.getByTestId('discussion-toggle'));
+    };
+    const deux = {
+        messages: [messageServeur('m1'), messageServeur('m2', 'Oui')],
+    };
+
+    it('la réponse suit le fil ; le champ est prêt pour la suivante', async () => {
+        await deplier();
+        mocks.repondreDiscussion.mockResolvedValue(discussion('d1', deux));
+        await userEvent.type(zone(), 'Oui');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'form.reply_submit' })
+        );
+        expect(mocks.repondreDiscussion.mock.calls).toEqual([
+            ['p', 'd1', 'Oui'],
+        ]);
+        expect(screen.getAllByTestId('discussion-message')).toHaveLength(2);
+        expect(zone()).toHaveValue('');
+        expect(zone()).toHaveFocus();
+    });
+
+    it('réponse d’un autre pendant la saisie : rien n’est perdu', async () => {
+        await deplier();
+        await userEvent.type(zone(), 'en cours');
+        act(() => seance.recevoir(discussion('d1', deux)));
+        expect(screen.getAllByTestId('discussion-message')).toHaveLength(2);
+        expect(zone()).toHaveValue('en cours');
+        expect(zone()).toHaveFocus();
+    });
+
+    it('réglée pendant la saisie : texte gardé, envoi impossible', async () => {
+        await deplier();
+        await userEvent.type(zone(), 'en cours');
+        act(() =>
+            seance.recevoir(discussion('d1', { ...deux, statut: 'REGLEE' }))
+        );
+        expect(zone()).toHaveValue('en cours');
+        expect(screen.getByTestId('discussion-form-blocked')).toHaveTextContent(
+            'settled_reply'
+        );
+        expect(
+            screen.getByRole('button', { name: 'form.reply_submit' })
+        ).toBeDisabled();
+    });
+
+    it('réglée : on ne répond pas', async () => {
+        await deplier({ statut: 'REGLEE' });
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        expect(screen.getByText('settled_reply')).toBeInTheDocument();
+    });
+
+    it('élément supprimé : on peut encore répondre (RG-25)', async () => {
+        await deplier({ id_element: 'parti' });
+        await userEvent.type(zone(), 'Oui');
+        expect(
+            screen.getByRole('button', { name: 'form.reply_submit' })
+        ).toBeEnabled();
     });
 });
