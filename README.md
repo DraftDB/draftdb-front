@@ -62,7 +62,6 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Créer une version nommée** (CU 3.1) | Menu Actions → « Créer une version nommée… » | `POST /api/projets/{id}/versions` (responsable du projet seulement) |
 | **Consulter une version antérieure** (CU 3.2) | Menu Actions → « Consulter une version antérieure… » | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}` |
 | **Comparer deux versions** (CU 3.3) | Menu Actions → « Comparer deux versions… » | Les deux lectures du CU 3.2 (et `GET /api/projets/{id}` pour l'état actuel) ; la comparaison est calculée dans le navigateur |
-| **Exporter le schéma en SQL** (CU 3.7) | Menu Actions → « Exporter SQL… » | `POST /api/projets/{id}/scripts/creation` (responsable du projet seulement) |
 
 Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mode-api-draftdb).
 
@@ -359,17 +358,6 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 - Le résultat montre les deux schémas côte à côte, en lecture seule, avec les tables en couleur (vert : ajoutée, rouge : supprimée, orange : modifiée). L'onglet **« Différences »** résume les éléments ajoutés, supprimés et modifiés, puis liste chaque changement (attribut, valeur avant → après). L'onglet **« Description »** reprend la date et la description de chaque version.
 - Rien n'est conservé : ni les schémas, ni le résultat ne sont écrits. Un schéma illisible affiche « Ces versions ne peuvent pas être comparées : un des schémas est illisible. ».
 
-### Exporter le schéma en SQL (CU 3.7)
-
-- Pour un projet du serveur, menu **Actions → « Exporter SQL… »**. Le responsable choisit une version ou **« État actuel »**, puis **MySQL** ou **PostgreSQL** (le SGBD du projet est proposé d'office s'il en fait partie).
-- **Le script vient toujours du serveur**, qui le conserve avec la version qu'il décrit (RG-22) : tout fichier livré est retrouvable. L'export SQL calculé dans le navigateur n'est donc pas proposé pour ces projets. Il reste inchangé en mode local et pour un diagramme qui n'est pas sur le serveur.
-- Exporter l'état actuel crée d'abord une version automatique. Ce qui n'existe que dans le navigateur (index, zones, notes…) n'est pas dans le script.
-- La boîte affiche les avertissements du serveur, un aperçu du script et un bouton de téléchargement. Le contenu et le nom du fichier (`nom_fichier`) sont gardés exactement tels que reçus.
-- Un autre participant peut ouvrir la boîte : elle lui explique que seul le responsable peut exporter.
-- Un schéma vide ou incohérent est refusé (422) ; dans le second cas, chaque erreur est listée. La demande est abandonnée après 60 secondes, ou à la fermeture de la boîte.
-
-Le code est dans `src/lib/api/scripts.ts`, `src/dialogs/export-script-dialog/` et `src/dialogs/common/` (choix de la version et du SGBD, résultat).
-
 ### Erreurs
 
 Les erreurs du serveur s'affichent dans une notification (sauf pour les versions et les participants, dont les erreurs restent dans la boîte ouverte) : réseau injoignable, 401 (session expirée), 403, 404, 413 (dump trop gros), 422. Un 409 demande une confirmation (suppression d'une table ou d'une colonne liée, import dans un projet non vide), sauf pour les participants, où il signale une personne déjà présente ou un responsable qui ne peut pas être retiré. Pour un 422, le message exact du back est affiché.
@@ -398,7 +386,7 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
-`auth.spec.ts` contient les deux sortes de tests. `export-sql.spec.ts` simule l'API et le temps réel. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
+`auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
 
@@ -444,12 +432,12 @@ Le job `e2e` joint au run le rapport Playwright et le journal du back (artefact 
 ```
 src/
 ├── lib/auth/         # Session en mémoire, connexion, rafraîchissement, onglets, copies locales, page de retour
-├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts), scripts SQL (scripts.ts)
+├── lib/api/          # Mode API : client HTTP commun, comptes (auth-api.ts), projets (dont la description), participants, tables, relations, cohérence, import de dump, versions (versions.ts, version-history.ts, version-http.ts)
 ├── lib/coherence/    # Repérage des éléments signalés par la vérification de cohérence
 ├── lib/domain/       # Modèle métier (diagramme, tables, colonnes, relations, règles de nommage, règles des versions, différences entre deux schémas)
 ├── lib/data/         # Import/export SQL (dont l'analyse des dumps et leur rapport)
 ├── context/          # État global (diagramme courant, dialogues, stockage IndexedDB…)
-├── dialogs/          # Boîtes de dialogue (création de projet, participants, nom de table, import de dump, création, consultation et comparaison de versions, export SQL par le serveur…)
+├── dialogs/          # Boîtes de dialogue (création de projet, participants, nom de table, import de dump, création, consultation et comparaison de versions…)
 ├── hooks/            # Hooks React (dont useDeleteTable, useTableNamePrompt, useRemoveField, useCoherence, useCreateVersion, useInviteParticipant, useParticipants, useVersionHistory, useCompareVersions)
 ├── pages/            # Pages routées : éditeur (editor-page), connexion, inscription, projets, compte
 ├── components/       # Composants UI (shadcn/ui, Radix UI)

@@ -1008,34 +1008,6 @@ export const en = {
             },
         },
 
-        script_sql: {
-            title: 'Export to SQL',
-            description:
-                'The server generates the full creation script and keeps it, so that any delivered file can be found again.',
-            loading: 'Loading…',
-            manager_only:
-                'Only the project manager can export the schema to SQL. Ask them for the script.',
-            no_access: 'You no longer have access to this project.',
-            version: 'Version to export',
-            current_state: 'Current state',
-            current_state_hint:
-                'The state saved on the server is first recorded as an automatic version. Changes made only in this browser (indexes, notes…) are not included.',
-            dialect: 'Database',
-            generate: 'Generate the script',
-            generating: 'Generating…',
-            result: 'Generated script',
-            ready: 'The script is ready.',
-            warnings: 'Warnings',
-            preview: 'Script preview',
-            download: 'Download the file',
-            close: 'Close',
-            codes: {
-                SCHEMA_VIDE: 'The schema is empty: there is nothing to export.',
-                SCHEMA_INCOHERENT:
-                    'The schema is inconsistent. Fix these errors before generating the script:',
-            },
-        },
-
         compare_versions_dialog: {
             title: 'Compare two versions',
             description:
