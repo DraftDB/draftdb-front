@@ -62,6 +62,7 @@ export const Menu: React.FC<MenuProps> = () => {
         openCompareVersionsDialog,
         openParticipantsDialog,
         openExportSQLDialog,
+        openExportScriptDialog,
         openImportDatabaseDialog,
         openExportImageDialog,
         openExportDiagramDialog,
@@ -110,7 +111,7 @@ export const Menu: React.FC<MenuProps> = () => {
     const compareVersions = () => {
         openCompareVersionsDialog();
     };
-    // Versions et invitations : seulement pour un projet du serveur.
+    // Versions, scripts et invitations : seulement pour un projet du serveur.
     const estProjetServeur = isApiConfigured() && isUuid(diagramId);
 
     const exportSVG = useCallback(() => {
@@ -265,39 +266,50 @@ export const Menu: React.FC<MenuProps> = () => {
                         </MenubarSubContent>
                     </MenubarSub>
                     <MenubarSeparator />
-                    <MenubarSub>
-                        <MenubarSubTrigger>
-                            {t('menu.actions.export_sql')}
-                        </MenubarSubTrigger>
-                        <MenubarSubContent>
-                            {databaseType === DatabaseType.GENERIC ? (
-                                <MenubarItem
-                                    onClick={() =>
-                                        exportSQL(DatabaseType.GENERIC)
-                                    }
-                                >
-                                    {databaseTypeToLabelMap['generic']}
-                                </MenubarItem>
-                            ) : null}
-                            {databaseType !== DatabaseType.GENERIC ? (
-                                <MenubarItem
-                                    onClick={() => exportSQL(databaseType)}
-                                >
-                                    {databaseTypeToLabelMap[databaseType]}
-                                </MenubarItem>
-                            ) : null}
-                            {CROSS_DIALECT_EXPORT_TARGETS.filter((target) =>
-                                hasCrossDialectSupport(databaseType, target)
-                            ).map((target) => (
-                                <MenubarItem
-                                    key={target}
-                                    onClick={() => exportSQL(target)}
-                                >
-                                    {databaseTypeToLabelMap[target]}
-                                </MenubarItem>
-                            ))}
-                        </MenubarSubContent>
-                    </MenubarSub>
+                    {estProjetServeur ? (
+                        // Le serveur conserve chaque script livré : pas
+                        // d'export local ici (CU 3.7).
+                        <MenubarItem
+                            data-testid="export-script-menu-item"
+                            onClick={openExportScriptDialog}
+                        >
+                            {t('menu.actions.export_sql')}…
+                        </MenubarItem>
+                    ) : (
+                        <MenubarSub>
+                            <MenubarSubTrigger>
+                                {t('menu.actions.export_sql')}
+                            </MenubarSubTrigger>
+                            <MenubarSubContent>
+                                {databaseType === DatabaseType.GENERIC ? (
+                                    <MenubarItem
+                                        onClick={() =>
+                                            exportSQL(DatabaseType.GENERIC)
+                                        }
+                                    >
+                                        {databaseTypeToLabelMap['generic']}
+                                    </MenubarItem>
+                                ) : null}
+                                {databaseType !== DatabaseType.GENERIC ? (
+                                    <MenubarItem
+                                        onClick={() => exportSQL(databaseType)}
+                                    >
+                                        {databaseTypeToLabelMap[databaseType]}
+                                    </MenubarItem>
+                                ) : null}
+                                {CROSS_DIALECT_EXPORT_TARGETS.filter((target) =>
+                                    hasCrossDialectSupport(databaseType, target)
+                                ).map((target) => (
+                                    <MenubarItem
+                                        key={target}
+                                        onClick={() => exportSQL(target)}
+                                    >
+                                        {databaseTypeToLabelMap[target]}
+                                    </MenubarItem>
+                                ))}
+                            </MenubarSubContent>
+                        </MenubarSub>
+                    )}
                     <MenubarSub>
                         <MenubarSubTrigger>
                             {t('menu.actions.export_as')}

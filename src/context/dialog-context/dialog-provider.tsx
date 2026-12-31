@@ -11,6 +11,7 @@ import { CompareVersionsDialog } from '@/dialogs/compare-versions-dialog/compare
 import { ParticipantsDialog } from '@/dialogs/participants-dialog/participants-dialog';
 import type { ExportSQLDialogProps } from '@/dialogs/export-sql-dialog/export-sql-dialog';
 import { ExportSQLDialog } from '@/dialogs/export-sql-dialog/export-sql-dialog';
+import { ExportScriptDialog } from '@/dialogs/export-script-dialog/export-script-dialog';
 import { DatabaseType } from '@/lib/domain/database-type';
 import type { CreateRelationshipDialogProps } from '@/dialogs/create-relationship-dialog/create-relationship-dialog';
 import { CreateRelationshipDialog } from '@/dialogs/create-relationship-dialog/create-relationship-dialog';
@@ -111,6 +112,9 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
             },
             [setOpenExportSQLDialog]
         );
+
+    // Export script dialog (API mode)
+    const [openExportScriptDialog, setOpenExportScriptDialog] = useState(false);
 
     // Import database dialog
     const [openImportDatabaseDialog, setOpenImportDatabaseDialog] =
@@ -213,6 +217,8 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                 closeParticipantsDialog: () => setOpenParticipantsDialog(false),
                 openExportSQLDialog: openExportSQLDialogHandler,
                 closeExportSQLDialog: () => setOpenExportSQLDialog(false),
+                openExportScriptDialog: () => setOpenExportScriptDialog(true),
+                closeExportScriptDialog: () => setOpenExportScriptDialog(false),
                 openCreateRelationshipDialog:
                     openCreateRelationshipDialogHandler,
                 closeCreateRelationshipDialog: () =>
@@ -261,6 +267,7 @@ export const DialogProvider: React.FC<React.PropsWithChildren> = ({
                 dialog={{ open: openExportSQLDialog }}
                 {...exportSQLDialogParams}
             />
+            <ExportScriptDialog dialog={{ open: openExportScriptDialog }} />
             <CreateRelationshipDialog
                 dialog={{ open: openCreateRelationshipDialog }}
                 {...createRelationshipDialogParams}

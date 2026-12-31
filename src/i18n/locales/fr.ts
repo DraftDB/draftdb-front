@@ -1029,6 +1029,34 @@ export const fr: LanguageTranslation = {
             },
         },
 
+        script_sql: {
+            title: 'Exporter en SQL',
+            description:
+                'Le serveur génère le script de création complet et le conserve, pour que tout fichier livré soit retrouvable.',
+            loading: 'Chargement…',
+            manager_only:
+                'Seul le responsable du projet peut exporter le schéma en SQL. Demandez-lui le script.',
+            no_access: "Vous n'avez plus accès à ce projet.",
+            version: 'Version à exporter',
+            current_state: 'État actuel',
+            current_state_hint:
+                "L'état enregistré sur le serveur est d'abord conservé dans une version automatique. Les modifications faites seulement dans ce navigateur (index, notes…) n'y figurent pas.",
+            dialect: 'SGBD',
+            generate: 'Générer le script',
+            generating: 'Génération…',
+            result: 'Script généré',
+            ready: 'Le script est prêt.',
+            warnings: 'Avertissements',
+            preview: 'Aperçu du script',
+            download: 'Télécharger le fichier',
+            close: 'Fermer',
+            codes: {
+                SCHEMA_VIDE: "Le schéma est vide : il n'y a rien à exporter.",
+                SCHEMA_INCOHERENT:
+                    'Le schéma est incohérent. Corrigez ces erreurs avant de générer le script :',
+            },
+        },
+
         compare_versions_dialog: {
             title: 'Comparer deux versions',
             description:

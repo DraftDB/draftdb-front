@@ -168,3 +168,101 @@ export const noeud = (page: Page, nom: string) =>
     page.locator('.react-flow__node').filter({
         has: page.getByText(nom, { exact: true }),
     });
+
+/** Projet ouvert dans l'éditeur, API et temps réel simulés (aucun back). */
+export const ID_PROJET_SIMULE = '3f2b8c1e-0000-4000-8000-000000000001';
+export const ouvrirProjetSimule = async (
+    page: Page,
+    roles: Partial<
+        Record<'est_concepteur' | 'est_relecteur' | 'est_responsable', boolean>
+    >,
+    versions: Record<string, unknown>[]
+) => {
+    const { utilisateur } = connexionSimulee();
+    const participant = {
+        ...utilisateur,
+        est_concepteur: false,
+        est_relecteur: false,
+        est_responsable: false,
+        ...roles,
+    };
+    const projet = `**/api/projets/${ID_PROJET_SIMULE}`;
+    await simulerConnexion(page);
+    await page.route(projet, (route) =>
+        route.fulfill({
+            json: {
+                id_projet: ID_PROJET_SIMULE,
+                nom: 'Boutique',
+                description: '',
+                type_base: 'postgresql',
+                numero_sequence: 0,
+                diagramme: {
+                    id: ID_PROJET_SIMULE,
+                    name: 'Boutique',
+                    databaseType: 'postgresql',
+                    tables: [],
+                    relationships: [],
+                },
+            },
+        })
+    );
+    await page.route(`${projet}/versions`, (route) =>
+        route.fulfill({ json: versions })
+    );
+    let envoyer: (message: string) => void = () => {};
+    await page.routeWebSocket(
+        new RegExp(`/api/projets/${ID_PROJET_SIMULE}/temps-reel$`),
+        (canal) => {
+            envoyer = (message) => canal.send(message);
+            canal.onMessage((message) => {
+                if (String(message).includes('"auth"')) {
+                    canal.send(
+                        JSON.stringify({
+                            type: 'auth_ok',
+                            numero_sequence: 0,
+                            connectes: [{ ...participant, id_connexion: 'c1' }],
+                        })
+                    );
+                }
+            });
+        }
+    );
+    await page.goto(`/diagrams/${ID_PROJET_SIMULE}`);
+    await expect(page.getByRole('menuitem', { name: 'Actions' })).toBeVisible();
+    return {
+        /** Message du serveur, reçu en direct. */
+        recevoir: (message: object) => envoyer(JSON.stringify(message)),
+    };
+};
+
+/** Version nommée, au format du contrat. */
+export const versionSimulee = (champs: Record<string, unknown> = {}) => ({
+    id_version: '3f2b8c1e-0000-4000-8000-0000000000b1',
+    nature: 'NOMMEE',
+    numero: 1,
+    nom: 'Livraison 1',
+    description: 'Première livraison',
+    statut: 'BROUILLON',
+    numero_sequence: 1,
+    date_creation: '2026-12-01T10:00:00Z',
+    date_soumission: null,
+    id_soumetteur: null,
+    soumetteur: null,
+    decision: null,
+    ...champs,
+});
+
+/** Script généré, au format du contrat. */
+export const scriptSimule = (champs: Record<string, unknown> = {}) => ({
+    id_script: '3f2b8c1e-0000-4000-8000-0000000000c1',
+    nature: 'CREATION',
+    dialecte: 'postgresql',
+    nom_fichier: 'boutique_livraison-1_postgresql.sql',
+    contenu: 'CREATE TABLE "clients" ("id" integer);\n',
+    date_generation: '2026-12-31T10:00:00Z',
+    id_version_depart: null,
+    id_version_arrivee: '3f2b8c1e-0000-4000-8000-0000000000b1',
+    pertes: [],
+    avertissements: [],
+    ...champs,
+});

@@ -18,6 +18,7 @@ type OptionalTranslationKeys =
     | 'participants_dialog'
     | 'temps_reel'
     | 'prise_de_main'
+    | 'script_sql'
     | 'projet_details'
     | 'inscription_page'
     | 'connexion_page'
