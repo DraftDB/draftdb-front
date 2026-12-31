@@ -9,7 +9,10 @@ for (const largeur of [768, 900, 1440]) {
         await page.setViewportSize({ width: largeur, height: 900 });
         await simulerConnexion(page);
         await page.goto('/templates/clone/airbnb-database');
-        await expect(page.locator('.react-flow__node').first()).toBeVisible();
+        // Premier affichage : le serveur de dev compile la page, lent en CI.
+        await expect(page.locator('.react-flow__node').first()).toBeVisible({
+            timeout: 20_000,
+        });
 
         // La page ne défile pas de côté, et le dernier bouton du haut se voit.
         const largeurPage = await page.evaluate(
