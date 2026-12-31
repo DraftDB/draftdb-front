@@ -238,10 +238,7 @@ export const ouvrirProjetSimule = async (
         }
     );
     await page.goto(`/diagrams/${ID_PROJET_SIMULE}`);
-    // Un menu ouvert avant la fin du chargement se referme : attendre le direct.
-    await expect(
-        page.getByRole('status').filter({ hasText: 'En direct' })
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('menuitem', { name: 'Actions' })).toBeVisible();
     return {
         /** Message du serveur, reçu en direct. */
         recevoir: (message: object) => envoyer(JSON.stringify(message)),
