@@ -3,11 +3,10 @@ import { ChevronDown, Crosshair } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/badge/badge';
 import { Button } from '@/components/button/button';
-import { useDiscussions } from '@/hooks/use-discussions';
 import type { Discussion } from '@/lib/domain/discussion';
 import { cn } from '@/lib/utils';
-import { ActionsDiscussion } from './actions-discussion';
-import { DateMessage, Decision, FilDiscussion } from './fil-discussion';
+import { DateMessage, FilDiscussion } from './fil-discussion';
+import { ReponseDiscussion } from './reponse-discussion';
 
 export interface CarteDiscussionProps {
     discussion: Discussion;
@@ -35,21 +34,11 @@ export const CarteDiscussion: React.FC<CarteDiscussionProps> = ({
     const { t } = useTranslation();
     const idFil = useId();
     const enTeteRef = useRef<HTMLButtonElement>(null);
-    const { peutEcrire } = useDiscussions();
     const premier = messages.at(0);
-    const decision =
-        statut === 'REGLEE'
-            ? messages.filter(({ nature }) => nature === 'CLOTURE').at(-1)
-                  ?.contenu
-            : null;
 
     useEffect(() => {
         if (aFocaliser) {
-            // Seulement si le formulaire envoyé a emporté le focus : pas si on
-            // écrit déjà ailleurs.
-            if (document.activeElement === document.body) {
-                enTeteRef.current?.focus();
-            }
+            enTeteRef.current?.focus();
             onFocalisee();
         }
     }, [aFocaliser, onFocalisee]);
@@ -122,11 +111,6 @@ export const CarteDiscussion: React.FC<CarteDiscussionProps> = ({
                             {premier.contenu}
                         </span>
                     ) : null}
-                    {!depliee && decision ? (
-                        <span className="my-1 line-clamp-2">
-                            <Decision contenu={decision} />
-                        </span>
-                    ) : null}
                     <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                         {premier && !depliee ? (
                             <>
@@ -152,9 +136,7 @@ export const CarteDiscussion: React.FC<CarteDiscussionProps> = ({
             {depliee ? (
                 <div id={idFil} className="flex flex-col gap-3 border-t p-3">
                     <FilDiscussion messages={messages} />
-                    {peutEcrire ? (
-                        <ActionsDiscussion idDiscussion={id} statut={statut} />
-                    ) : null}
+                    <ReponseDiscussion idDiscussion={id} statut={statut} />
                 </div>
             ) : null}
         </li>

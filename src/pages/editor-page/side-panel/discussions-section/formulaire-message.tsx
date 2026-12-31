@@ -16,8 +16,6 @@ export interface FormulaireMessageProps {
     onEnvoyer: () => Promise<void>;
     onAnnuler?: () => void;
     autoFocus?: boolean;
-    /** On peut envoyer sans texte. */
-    facultatif?: boolean;
     /** Pourquoi l'envoi est impossible ; la saisie reste lisible. */
     empechement?: string;
 }
@@ -33,7 +31,6 @@ export const FormulaireMessage: React.FC<FormulaireMessageProps> = ({
     onEnvoyer,
     onAnnuler,
     autoFocus,
-    facultatif,
     empechement,
 }) => {
     const { t } = useTranslation();
@@ -50,8 +47,7 @@ export const FormulaireMessage: React.FC<FormulaireMessageProps> = ({
     const erreur = saisie?.erreur ?? null;
     const longueur = longueurMessage(texte);
     const tropLong = longueur > LONGUEUR_MAX_MESSAGE;
-    const pret =
-        !envoi && !empechement && !tropLong && (longueur > 0 || !!facultatif);
+    const pret = !envoi && !empechement && !tropLong && longueur > 0;
 
     const envoyer = async () => {
         if (!pret) {

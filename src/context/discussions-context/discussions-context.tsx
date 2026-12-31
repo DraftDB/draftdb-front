@@ -7,8 +7,6 @@ import { emptyFn } from '@/lib/utils';
 export interface DiscussionsContext extends SeanceDiscussions {
     /** Faux en mode local : rien n'est montré. */
     actif: boolean;
-    /** Faux pour les discussions d'une version, qu'on ne fait que lire. */
-    peutEcrire: boolean;
 }
 
 export const discussionsNeutres: DiscussionsContext = {
@@ -16,7 +14,6 @@ export const discussionsNeutres: DiscussionsContext = {
     charger: async () => {},
     recevoir: emptyFn,
     actif: false,
-    peutEcrire: false,
 };
 
 export const discussionsContext =

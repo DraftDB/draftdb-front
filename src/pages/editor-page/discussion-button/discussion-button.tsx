@@ -1,10 +1,5 @@
 import React, { useMemo } from 'react';
-import {
-    Check,
-    MessageSquare,
-    MessageSquarePlus,
-    MessagesSquare,
-} from 'lucide-react';
+import { MessageSquarePlus, MessagesSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/button/button';
 import { useDiscussions, useNombreDiscussions } from '@/hooks/use-discussions';
@@ -30,55 +25,41 @@ export const DiscussionButton: React.FC<DiscussionButtonProps> = ({
     emptyClassName,
 }) => {
     const { t } = useTranslation();
-    const { actif, peutEcrire, montrer } = useDiscussions();
+    const { actif, montrer } = useDiscussions();
     const ids = useMemo(() => [idElement], [idElement]);
     const enCours = useNombreDiscussions(ids, 'OUVERTE');
-    const reglees = useNombreDiscussions(ids, 'REGLEE');
-    const discute = enCours + reglees > 0;
 
-    if (!actif || (!discute && !peutEcrire)) {
+    if (!actif) {
         return null;
     }
     const nom =
         enCours > 0
             ? t('discussions_panel.see_on', { element: libelle, n: enCours })
-            : discute
-              ? t('discussions_panel.see_settled_on', {
-                    element: libelle,
-                    n: reglees,
-                })
-              : t('discussions_panel.open_on', { element: libelle });
+            : t('discussions_panel.open_on', { element: libelle });
     return (
         <Button
             type="button"
             variant="ghost"
             data-hors-export
-            data-testid={discute ? 'discussion-indicator' : 'discussion-start'}
-            data-status={enCours > 0 ? 'open' : discute ? 'settled' : undefined}
+            data-testid={
+                enCours > 0 ? 'discussion-indicator' : 'discussion-start'
+            }
             aria-label={nom}
             title={nom}
             className={cn(
                 'h-6 min-w-6 shrink-0 gap-0.5 px-1 py-0 text-xs font-semibold',
                 enCours > 0 ? 'text-marque' : 'text-muted-foreground',
                 className,
-                !discute && emptyClassName
+                enCours === 0 && emptyClassName
             )}
             onClick={(event) => {
                 // Ni sélection de la table, ni repli de son panneau.
                 event.stopPropagation();
-                montrer(idElement, libelle, { rediger: !discute });
+                montrer(idElement, libelle, { rediger: enCours === 0 });
             }}
         >
             {enCours > 0 ? (
                 <MessagesSquare className="!size-3.5" />
-            ) : discute ? (
-                <span className="relative">
-                    <MessageSquare className="!size-3.5" />
-                    <Check
-                        className="absolute left-[3px] top-0.5 !size-2"
-                        strokeWidth={4}
-                    />
-                </span>
             ) : (
                 <MessageSquarePlus className="!size-3.5" />
             )}

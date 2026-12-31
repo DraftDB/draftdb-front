@@ -17,15 +17,17 @@ export const cloneDiagramWithRunningIds = (
     return { diagram: clonedDiagram, idsMap };
 };
 
+const cloneDiagramWithIds = (diagram: Diagram): Diagram => ({
+    ...cloneDiagram(diagram).diagram,
+    id: generateDiagramId(),
+});
+
 export const diagramToJSONOutput = (diagram: Diagram): string => {
     const clonedDiagram = cloneDiagramWithRunningIds(diagram).diagram;
     return JSON.stringify(clonedDiagram, null, 2);
 };
 
-/** `idsMap` : identifiants du JSON -> ceux du diagramme obtenu. */
-export const diagramWithIdsMapFromJSONInput = (
-    json: string
-): { diagram: Diagram; idsMap: Map<string, string> } => {
+export const diagramFromJSONInput = (json: string): Diagram => {
     const loadedDiagram = JSON.parse(json);
 
     const diagram = diagramSchema.parse({
@@ -34,9 +36,5 @@ export const diagramWithIdsMapFromJSONInput = (
         updatedAt: new Date(),
     });
 
-    const { diagram: clone, idsMap } = cloneDiagram(diagram);
-    return { diagram: { ...clone, id: generateDiagramId() }, idsMap };
+    return cloneDiagramWithIds(diagram);
 };
-
-export const diagramFromJSONInput = (json: string): Diagram =>
-    diagramWithIdsMapFromJSONInput(json).diagram;

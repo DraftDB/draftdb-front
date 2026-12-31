@@ -41,12 +41,10 @@ const recevoir = (id: string, autres = {}) =>
     act(() =>
         seance.recevoir(discussionSchema.parse(discussionServeur(id, autres)))
     );
-const rendre = (enfants: React.ReactNode, actif = true, peutEcrire = true) =>
+const rendre = (enfants: React.ReactNode, actif = true) =>
     render(
         <discussionsContext.Provider
-            value={
-                actif ? { ...seance, actif, peutEcrire } : discussionsNeutres
-            }
+            value={actif ? { ...seance, actif } : discussionsNeutres}
         >
             {enfants}
         </discussionsContext.Provider>
@@ -96,29 +94,6 @@ describe('DiscussionButton', () => {
         expect(icone).toHaveAccessibleName('see_on client 2');
         await userEvent.click(icone);
         expect(seance.vue.lire().rediger).toBe(false);
-    });
-
-    it('toutes réglées : l’icône change, et mène encore aux fils', async () => {
-        rendre(<DiscussionButton idElement="t" libelle="client" />);
-        recevoir('d1');
-        const icone = screen.getByTestId('discussion-indicator');
-        expect(icone).toHaveAttribute('data-status', 'open');
-        recevoir('d1', { statut: 'REGLEE' });
-        expect(icone).toHaveAttribute('data-status', 'settled');
-        expect(icone).toHaveAccessibleName('see_settled_on client 1');
-        await userEvent.click(icone);
-        expect(seance.vue.lire().rediger).toBe(false);
-    });
-
-    it('version figée : seulement les éléments discutés', () => {
-        const { container } = rendre(
-            <DiscussionButton idElement="t" libelle="client" />,
-            true,
-            false
-        );
-        expect(container).toBeEmptyDOMElement();
-        recevoir('d1');
-        expect(screen.getByTestId('discussion-indicator')).toBeInTheDocument();
     });
 
     it('un message sur un autre élément ne redessine rien', () => {

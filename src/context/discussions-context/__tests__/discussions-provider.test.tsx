@@ -28,8 +28,6 @@ vi.mock('@/hooks/use-layout', () => ({
 vi.mock('@/lib/api/discussions-api', () => ({
     listerDiscussions: mocks.listerDiscussions,
     ouvrirDiscussion: vi.fn(),
-    repondreDiscussion: vi.fn(),
-    cloturerDiscussion: vi.fn(),
     cleErreurDiscussion: () => 'erreur',
 }));
 
@@ -41,7 +39,6 @@ import { discussionServeur } from '@/test/discussions';
 import { authOk, FauxWebSocket } from '@/test/faux-websocket';
 import { sessionDeTest } from '@/test/session';
 import { DiscussionsProvider } from '../discussions-provider';
-import { DiscussionsVersionProvider } from '../discussions-version-provider';
 
 const PROJET = '3f2b8c1e-0000-4000-8000-000000000001';
 const AUTRE = '3f2b8c1e-0000-4000-8000-000000000002';
@@ -149,33 +146,4 @@ it('montrer un élément ouvre le panneau « Discussions »', () => {
     act(() => discussions.montrer('t', 'client'));
     expect(mocks.showSidePanel).toHaveBeenCalled();
     expect(mocks.selectSidebarSection).toHaveBeenCalledWith('discussions');
-});
-
-it('version consultée : ses discussions, rattachées aux éléments affichés', async () => {
-    mocks.listerDiscussions.mockResolvedValue([
-        { id: 'd1', idElement: 'serveur', messages: [], dateOuverture: '2026' },
-        { id: 'd2', idElement: 'parti', messages: [], dateOuverture: '2025' },
-    ]);
-    const reveler = vi.fn();
-    render(
-        <DiscussionsVersionProvider
-            idProjet={PROJET}
-            idVersion="v"
-            idsAffiches={new Map([['serveur', 'affiche']])}
-            reveler={reveler}
-        >
-            <Temoin />
-        </DiscussionsVersionProvider>
-    );
-    await act(async () => {});
-    expect(mocks.listerDiscussions).toHaveBeenCalledWith(
-        PROJET,
-        expect.objectContaining({ idVersion: 'v' })
-    );
-    expect(
-        discussions.etat.lire().discussions.map(({ idElement }) => idElement)
-    ).toEqual(['affiche', 'parti']);
-    expect(discussions).toMatchObject({ actif: true, peutEcrire: false });
-    act(() => discussions.montrer('affiche', 'client'));
-    expect(reveler).toHaveBeenCalledTimes(1);
 });

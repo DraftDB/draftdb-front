@@ -10,17 +10,13 @@ const TIMEOUT_MS = 15_000;
 const chemin = (idProjet: string): string =>
     `/api/projets/${encodeURIComponent(idProjet)}/discussions`;
 
-/**
- * Toutes, réglées et éléments supprimés compris ; avec `idVersion`, telles
- * qu'elles étaient à la date de cette version (EX-13).
- */
+/** Toutes, réglées et éléments supprimés compris. */
 export const listerDiscussions = async (
     idProjet: string,
-    { signal, idVersion }: { signal?: AbortSignal; idVersion?: string } = {}
+    { signal }: { signal?: AbortSignal } = {}
 ): Promise<Discussion[]> => {
     const delai = AbortSignal.timeout(TIMEOUT_MS);
     const reponse = await apiRequest<unknown>(chemin(idProjet), {
-        query: { id_version: idVersion },
         signal: signal ? AbortSignal.any([signal, delai]) : delai,
     });
     if (!Array.isArray(reponse)) {
@@ -59,16 +55,6 @@ export const repondreDiscussion = (
 ): Promise<Discussion | null> =>
     ecrire(`${chemin(idProjet)}/${encodeURIComponent(idDiscussion)}/messages`, {
         contenu,
-    });
-
-/** `decision` : null si rien n'est noté. */
-export const cloturerDiscussion = (
-    idProjet: string,
-    idDiscussion: string,
-    decision: string | null
-): Promise<Discussion | null> =>
-    ecrire(`${chemin(idProjet)}/${encodeURIComponent(idDiscussion)}/cloture`, {
-        decision,
     });
 
 const casErreur = (error: unknown) => {

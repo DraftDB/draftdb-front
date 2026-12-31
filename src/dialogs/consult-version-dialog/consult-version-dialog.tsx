@@ -355,11 +355,7 @@ export const ConsultVersionDialog: React.FC<ConsultVersionDialogProps> = ({
             </Dialog>
 
             {consulted ? (
-                <VersionViewer
-                    consulted={consulted}
-                    onClose={closeViewer}
-                    idProjet={diagramId}
-                />
+                <VersionViewer consulted={consulted} onClose={closeViewer} />
             ) : null}
         </>
     );

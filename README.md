@@ -55,7 +55,6 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Vérifier la cohérence du schéma** (CU 2.5) | Onglet « Vérifier » de la barre latérale, bouton « Vérifier avec le serveur » ; un clic sur une alerte centre la vue sur l'élément | `GET /api/projets/{id}/coherence` |
 | **Ouvrir une discussion sur une table ou une colonne** (CU 2.8) | Clic droit sur une table du canevas, icône de discussion d'une table ou d'une colonne (canevas et liste latérale), onglet « Discussions » | `GET` et `POST /api/projets/{id}/discussions` |
 | **Répondre dans une discussion** (CU 2.9) | Onglet « Discussions », discussion dépliée | `POST /api/projets/{id}/discussions/{id_discussion}/messages` |
-| **Clôturer une discussion** (CU 2.10) | « Marquer comme réglée » sous le fil | `POST /api/projets/{id}/discussions/{id_discussion}/cloture` |
 | **Lister les participants** (CU 1.2) | Menu Actions → « Participants… » | `GET /api/projets/{id}/participants` |
 | **Inviter un participant** (CU 1.2) | Boîte « Participants », formulaire d'invitation | `POST /api/projets/{id}/participants` (responsable du projet seulement) |
 | **Modifier les rôles d'un participant** (CU 1.3) | Boîte « Participants », cases Concepteur et Relecteur de la personne | `PATCH /api/projets/{id}/participants/{id_utilisateur}` (responsable du projet seulement) |
@@ -334,7 +333,6 @@ Une table ou une colonne peut porter des fils de discussion. L'onglet **« Discu
 
 - **Ouvrir** : clic droit sur une table → « Ouvrir une discussion », ou l'icône de discussion d'une table ou d'une colonne (au survol sur le canevas). Le panneau s'ouvre sur l'élément, le curseur dans le formulaire. `Ctrl` ou `⌘` + `Entrée` envoie. Un message a de 1 à 2000 caractères.
 - **Répondre** : déplier une discussion, écrire sous le fil. On ne répond pas à une discussion réglée (409 `DISCUSSION_REGLEE`) ; si elle est réglée pendant la saisie, le texte reste affiché. On répond encore quand l'élément a été supprimé (RG-25).
-- **Marquer comme réglée** : la décision est facultative, mais recommandée. Elle est mise en avant dans le fil et sur la carte repliée. L'icône de l'élément change quand toutes ses discussions sont réglées. Une discussion réglée reste consultable : des boutons filtrent « Toutes », « En cours » et « Réglées ».
 - **Tout participant** peut écrire, même relecteur et même quand quelqu'un d'autre a la main (RG-29) : la lecture seule de l'éditeur ne concerne que le schéma.
 - Un clic sur l'icône d'un élément discuté montre ses discussions ; la cible d'une discussion centre la vue sur sa table.
 - Une discussion suit son élément par son identifiant : elle affiche son nom actuel. Si l'élément est supprimé, elle reste dans le panneau, avec « Élément supprimé ».
@@ -370,8 +368,7 @@ Le code est dans `src/lib/api/discussions-api.ts` (requêtes), `src/lib/discussi
 
 - Menu **Actions → « Consulter une version antérieure… »**. La liste est relue à chaque ouverture avec `GET /api/projets/{id}/versions`, sans les diagrammes. Une version nommée s'affiche par son nom ; une version automatique par « Version automatique » et sa date. Sans version : « Ce projet n'a encore aucune version. ». En cas d'erreur, un bouton « Réessayer » relance la lecture.
 - Le bouton **« Consulter »** charge la version avec `GET /api/projets/{id}/versions/{id_version}` (le back inscrit cette consultation au journal du projet).
-- La version s'affiche **en lecture seule**, en plein écran à la place de l'éditeur : le canevas, avec le nom de la version et « Lecture seule » en haut. La croix « Fermer la version » ou la touche Échap ramène à l'éditeur.
-- Le bouton **« Discussions »** et les icônes du canevas montrent les discussions telles qu'elles étaient à la date de la version (EX-13), avec `GET /api/projets/{id}/discussions?id_version=<id_version>`. On ne peut ni y répondre ni les régler. L'import JSON donne de nouveaux identifiants aux éléments affichés : l'éditeur fait la correspondance.
+- La version s'affiche **en lecture seule**, en plein écran à la place de l'éditeur : le canevas seul, avec le nom de la version et « Lecture seule » en haut. La croix « Fermer la version » ou la touche Échap ramène à l'éditeur.
 - Le diagramme figé reste **en mémoire** : il n'est jamais écrit dans le navigateur (ni IndexedDB, ni `localStorage`) et ne touche pas au schéma courant. Il passe par l'import JSON de ChartDB avant l'affichage ; s'il est illisible, la vue affiche « Cette version ne peut pas être affichée. ».
 
 ### Comparer deux versions (CU 3.3)
