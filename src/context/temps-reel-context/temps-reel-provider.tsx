@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from '@/components/toast/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { useChartDB } from '@/hooks/use-chartdb';
+import { useDiscussions } from '@/hooks/use-discussions';
 import { useVersionText } from '@/hooks/use-version-text';
 import { isApiConfigured, isUuid } from '@/lib/api/http-core';
 import { ouvrirCanal } from '@/lib/temps-reel/canal';
@@ -58,6 +59,7 @@ const changeLesParticipants = ({ type }: MessageTempsReel): boolean =>
     type !== 'main_liberee' &&
     type !== 'main_refusee' &&
     type !== 'version' &&
+    type !== 'discussion' &&
     !estEphemere(type);
 
 /**
@@ -256,6 +258,18 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
             });
         }
     };
+    const { charger, recevoir } = useDiscussions();
+    const surDiscussionsRef = useRef<(message: MessageTempsReel) => void>(
+        () => {}
+    );
+    surDiscussionsRef.current = (message) => {
+        if (message.type === 'auth_ok') {
+            // Les messages d'une coupure sont perdus : tout est relu.
+            void charger();
+        } else if (message.type === 'discussion') {
+            recevoir(message.discussion);
+        }
+    };
     const surFinRef = useRef<(motif: MotifFin) => void>(() => {});
     surFinRef.current = (accesPerdu) => {
         const state: AccesPerduState = { accesPerdu };
@@ -337,6 +351,7 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                 surMainRef.current(message, mainAvant, apres);
                 surSchemaRef.current(message, apres);
                 surVersionRef.current(message, apres);
+                surDiscussionsRef.current(message);
             },
             surFin: (motif) => surFinRef.current(motif),
         });

@@ -957,6 +957,56 @@ export const en = {
                 'The result is uncertain: check the version history before trying again.',
         },
 
+        discussions_panel: {
+            // Soft hyphen: the tab is narrower than the word.
+            nav_label: 'Discus\u00ADsions',
+            title: 'Discussions',
+            title_element: 'Discussions about {{element}}',
+            show_all: 'All discussions',
+            new: 'New discussion',
+            open_on_element: 'Start a discussion',
+            open_on: 'Start a discussion about {{element}}',
+            see_on: 'See the discussions about {{element}} ({{n}} open)',
+            hidden_columns: 'Open discussions on hidden columns: {{n}}',
+            loading: 'Loading discussions…',
+            retry: 'Retry',
+            empty: 'No discussions',
+            empty_description:
+                'To start one, use the discussion icon of a table or column.',
+            empty_element: 'No discussions about this element.',
+            go_to_element: 'Show {{element}} on the diagram',
+            deleted_element: 'Deleted element',
+            deleted_new:
+                'This element was deleted: no new discussion can be started on it. Your text stays here while the project is open.',
+            status_open: 'Open',
+            status_settled: 'Settled',
+            message_count_one: '{{count}} message',
+            message_count_other: '{{count}} messages',
+            thread: 'Discussion messages',
+            form: {
+                new_label: 'First message',
+                new_placeholder: 'Question, remark or suggestion…',
+                new_submit: 'Start the discussion',
+                cancel: 'Cancel',
+                sending: 'Sending…',
+                hint: 'Ctrl or ⌘ + Enter to send',
+                counter: '{{n}} / {{max}} characters',
+            },
+            errors: {
+                load_title: 'Discussions could not be loaded.',
+                send_title: 'The message was not sent. Your text is kept.',
+                network:
+                    'The server did not respond. Check the thread before sending a message again.',
+                unauthenticated: 'Your session has expired. Sign in again.',
+                forbidden: 'You do not have access to this project.',
+                not_found: 'The project or discussion could not be found.',
+                element_introuvable:
+                    'This element does not exist on the server, or no longer does.',
+                validation: 'The server refused this message.',
+                unknown: 'An unexpected error occurred.',
+            },
+        },
+
         coherence_panel: {
             nav_label: 'Check',
             title: 'Schema consistency',

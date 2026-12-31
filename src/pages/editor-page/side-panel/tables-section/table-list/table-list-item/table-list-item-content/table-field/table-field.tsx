@@ -16,6 +16,7 @@ import { SelectBox } from '@/components/select-box/select-box';
 import { TableFieldPopover } from './table-field-modal/table-field-modal';
 import type { DatabaseType, DBTable } from '@/lib/domain';
 import { requiresNotNull } from '@/lib/data/data-types/data-types';
+import { DiscussionButton } from '@/pages/editor-page/discussion-button/discussion-button';
 
 export interface TableFieldProps {
     table: DBTable;
@@ -198,6 +199,11 @@ export const TableField: React.FC<TableFieldProps> = ({
                         {t('side_panel.tables_section.table.primary_key')}
                     </TooltipContent>
                 </Tooltip>
+                <DiscussionButton
+                    idElement={field.id}
+                    libelle={`${table.name}.${field.name}`}
+                    className="h-8"
+                />
                 <TableFieldPopover
                     field={field}
                     table={table}
