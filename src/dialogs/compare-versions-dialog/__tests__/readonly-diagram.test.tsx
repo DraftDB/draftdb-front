@@ -3,7 +3,10 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/tooltip/tooltip';
-import { collaborationContext } from '@/context/collaboration-context/collaboration-context';
+import {
+    collaborationContext,
+    collaborationNeutre,
+} from '@/context/collaboration-context/collaboration-context';
 import { DiffProvider } from '@/context/diff-context/diff-provider';
 import { creerEphemeres } from '@/lib/temps-reel/ephemeres';
 import { ReadonlyDiagram } from '../readonly-diagram';
@@ -41,9 +44,9 @@ it('une version figée n’envoie rien aux personnes en ligne', async () => {
         <MemoryRouter>
             <collaborationContext.Provider
                 value={{
+                    ...collaborationNeutre,
                     ...creerEphemeres('moi'),
                     ...espions,
-                    deplacementInterdit: false,
                 }}
             >
                 <TooltipProvider>

@@ -1,5 +1,6 @@
 import type { Participant } from '@/lib/api/participants-api';
-import type { EtatMain } from './messages';
+import type { EtatMain, MessageTempsReel, Operation } from './messages';
+import { lireEffet } from './schema';
 
 /** RG-29 : tant que quelqu'un a la main, le schéma est figé pour les autres. */
 export const estVerrouille = (
@@ -43,4 +44,42 @@ export const annoncesMain = (
             .forEach(({ login }) => annonces.push({ cas: 'demande', login }));
     }
     return annonces;
+};
+
+const tablesTouchees = (operation: Operation): string[] => {
+    const effet = lireEffet(operation);
+    switch (effet?.type) {
+        case 'table':
+            return [effet.table.id];
+        case 'relation':
+            return [effet.relation.sourceTableId, effet.relation.targetTableId];
+        case 'disposition':
+            return effet.tables.map(({ id }) => id);
+        default:
+            return [];
+    }
+};
+
+/**
+ * Tables que la personne qui a la main a modifiées depuis qu'elle l'a, à mettre
+ * en évidence chez les autres (`idCompte` : ce compte).
+ */
+export const tablesModifiees = (
+    tables: ReadonlySet<string>,
+    message: MessageTempsReel,
+    mainAvant: EtatMain | null,
+    main: EtatMain | null,
+    idCompte: string | undefined
+): ReadonlySet<string> => {
+    const idDetenteur = main?.detenteur?.id;
+    const gardees =
+        idDetenteur === mainAvant?.detenteur?.id ? tables : new Set<string>();
+    if (
+        message.type !== 'operation_appliquee' ||
+        message.operation.idAuteur !== idDetenteur ||
+        idDetenteur === idCompte
+    ) {
+        return gardees;
+    }
+    return new Set([...gardees, ...tablesTouchees(message.operation)]);
 };

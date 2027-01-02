@@ -6,6 +6,7 @@ import {
     type Compte,
     creerProjet,
     ETRANGER,
+    immobile,
     noeud,
     RELECTEUR,
     RESPONSABLE,
@@ -38,24 +39,6 @@ const prendre = async (page: Page, nom: string, dx: number, dy = 0) => {
     await page.mouse.move(depart.x, depart.y);
     await page.mouse.down();
     await page.mouse.move(depart.x + dx, depart.y + dy, { steps: 8 });
-};
-
-/** Le cadrage automatique est fini : une table prise ne glisse pas dessous. */
-const immobile = async (page: Page, nom: string) => {
-    let avant = '';
-    await expect
-        .poll(
-            async () => {
-                const zone = JSON.stringify(
-                    await noeud(page, nom).boundingBox()
-                );
-                const stable = zone === avant;
-                avant = zone;
-                return stable;
-            },
-            { intervals: [400] }
-        )
-        .toBe(true);
 };
 
 const toutAfficher = (page: Page) =>

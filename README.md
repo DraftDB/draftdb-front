@@ -265,11 +265,12 @@ Un concepteur peut demander à être seul à modifier le schéma. Le bouton en f
 | Relecteur | voir qui a la main |
 
 - Une demande ne bloque rien. Dès que quelqu'un a la main, l'éditeur des autres passe en **lecture seule**, responsable compris (RG-29) : plus d'ajout, de modification, de déplacement, d'import ni d'annulation. Les changements continuent d'arriver en direct.
+- Les tables que cette personne ajoute, modifie, relie ou déplace sont **mises en évidence** chez les autres (halo à sa couleur et « Modifiée par … »), jusqu'à ce que la main soit libérée. Ce n'est pas enregistré : en ouvrant le projet ou après une coupure, seules les modifications reçues en direct sont montrées. Une suppression ou un import garde sa notification, sans mise en évidence.
 - Le serveur refuse de toute façon ces écritures (409 `MAIN_DETENUE`) : l'éditeur affiche alors qui a la main.
 - Recharger la page ne fait pas perdre la main. Après 30 s sans aucun onglet connecté, le serveur la libère.
 - L'état vient du canal temps réel (`auth_ok`, `main_modifiee`), jamais de la réponse aux requêtes : il arrive ainsi dans l'ordre des changements. Un serveur sans cette fonction n'envoie pas d'état : le bouton n'apparaît pas.
 
-Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main.ts` (verrou et annonces), `src/pages/editor-page/top-navbar/prise-de-main.tsx` (bouton). Le verrou est `verrouillerSchema`, dans `chartdb-context`.
+Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main.ts` (verrou, annonces et tables modifiées), `src/pages/editor-page/top-navbar/prise-de-main.tsx` (bouton), `src/pages/editor-page/canvas/table-node/modifiee-par-main.tsx` (mise en évidence). Le verrou est `verrouillerSchema`, dans `chartdb-context`.
 
 ### Ouvrir un projet (CU 1.6)
 

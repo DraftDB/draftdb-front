@@ -824,6 +824,7 @@ export const en = {
                 moi: 'Only you can edit the schema. Give control back when you are done.',
                 autre: 'You cannot edit the schema until it is given back.',
             },
+            modifiee_par: 'Changed by {{login}}',
             demander: 'Request control',
             prendre: 'Take control',
             rendre: 'Give control back',

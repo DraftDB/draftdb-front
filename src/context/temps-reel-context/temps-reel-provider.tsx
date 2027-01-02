@@ -9,12 +9,16 @@ import { ouvrirCanal } from '@/lib/temps-reel/canal';
 import type { EtatCanal, MotifFin } from '@/lib/temps-reel/canal';
 import { creerEmission } from '@/lib/temps-reel/emission';
 import type { Emission } from '@/lib/temps-reel/emission';
-import { creerEphemeres } from '@/lib/temps-reel/ephemeres';
+import { creerEphemeres, creerMagasin } from '@/lib/temps-reel/ephemeres';
 import {
     appliquerMessage,
     regrouperParPersonne,
 } from '@/lib/temps-reel/connectes';
-import { annoncesMain, estVerrouille } from '@/lib/temps-reel/main';
+import {
+    annoncesMain,
+    estVerrouille,
+    tablesModifiees,
+} from '@/lib/temps-reel/main';
 import type {
     Connecte,
     EtatMain,
@@ -222,6 +226,10 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
     };
 
     const ephemeres = useMemo(() => creerEphemeres(idCompte), [idCompte]);
+    const modifiees = useMemo(
+        () => creerMagasin<ReadonlySet<string>>(new Set()),
+        []
+    );
     const emissionRef = useRef<Emission | null>(null);
     // Le canevas peut l'annoncer avant l'ouverture du canal.
     const selectionRef = useRef<string | null>(null);
@@ -265,6 +273,17 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
                     main = message.main;
                 }
                 const mainApres = main;
+                const dejaModifiees = modifiees.lire();
+                const aMontrer = tablesModifiees(
+                    dejaModifiees,
+                    message,
+                    mainAvant,
+                    mainApres,
+                    idCompte
+                );
+                if (aMontrer !== dejaModifiees) {
+                    modifiees.ecrire(aMontrer);
+                }
                 seulRef.current = apres.length < 2;
                 if (message.type === 'auth_ok') {
                     ephemeres.reinitialiser(
@@ -304,8 +323,9 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
             emission.arreter();
             canal.fermer();
             ephemeres.vider();
+            modifiees.ecrire(new Set());
         };
-    }, [cle, diagramId, ephemeres, numeroSchema]);
+    }, [cle, diagramId, idCompte, ephemeres, modifiees, numeroSchema]);
 
     // La séance d'un autre projet ou d'un autre compte ne s'affiche jamais.
     const seance = vue.cle === cle ? vue.seance : DEBUT;
@@ -338,6 +358,7 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
             gestes: ephemeres.gestes,
             curseurs: ephemeres.curseurs,
             selections: ephemeres.selections,
+            modifiees,
             deplacer: (tables) => {
                 if (!seulRef.current) {
                     emissionRef.current?.deplacer(tables);
@@ -355,7 +376,7 @@ export const TempsReelProvider: React.FC<React.PropsWithChildren> = ({
             },
             deplacementInterdit,
         }),
-        [ephemeres, deplacementInterdit]
+        [ephemeres, modifiees, deplacementInterdit]
     );
 
     return (

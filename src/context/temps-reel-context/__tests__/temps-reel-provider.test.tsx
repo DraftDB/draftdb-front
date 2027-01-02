@@ -497,6 +497,43 @@ describe('TempsReelProvider : prise de main', () => {
         expect(mocks.verrouillerSchema).toHaveBeenLastCalledWith(false);
     });
 
+    it('modifications de qui a la main : mises en évidence jusqu’à la fin', () => {
+        const deplacer = (id_auteur: string, id: string) =>
+            recevoir({
+                type: 'operation_appliquee',
+                numero_sequence: 7,
+                cible: 'projet',
+                action: 'modification',
+                id_entite: null,
+                id_auteur,
+                recharger: false,
+                apres: {
+                    disposition: [{ id, x: 1, y: 2, width: null, color: null }],
+                },
+            });
+        const montrees = () => [...collaboration.modifiees.lire()];
+        const { unmount } = render(arbre());
+        ouvrir(LIBRE);
+        deplacer('u2', 't1');
+        expect(montrees()).toEqual([]);
+        recevoir({ type: 'main_modifiee', main: chez('u2', 'zoe') });
+        deplacer('u2', 't1');
+        deplacer('u2', 't2');
+        expect(montrees()).toEqual(['t1', 't2']);
+        // Une coupure ne les efface pas, si la même personne a encore la main.
+        act(() => window.dispatchEvent(new Event('online')));
+        ouvrir(chez('u2', 'zoe'));
+        expect(montrees()).toEqual(['t1', 't2']);
+        recevoir({ type: 'main_modifiee', main: LIBRE });
+        expect(montrees()).toEqual([]);
+
+        recevoir({ type: 'main_modifiee', main: chez('u2', 'zoe') });
+        deplacer('u2', 't1');
+        const { modifiees } = collaboration;
+        unmount();
+        expect(modifiees.lire().size).toBe(0);
+    });
+
     it('main libérée pendant une coupure : déverrouillé au retour', () => {
         render(arbre());
         ouvrir(chez('u2', 'zoe'));
