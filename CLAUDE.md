@@ -5,7 +5,9 @@ DraftDB (front) : éditeur web de diagrammes de bases de données, importé de C
 (licence AGPL-3.0, package `draftdb-front`). Import de schéma via une « Smart Query »,
 édition visuelle, export SQL/DBML (l'export assisté par IA de ChartDB a été retiré). Deux modes selon
 `VITE_API_URL` : mode local (sans backend, données dans le navigateur via IndexedDB/Dexie) ou mode API
-(projets, tables, relations, cohérence et import de dump passent par le back, voir `src/lib/api/` et le README).
+(comptes, projets, participants, tables, relations, cohérence, prise de main, versions et import de dump passent par le
+back, modifications en direct par WebSocket ; voir `src/lib/api/`, `src/lib/temps-reel/` et le README). Les CU 2.8 à 2.11
+et 3.4 à 3.7 sont prévus au sprint 4 : ils ne sont pas dans le code.
 
 ## Stack
 - React 18 + TypeScript, Vite 7, React Router 7 (routes chargées en lazy dans `src/router.tsx`)
@@ -37,7 +39,7 @@ npm run test:ci      # Vitest une fois (utilisé en CI)
 npm run preview      # prévisualiser le build
 npm run test:e2e     # tests Playwright (Firefox), dossier e2e/ ; test:e2e:ui pour l'interface interactive
 ```
-E2E (Playwright, dossier `e2e/`) : `creer-projet.spec.ts` simule l'API ; `full-stack.spec.ts`, `tables.spec.ts`,
+E2E (Playwright, dossier `e2e/`) : `creer-projet.spec.ts` et `fenetre-etroite.spec.ts` simulent l'API, `auth.spec.ts` en partie ; `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`,
 `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts` et `import-dump.spec.ts` visent le vrai back et ne tournent qu'avec `E2E_BACK=1` (back sur le port 8000 + PostgreSQL du
 dépôt back). Premier lancement : `npx playwright install firefox`. `helpers.ts` : identification, création de projet, etc.
 Docker : `docker build -t draftdb . && docker run -p 8080:8080 draftdb` (nginx sans root, port 8080).

@@ -2,7 +2,7 @@
 
 Éditeur web de diagrammes de bases de données, front du projet **DraftDB**.
 
-Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 (licence AGPL-3.0). Il garde toutes les fonctionnalités de ChartDB et ajoute un **mode API** qui relie l'éditeur au back DraftDB (FastAPI) : les projets, les tables et leurs colonnes, les relations, les versions et les imports de dump sont enregistrés côté serveur. L'éditeur sait aussi demander au serveur une vérification de la cohérence du schéma, mais le back ne propose pas encore cette route.
+Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 (licence AGPL-3.0). Il garde toutes les fonctionnalités de ChartDB et ajoute un **mode API** qui relie l'éditeur au back DraftDB (FastAPI) : les projets, les tables et leurs colonnes, les relations, les versions et les imports de dump sont enregistrés côté serveur. Il permet aussi de travailler à plusieurs en direct, de prendre la main, de vérifier la cohérence du schéma et de comparer deux versions.
 
 <p align="center">
   <img width="700px" src="./public/chartdb.png" alt="Aperçu de l'éditeur">
@@ -58,12 +58,16 @@ Ce dépôt est un fork de [ChartDB](https://github.com/chartdb/chartdb) v1.20.1 
 | **Modifier les rôles d'un participant** (CU 1.3) | Boîte « Participants », cases Concepteur et Relecteur de la personne | `PATCH /api/projets/{id}/participants/{id_utilisateur}` (responsable du projet seulement) |
 | **Transmettre le rôle de responsable** (CU 1.3) | Boîte « Participants », menu « ⋯ » de la personne | `PUT /api/projets/{id}/responsable` (responsable du projet seulement) |
 | **Retirer un participant** (CU 1.4) | Boîte « Participants », menu « ⋯ » de la personne | `DELETE /api/projets/{id}/participants/{id_utilisateur}` (responsable du projet seulement) |
+| **Demander, accorder et rendre la main** (CU 2.6 et 2.7) | Bouton en forme de main, en haut de l'éditeur | `…/main/demandes`, `DELETE /api/projets/{id}/main` |
+| **Travailler en direct** (EX-01, EX-02, EX-06) | Automatique dans un projet du serveur | WebSocket `/api/projets/{id}/temps-reel`, `PATCH /api/projets/{id}/disposition` |
 | **Importer un dump SQL** (CU 1.5) | Menu Actions → « Importer Base de Données » → « Dump SQL (serveur) » | `POST /api/projets/{id}/import` |
 | **Créer une version nommée** (CU 3.1) | Menu Actions → « Créer une version nommée… » | `POST /api/projets/{id}/versions` (responsable du projet seulement) |
 | **Consulter une version antérieure** (CU 3.2) | Menu Actions → « Consulter une version antérieure… » | `GET /api/projets/{id}/versions`, puis `GET /api/projets/{id}/versions/{id_version}` |
 | **Comparer deux versions** (CU 3.3) | Menu Actions → « Comparer deux versions… » | Les deux lectures du CU 3.2 (et `GET /api/projets/{id}` pour l'état actuel) ; la comparaison est calculée dans le navigateur |
 
 Le détail de chaque parcours est donné dans la section [Mode API DraftDB](#mode-api-draftdb).
+
+Au 02/01/2027, **19 cas d'utilisation sur 27** sont réalisés sur `develop`. Sont prévus au sprint 4 : les discussions (CU 2.8 à 2.11), la soumission et l'approbation d'une version (CU 3.4 et 3.5), le script de migration et l'export SQL par le serveur (CU 3.6 et 3.7). En attendant, l'export SQL est celui de ChartDB, calculé dans le navigateur.
 
 ## Deux modes de fonctionnement
 
@@ -297,7 +301,7 @@ Le code est dans `src/lib/api/main-api.ts` (requêtes), `src/lib/temps-reel/main
 
 - La suppression se fait en deux appels. Le premier, sans confirmation, n'écrit rien. Si la table a des liens, le serveur répond 409 avec la liste des clés étrangères et des index concernés. Cette liste s'affiche dans une boîte de confirmation.
 - Après confirmation, le second appel supprime la table. Elle n'est retirée du canevas qu'après l'accord du serveur, avec ses relations.
-- Cette suppression **ne peut pas être annulée** avec Ctrl+Z, car aucune route du back ne restaure une table.
+- Cette suppression **ne peut pas être annulée** avec Ctrl+Z. Le back sait restaurer une table supprimée (elle lui est renvoyée avec les mêmes identifiants), mais l'éditeur ne s'en sert pas.
 
 ### Relier deux tables par une clé étrangère (CU 2.4)
 
@@ -386,6 +390,8 @@ npm run test:e2e                # tests qui simulent l'API (aucun back nécessai
 E2E_BACK=1 npm run test:e2e     # ajoute les tests « full stack » contre le vrai back
 ```
 
+Au 02/01/2027 : 2801 tests Vitest et 45 tests Playwright (avec le back), tous verts.
+
 `auth.spec.ts` contient les deux sortes de tests. Les tests « full stack » (`auth.spec.ts` en partie, `full-stack.spec.ts`, `tables.spec.ts`, `relations.spec.ts`, `import-dump.spec.ts`, `participants.spec.ts`, `temps-reel.spec.ts`, `temps-reel-schema.spec.ts`, `temps-reel-deplacements.spec.ts`, `prise-de-main.spec.ts`) créent des projets et des comptes réels. Ils se connectent avec les comptes de développement du seed (`e2e/helpers.ts`). Ils demandent le back sur le port 8000 avec sa base de données de test (voir [Mode API](#mode-api-avec-le-back)), et sont ignorés sans `E2E_BACK=1`.
 
 ## Docker
@@ -470,8 +476,9 @@ Stack : React 18, TypeScript, Vite 7, Tailwind CSS, shadcn/ui, React Flow (`@xyf
 
 ## Limites connues
 
-Cette première version n'expose qu'une partie des parcours prévus :
-
+- Les 8 cas d'utilisation du sprint 4 ne sont pas réalisés (voir [Ajoutées par DraftDB](#ajoutées-par-draftdb-mode-api)). Une version reste donc au brouillon.
+- Une ancienne version ne peut pas être reprise comme état courant.
+- Dans la comparaison de deux versions, une table créée directement par l'API sans couleur rend le dessin illisible ; l'éditeur et l'import en donnent toujours une.
 - La boîte « Ouvrir » ne montre que les diagrammes déjà présents dans le navigateur. Pour les autres projets du serveur, passer par « Mes projets ».
 - Le temps réel ne partage pas les index, zones, notes et commentaires.
 - Un participant ne peut pas quitter lui-même un projet : seul le responsable peut le retirer.
