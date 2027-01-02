@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { authOk } from '@/test/faux-websocket';
-import { annoncesMain, estVerrouille } from '../main';
-import type { EtatMain } from '../messages';
+import { annoncesMain, estVerrouille, tablesModifiees } from '../main';
+import type { EtatMain, Operation } from '../messages';
 import { lireMessage } from '../messages';
 
 const ZOE = { id: 'u2', login: 'zoe' };
@@ -110,5 +110,104 @@ describe('annoncesMain', () => {
                 cas === 'obtenue' ? cas : `${cas} ${login}`
             )
         ).toEqual(attendues);
+    });
+});
+
+describe('tables modifiées par la personne qui a la main', () => {
+    const operation = (autres: Partial<Operation>) => ({
+        type: 'operation_appliquee' as const,
+        operation: {
+            numero: 7,
+            cible: 'table',
+            action: 'modification',
+            idEntite: 't1',
+            idAuteur: ZOE.id,
+            recharger: false,
+            apres: {
+                id: 't1',
+                name: 'clients',
+                x: 0,
+                y: 0,
+                fields: [],
+            },
+            ...autres,
+        },
+    });
+    const apres = (
+        message: Parameters<typeof tablesModifiees>[1],
+        avant: string[] = [],
+        idCompte = ALICE.id
+    ) => [
+        ...tablesModifiees(
+            new Set(avant),
+            message,
+            chez(ZOE),
+            chez(ZOE),
+            idCompte
+        ),
+    ];
+    const relation = {
+        id: 'r1',
+        name: 'fk',
+        sourceTableId: 't1',
+        sourceFieldId: 'c1',
+        targetTableId: 't2',
+        targetFieldId: 'c2',
+        sourceCardinality: 'one',
+        targetCardinality: 'many',
+    };
+
+    it.each<[string, Partial<Operation>, string[]]>([
+        ['table', {}, ['t0', 't1']],
+        ['colonne', { cible: 'colonne', idEntite: 'c1' }, ['t0', 't1']],
+        [
+            'relation : ses deux tables',
+            { cible: 'relation', action: 'ajout', apres: relation },
+            ['t0', 't1', 't2'],
+        ],
+        [
+            'déplacement',
+            {
+                cible: 'projet',
+                idEntite: null,
+                apres: {
+                    disposition: [
+                        { id: 't3', x: 1, y: 2, width: null, color: null },
+                    ],
+                },
+            },
+            ['t0', 't3'],
+        ],
+        ['suppression', { action: 'suppression', apres: null }, ['t0']],
+        ['opération illisible', { apres: null }, ['t0']],
+    ])('%s', (_cas, autres, attendues) => {
+        expect(apres(operation(autres), ['t0'])).toEqual(attendues);
+    });
+
+    it('ni les opérations d’un autre, ni les siennes', () => {
+        expect(apres(operation({ idAuteur: 'u3' }))).toEqual([]);
+        expect(apres(operation({}), [], ZOE.id)).toEqual([]);
+    });
+
+    it('main libre : rien', () => {
+        expect(
+            tablesModifiees(new Set(), operation({}), LIBRE, LIBRE, ALICE.id)
+                .size
+        ).toBe(0);
+    });
+
+    it('gardées tant que la même personne a la main, effacées ensuite', () => {
+        const suivre = (suivante: EtatMain) => [
+            ...tablesModifiees(
+                new Set(['t1']),
+                { type: 'main_modifiee', main: suivante },
+                chez(ZOE),
+                suivante,
+                'u3'
+            ),
+        ];
+        expect(suivre(main)).toEqual(['t1']);
+        expect(suivre(LIBRE)).toEqual([]);
+        expect(suivre(chez(ALICE))).toEqual([]);
     });
 });

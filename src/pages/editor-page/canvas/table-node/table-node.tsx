@@ -54,6 +54,7 @@ import { TableNodeStatus } from './table-node-status/table-node-status';
 import { TableEditMode } from './table-edit-mode/table-edit-mode';
 import { useCanvas } from '@/hooks/use-canvas';
 import { useCollaboration } from '@/hooks/use-collaboration';
+import { ModifieeParMain } from './modifiee-par-main';
 import { SelectionDistante } from './selection-distante';
 
 export const TABLE_RELATIONSHIP_SOURCE_HANDLE_ID_PREFIX = 'table_rel_source_';
@@ -472,6 +473,7 @@ export const TableNode: React.FC<NodeProps<TableNodeType>> = React.memo(
                         shouldResize={(event) => event.dy === 0}
                         handleClassName="!hidden"
                     />
+                    <ModifieeParMain idTable={table.id} />
                     <SelectionDistante idTable={table.id} />
                     {/* Center handle for floating edge creation */}
                     {!readonly ? (

@@ -168,3 +168,21 @@ export const noeud = (page: Page, nom: string) =>
     page.locator('.react-flow__node').filter({
         has: page.getByText(nom, { exact: true }),
     });
+
+/** Le cadrage automatique est fini : une table prise ne glisse pas dessous. */
+export const immobile = async (page: Page, nom: string) => {
+    let avant = '';
+    await expect
+        .poll(
+            async () => {
+                const zone = JSON.stringify(
+                    await noeud(page, nom).boundingBox()
+                );
+                const stable = zone === avant;
+                avant = zone;
+                return stable;
+            },
+            { intervals: [400] }
+        )
+        .toBe(true);
+};

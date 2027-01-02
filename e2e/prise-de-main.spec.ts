@@ -7,6 +7,7 @@ import {
     type Compte,
     creerProjet,
     ETRANGER,
+    immobile,
     noeud,
     RELECTEUR,
     RESPONSABLE,
@@ -33,6 +34,8 @@ const ouvrir = async (
 /** Bouton de la barre du haut : son nom dit qui a la main. */
 const bouton = (page: Page, nom: string | RegExp) =>
     page.getByRole('button', { name: nom });
+const modifieePar = (page: Page, nom: string) =>
+    noeud(page, nom).getByText('Modifiée par etranger', { exact: true });
 /** Ouvre la bulle, agit, puis la referme. */
 const agir = async (page: Page, etat: string | RegExp, action: string) => {
     await bouton(page, etat).click();
@@ -125,6 +128,15 @@ test('demander, obtenir, refuser, retirer et rendre la main', async ({
     expect(await place(alice, 'clients')).toBe(avant);
     await ajouterTable(bob, 'factures');
     await expect(noeud(alice, 'factures')).toHaveCount(1);
+    // Ses modifications sont mises en évidence chez les autres seulement.
+    for (const page of [alice, remi]) {
+        await expect(modifieePar(page, 'factures')).toBeVisible();
+        await expect(modifieePar(page, 'clients')).toHaveCount(0);
+    }
+    await expect(modifieePar(bob, 'factures')).toHaveCount(0);
+    await immobile(bob, 'clients');
+    await tirer(bob, 'clients');
+    await expect(modifieePar(alice, 'clients')).toBeVisible();
 
     // Recharger la page ne fait pas perdre la main.
     await attendreCopieLocale(bob, 2);
@@ -138,6 +150,7 @@ test('demander, obtenir, refuser, retirer et rendre la main', async ({
         bob.getByText("Vous n'avez plus la main", { exact: true })
     ).toBeVisible();
     await expect(ajouter(alice).first()).toBeVisible();
+    await expect(modifieePar(alice, 'factures')).toHaveCount(0);
 
     // Le responsable la prend sans demander, puis la rend.
     await agir(alice, 'Main libre', 'Prendre la main');

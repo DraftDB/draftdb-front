@@ -842,6 +842,7 @@ export const fr: LanguageTranslation = {
                 moi: 'Vous êtes seul à pouvoir modifier le schéma. Rendez la main quand vous avez fini.',
                 autre: "Vous ne pouvez pas modifier le schéma tant qu'elle n'est pas rendue.",
             },
+            modifiee_par: 'Modifiée par {{login}}',
             demander: 'Demander la main',
             prendre: 'Prendre la main',
             rendre: 'Rendre la main',
