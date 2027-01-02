@@ -428,9 +428,9 @@ Deux workflows GitHub Actions, dans `.github/workflows/` :
 | Workflow | Déclenchement | Ce qu'il fait |
 | --- | --- | --- |
 | `ci.yaml` | Pull request vers `develop` ou `main` | Job `build` : lint, Vitest (`npm run test:ci`), build. Job `docker` : construit l'image avec `VITE_API_URL=/`, sans la publier. Job `e2e` : tests Playwright (Firefox) contre le vrai back (`DraftDB/draftdb-back`, branche `develop`, ou `main` pour une PR vers `main`) et PostgreSQL 16, avec `E2E_BACK=1` |
-| `cd.yaml` | Push sur `main`, tag `v*`, ou lancement manuel | Job `test` : Vitest. Job `image` : construit l'image avec `VITE_API_URL=/` et la publie sur le registre de GitHub (`ghcr.io`), sous le nom du dépôt |
+| `cd.yaml` | Push sur `develop` ou `main`, tag `v*`, ou lancement manuel | Job `test` : Vitest. Job `image` : construit l'image avec `VITE_API_URL=/` et la publie sur le registre de GitHub (`ghcr.io`), sous le nom du dépôt |
 
-Tags de l'image publiée : `sha-<commit>` à chaque fois ; `main` et `latest` pour un push sur `main` ; `1.2.3` et `1.2` pour un tag `v1.2.3`. Le job de déploiement est écrit mais commenté dans `cd.yaml` : aucune mise en production n'est faite pour l'instant.
+Tags de l'image publiée : `sha-<commit>` à chaque fois ; `develop` pour un push sur `develop` (préproduction) ; `main` et `latest` pour un push sur `main` ; `1.2.3`, `1.2` et `latest` pour un tag `v1.2.3` (production : viser `1.2.3`, qui ne change pas). Le job de déploiement est écrit mais commenté dans `cd.yaml` : aucune mise en production n'est faite pour l'instant.
 
 Le job `e2e` joint au run le rapport Playwright et le journal du back (artefact `playwright-report`, gardé 7 jours) ; en cas d'échec, le journal du back est aussi affiché dans les logs.
 

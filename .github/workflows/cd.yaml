@@ -2,7 +2,7 @@ name: CD
 
 on:
   push:
-    branches: [main]
+    branches: [develop, main]
     tags: ['v*']
   workflow_dispatch:
 
@@ -60,8 +60,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Tags produits :
-      #   push sur main -> sha-<commit>, main, latest
-      #   tag v1.2.3    -> sha-<commit>, 1.2.3, 1.2
+      #   push sur develop -> sha-<commit>, develop
+      #   push sur main    -> sha-<commit>, main, latest
+      #   tag v1.2.3       -> sha-<commit>, 1.2.3, 1.2, latest
       - name: Docker metadata
         id: meta
         uses: docker/metadata-action@v5
